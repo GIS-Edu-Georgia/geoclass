@@ -513,6 +513,11 @@ describe('puzzle game', () => {
     expect(session.settings.rotation).toBe('none');
   });
 
+  it('hexagons keep their row count and the piece count the app sends', async () => {
+    const { session } = await game({ kind: 'hex', area: 'ge_kakheti', rows: 6, cols: 4, seed: 1, pieces: 30, rotation: 'any' });
+    expect(session.settings).toMatchObject({ kind: 'hex', rows: 6, cols: 0, pieces: 30, rotation: 'any' });
+  });
+
   it('rejects a bad puzzle', async () => {
     const bad = async (puzzle: unknown) => (await call('POST', 'sessions', { name: 'x', game: 'puzzle', puzzle })).status;
     expect(await bad(undefined)).toBe(400);
@@ -524,6 +529,9 @@ describe('puzzle game', () => {
     expect(await bad({ ...settings, seed: -1 })).toBe(400);
     expect(await bad({ ...settings, help: 'all' })).toBe(400);
     expect(await bad({ kind: 'grid', area: 'georgia', rows: 9, cols: 3, seed: 1 })).toBe(400);
+    expect(await bad({ kind: 'hex', area: 'georgia', rows: 21, seed: 1, pieces: 30 })).toBe(400);
+    expect(await bad({ kind: 'hex', area: 'georgia', seed: 1, pieces: 30 })).toBe(400);
+    expect(await bad({ kind: 'hex', area: 'georgia', rows: 6, seed: 1, pieces: 81 })).toBe(400);
   });
 
   it('survives a backup and a restore', async () => {

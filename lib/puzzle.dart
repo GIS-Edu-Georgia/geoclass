@@ -54,12 +54,17 @@ GeoUnits parseGeoUnits(String text) {
 Future<GeoUnits>? _loading;
 Future<GeoUnits> loadGeoUnits() => _loading ??= rootBundle.loadString('assets/ge_units.json').then(parseGeoUnits);
 
-const puzzleKinds = ['regions', 'municipalities', 'grid'];
+const puzzleKinds = ['regions', 'municipalities', 'grid', 'hex'];
 const puzzleRotations = ['none', 'quarter', 'any'];
 const puzzleHelps = ['outline', 'frame', 'none'];
 const puzzleLooks = ['map', 'color'];
 const puzzleBases = ['osm', 'topo'];
 const puzzleSizes = [9, 16, 25, 36, 49, 64];
+const puzzleHexSizes = [12, 20, 30, 45, 60, 80];
+
+/// The l10n key for how pieces turn; a hexagon's free turn is by sixths.
+String puzzleRotationLabel(String rotation, {bool hex = false}) =>
+    hex && rotation == 'any' ? 'puzzle_rot_hex' : 'cards_rot_$rotation';
 
 /// What the teacher chose. Every student's device cuts the same pieces from it.
 class PuzzleSpec {
@@ -81,11 +86,15 @@ class PuzzleSpec {
   });
 
   bool get grid => kind == 'grid';
+  bool get hex => kind == 'hex';
 
-  /// How far one tap turns a piece, in degrees; 0 when pieces don't turn.
+  /// The map picture cut into pieces of its own shape, a classic jigsaw or hexagons, not into its units.
+  bool get cut => grid || hex;
+
+  /// How far one tap turns a piece, in degrees; 0 when pieces don't turn. A hexagon turns by its own sixth.
   int get step => switch (rotation) {
     'quarter' => 90,
-    'any' => 30,
+    'any' => hex ? 60 : 30,
     _ => 0,
   };
 
@@ -225,12 +234,26 @@ class PuzzleBoard {
 
 const _maxBoardPx = 1600.0;
 
-/// Cuts the puzzle. The same settings give the same pieces on every device.
-PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
+/// The area of a puzzle on the map: its outline, the zoom of the picture and the area's bounds in world pixels.
+({List<GeoUnit> cover, int zoom, Rect bounds}) _area(GeoUnits units, PuzzleSpec spec) {
   final georgia = spec.area == 'georgia';
   final region = georgia ? null : units.region(spec.area);
   final cover = georgia ? [...units.regions, ...units.fixed] : [?region];
   if (cover.isEmpty) throw ArgumentError('unknown area ${spec.area}');
+  // The largest zoom at which the area still fits the board.
+  final all = cover.expand((u) => u.rings).expand((r) => r).toList();
+  Rect worldBounds(int z) => _bounds([
+    [for (final p in all) mercator(p, z)],
+  ]);
+  final b0 = worldBounds(0);
+  final zoom = (log(_maxBoardPx / 1.08 / max(b0.width, b0.height)) / ln2).floor().clamp(4, 13);
+  return (cover: cover, zoom: zoom, bounds: worldBounds(zoom));
+}
+
+/// Cuts the puzzle. The same settings give the same pieces on every device.
+PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
+  final georgia = spec.area == 'georgia';
+  final (:cover, :zoom, bounds: bz) = _area(units, spec);
 
   final List<GeoUnit> cut = switch (spec.kind) {
     'regions' => units.regions,
@@ -244,33 +267,129 @@ PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
   };
   final fixedUnits = georgia ? units.fixed : const <GeoUnit>[];
 
-  // The largest zoom at which the area still fits the board.
-  final all = cover.expand((u) => u.rings).expand((r) => r).toList();
-  Rect worldBounds(int z) => _bounds([
-    [for (final p in all) mercator(p, z)],
-  ]);
-  final b0 = worldBounds(0);
-  final zoom = (log(_maxBoardPx / 1.08 / max(b0.width, b0.height)) / ln2).floor().clamp(4, 13);
-  final bz = worldBounds(zoom);
   final margin = max(bz.width, bz.height) * 0.03;
-  final origin = Offset((bz.left - margin).floorToDouble(), (bz.top - margin).floorToDouble());
-  final size = Size((bz.width + 2 * margin).ceilToDouble(), (bz.height + 2 * margin).ceilToDouble());
+  // Hexagons may reach past the area's bounds: the board grows to hold them whole.
+  final hexes = spec.hex ? _hexCells(_worldRings(cover, zoom), bz, spec.rows) : const <_Hex>[];
+  final frame = hexes.fold(bz.inflate(margin), (b, h) => b.expandToInclude(_bounds([h.ring]).inflate(margin / 3)));
+  final origin = Offset(frame.left.floorToDouble(), frame.top.floorToDouble());
+  final size = Size((frame.right - origin.dx).ceilToDouble(), (frame.bottom - origin.dy).ceilToDouble());
 
   PuzzlePiece piece(int i, GeoUnit u) => PuzzlePiece(i, u.id, u.ka, u.en, [
     for (final r in u.rings) [for (final p in r) mercator(p, zoom) - origin],
   ]);
 
   final fixed = [for (final (i, u) in fixedUnits.indexed) piece(-1 - i, u)];
-  if (spec.grid) {
+  if (spec.cut) {
     final pictureUnits = georgia ? units.regions : units.municipalitiesOf(spec.area);
     final picture = [for (final (i, u) in (pictureUnits.isEmpty ? cover : pictureUnits).indexed) piece(i, u)];
     _colour(picture);
-    return PuzzleBoard(spec, size, zoom, origin, jigsaw(size, spec.rows, spec.cols, spec.seed), fixed, picture);
+    final pieces = spec.hex
+        ? [
+            for (final (i, h) in hexes.indexed)
+              PuzzlePiece(i, h.label, h.label, h.label, [
+                [for (final p in h.ring) p - origin],
+              ]),
+          ]
+        : jigsaw(size, spec.rows, spec.cols, spec.seed);
+    return PuzzleBoard(spec, size, zoom, origin, pieces, fixed, picture);
   }
   final pieces = [for (final (i, u) in cut.indexed) piece(i, u)];
   _colour(pieces);
   return PuzzleBoard(spec, size, zoom, origin, pieces, fixed, const []);
 }
+
+List<List<Offset>> _worldRings(List<GeoUnit> cover, int zoom) => [
+  for (final u in cover)
+    for (final r in u.rings) [for (final p in r) mercator(p, zoom)],
+];
+
+/// A hexagon piece in world pixels, named by its row letter and column number.
+typedef _Hex = ({List<Offset> ring, String label});
+
+/// How much of a hexagon must lie on the area for it to be a piece.
+const _hexCover = 0.3;
+
+/// Rows of pointy-top hexagons laid over the area's [bounds], every other row shifted by half a hexagon.
+/// A hexagon is a piece when at least [_hexCover] of it lies on the area; the rest is sea or a neighbour country.
+List<_Hex> _hexCells(List<List<Offset>> rings, Rect bounds, int rows) {
+  // The rows span the area's height: r + 1.5 r (rows - 1) + r.
+  final r = bounds.height / (1.5 * rows + 0.5);
+  final w = sqrt(3) * r;
+  final cols = (bounds.width / w).ceil() + 1;
+  final left = bounds.center.dx - (cols - 0.5) * w / 2;
+  final mask = _AreaMask(rings, bounds, r / 8);
+  final kept = <(int, int, List<Offset>)>[];
+  for (var row = 0; row < rows; row++) {
+    for (var c = 0; c < cols; c++) {
+      final centre = Offset(left + w * (c + (row.isOdd ? 0.5 : 0)), bounds.top + r + 1.5 * r * row);
+      final ring = [
+        for (var k = 0; k < 6; k++) centre + Offset(cos(pi / 6 + k * pi / 3), sin(pi / 6 + k * pi / 3)) * r,
+      ];
+      if (mask.share(ring) >= _hexCover) kept.add((row, c, ring));
+    }
+  }
+  final first = kept.fold(cols, (m, h) => min(m, h.$2));
+  return [for (final (row, c, ring) in kept) (ring: ring, label: '${String.fromCharCode(65 + row)}${c - first + 1}')];
+}
+
+/// The area as a raster of small cells, to measure how much of a hexagon lies on it.
+class _AreaMask {
+  final Rect bounds;
+  final double cell;
+  final List<List<double>> spans; // per cell row: x where the outline is crossed, in order; inside between pairs
+  _AreaMask(List<List<Offset>> rings, this.bounds, this.cell)
+    : spans = [
+        for (var y = bounds.top + cell / 2; y < bounds.bottom; y += cell)
+          [
+            for (final ring in rings)
+              for (var i = 0, j = ring.length - 1; i < ring.length; j = i++)
+                if ((ring[i].dy > y) != (ring[j].dy > y))
+                  ring[i].dx + (y - ring[i].dy) * (ring[j].dx - ring[i].dx) / (ring[j].dy - ring[i].dy),
+          ]..sort(),
+      ];
+
+  bool _on(Offset p) {
+    final row = ((p.dy - bounds.top) / cell).floor();
+    if (row < 0 || row >= spans.length) return false;
+    var inside = false;
+    for (final x in spans[row]) {
+      if (x > p.dx) break;
+      inside = !inside;
+    }
+    return inside;
+  }
+
+  /// The share of the polygon [ring] that lies on the area, sampled on the cells.
+  double share(List<Offset> ring) {
+    final b = _bounds([ring]);
+    var all = 0, on = 0;
+    for (var y = b.top + cell / 2; y < b.bottom; y += cell) {
+      for (var x = b.left + cell / 2; x < b.right; x += cell) {
+        final p = Offset(x, y);
+        if (!_inside(p, ring)) continue;
+        all++;
+        if (_on(p)) on++;
+      }
+    }
+    return all == 0 ? 0 : on / all;
+  }
+}
+
+/// How many hexagon rows give the count nearest [count] pieces over the area, 2 to 20 rows.
+int hexRowsFor(GeoUnits units, PuzzleSpec spec, int count) {
+  final (:cover, :zoom, :bounds) = _area(units, spec);
+  final rings = _worldRings(cover, zoom);
+  var (best, bestOff) = (2, 1 << 30);
+  for (var rows = 2; rows <= 20; rows++) {
+    final n = _hexCells(rings, bounds, rows).length;
+    if (n > maxPuzzlePieces) break;
+    if ((n - count).abs() < bestOff) (best, bestOff) = (rows, (n - count).abs());
+  }
+  return best;
+}
+
+/// The server keeps at most this many pieces.
+const maxPuzzlePieces = 80;
 
 /// How many rows and columns give about [count] pieces of a board's shape, 3 to 8 each way.
 (int rows, int cols) gridFor(Size size, int count) {
@@ -381,7 +500,7 @@ ui.Image colourArt(PuzzleBoard board, {Color background = const Color(0xFFE9EEF2
     ..style = PaintingStyle.stroke
     ..strokeWidth = max(1.0, board.size.longestSide / 900)
     ..color = const Color(0x88384850);
-  for (final p in board.spec.grid ? board.picture : board.pieces) {
+  for (final p in board.spec.cut ? board.picture : board.pieces) {
     canvas.drawPath(p.path, Paint()..color = p.color);
     canvas.drawPath(p.path, line);
   }
@@ -576,7 +695,7 @@ class BoardPainter extends CustomPainter {
     for (final p in board.pieces) {
       if (placed.contains(p.index)) paintPiece(canvas, p, art, px);
     }
-    if (!names || board.spec.grid) return;
+    if (!names || board.spec.cut) return;
     for (final p in [...board.fixed, ...board.pieces.where((p) => placed.contains(p.index))]) {
       _label(canvas, p.name(lang), p.labelAt, px);
     }

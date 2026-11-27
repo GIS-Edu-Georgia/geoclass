@@ -456,7 +456,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     final board = _board!;
     final theme = Theme.of(context);
     const box = 76.0;
-    final names = _spec.names && !_spec.grid;
+    final names = _spec.names && !_spec.cut;
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Column(

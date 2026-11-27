@@ -87,6 +87,48 @@ void main() {
     expect(pieces.last.id, 'D6');
   });
 
+  test('hexagons: equal, whole on the board, mostly on the area, and the count follows the rows', () {
+    for (final area in ['georgia', 'ge_kakheti', 'ge_guria']) {
+      const base = PuzzleSpec(kind: 'hex', seed: 1);
+      final spec = PuzzleSpec.fromSettings({...base.toJson(), 'area': area, 'rows': 5});
+      final board = buildBoard(units, spec);
+      expect(board.pieces.length, greaterThanOrEqualTo(2), reason: area);
+      final first = board.pieces.first.bounds.size;
+      for (final p in board.pieces) {
+        expect(p.rings.single, hasLength(6));
+        expect(p.bounds.width, closeTo(first.width, 0.01));
+        expect(p.bounds.height, closeTo(first.height, 0.01));
+        // Whole on the board, so the picture is under all of it.
+        expect(
+          board.rect.contains(p.bounds.topLeft) && board.rect.contains(p.bounds.bottomRight),
+          isTrue,
+          reason: p.id,
+        );
+        expect(insideRings(p.labelAt, p.rings), isTrue, reason: p.id);
+      }
+      // Neighbours touch without overlapping: no point is inside two hexagons.
+      final random = Random(2);
+      for (var i = 0; i < 1000; i++) {
+        final q = Offset(random.nextDouble() * board.size.width, random.nextDouble() * board.size.height);
+        expect(board.pieces.where((p) => insideRings(q, p.rings)).length, lessThanOrEqualTo(1));
+      }
+      expect(buildBoard(units, spec).pieces.map((p) => p.id), board.pieces.map((p) => p.id));
+      final more = buildBoard(units, spec.copyWith(rows: 9)).pieces.length;
+      expect(more, greaterThan(board.pieces.length), reason: area);
+    }
+    // The rows are chosen for a piece count near the teacher's, never above what the server keeps.
+    for (final count in puzzleHexSizes) {
+      const spec = PuzzleSpec(kind: 'hex', seed: 1);
+      final n = buildBoard(units, spec.copyWith(rows: hexRowsFor(units, spec, count))).pieces.length;
+      expect(n, lessThanOrEqualTo(maxPuzzlePieces));
+      expect((n - count).abs(), lessThanOrEqualTo(count ~/ 3 + 2), reason: '$count → $n');
+    }
+    expect(const PuzzleSpec(kind: 'hex', rotation: 'any', seed: 1).step, 60);
+    expect(const PuzzleSpec(kind: 'grid', rotation: 'any', seed: 1).step, 30);
+    expect(puzzleRotationLabel('any', hex: true), 'puzzle_rot_hex');
+    expect(puzzleRotationLabel('any'), 'cards_rot_any');
+  });
+
   test('grid size follows the board shape', () {
     expect(gridFor(const Size(1600, 800), 16), (3, 6));
     expect(gridFor(const Size(800, 800), 25), (5, 5));
@@ -163,6 +205,49 @@ void widgetTests(GeoUnits units) {
       'help': 'frame',
       'pieces': 3,
     });
+  });
+
+  testWidgets('setup: hexagons over a region, a count and a turn by sixths', (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    PuzzleSpec? spec;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => spec = await Navigator.of(context).push<PuzzleSpec>(
+              MaterialPageRoute(
+                builder: (_) => PuzzleSetupPage(s: _s, lang: 'ka', units: units, loadMap: false),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_s['cards_rot_quarter']));
+    await tester.tap(find.text(_s['puzzle_kind_hex']));
+    await tester.pumpAndSettle();
+    // No quarter turn for a hexagon: it became a turn by sixths.
+    expect(find.text(_s['cards_rot_quarter']), findsNothing);
+    expect(find.text(_s['puzzle_names']), findsNothing);
+    await tester.tap(find.text(_s['puzzle_georgia']));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('კახეთი').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_s['create']));
+    await tester.pumpAndSettle();
+    expect(spec!.kind, 'hex');
+    expect(spec!.area, 'ge_kakheti');
+    expect(spec!.rotation, 'any');
+    expect(spec!.names, isFalse);
+    expect(spec!.pieces, buildBoard(units, spec!).pieces.length);
+    expect(spec!.pieces, inInclusiveRange(14, 27));
   });
 
   testWidgets('student: waits for the clock, a wrong drop counts, the right one stays', (tester) async {

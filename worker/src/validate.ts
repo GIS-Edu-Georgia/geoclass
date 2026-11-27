@@ -110,7 +110,7 @@ export function validatePlates(raw: unknown): PlatesSettings {
 }
 
 export const MAX_PIECES = 80;
-const PUZZLE_KINDS = ['regions', 'municipalities', 'grid'];
+const PUZZLE_KINDS = ['regions', 'municipalities', 'grid', 'hex'];
 const PUZZLE_HELP = ['outline', 'frame', 'none'];
 const PUZZLE_LOOKS = ['map', 'color'];
 const PUZZLE_BASES = ['osm', 'topo'];
@@ -148,11 +148,12 @@ export function validatePuzzle(raw: unknown): PuzzleSettings {
   if (typeof c.area !== 'string' || !AREA_RE.test(c.area) || (kind === 'regions' && c.area !== 'georgia')) {
     throw new HttpError(400, 'bad_puzzle');
   }
+  // A grid is rows × columns; hexagons keep only their row count, the app works out which ones cover the area.
   const grid = kind === 'grid';
   return {
     kind,
     area: c.area,
-    rows: grid ? int(c.rows, 3, 8) : 0,
+    rows: grid ? int(c.rows, 3, 8) : kind === 'hex' ? int(c.rows, 2, 20) : 0,
     cols: grid ? int(c.cols, 3, 8) : 0,
     rotation: pick(c.rotation ?? 'none', ROTATIONS),
     help: pick(c.help ?? 'outline', PUZZLE_HELP),

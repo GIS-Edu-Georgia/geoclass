@@ -26,6 +26,8 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
   String _kind = 'regions';
   String _area = 'georgia';
   int _size = 16;
+  int _hexSize = 30;
+  final _hexRows = <(String, int), int>{}; // the row count for an area and a piece count, worked out once
   String _rotation = 'none';
   String _help = 'outline';
   bool _names = true;
@@ -62,7 +64,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
       area: _kind == 'regions' ? 'georgia' : _area,
       rotation: _rotation,
       help: _help,
-      names: _names && _kind != 'grid',
+      names: _names && _kind != 'grid' && _kind != 'hex',
       look: _look,
       base: _base,
       seed: _seed,
@@ -71,6 +73,8 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
       // The board's shape decides the rows and columns.
       final (rows, cols) = gridFor(buildBoard(units, spec.copyWith(rows: 3, cols: 3)).size, _size);
       spec = spec.copyWith(rows: rows, cols: cols);
+    } else if (spec.hex) {
+      spec = spec.copyWith(rows: _hexRows[(spec.area, _hexSize)] ??= hexRowsFor(units, spec, _hexSize));
     }
     return spec;
   }
@@ -147,7 +151,11 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
               _title(s['puzzle_kind']),
-              _choice(puzzleKinds, _kind, 'puzzle_kind_', (v) => _kind = v),
+              _choice(puzzleKinds, _kind, 'puzzle_kind_', (v) {
+                _kind = v;
+                // A hexagon has no quarter turn: it turns by sixths.
+                if (v == 'hex' && _rotation == 'quarter') _rotation = 'any';
+              }),
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(s['puzzle_kind_${_kind}_note'], style: theme.textTheme.bodySmall),
@@ -181,11 +189,47 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
                   ),
                 ),
               ],
+              if (_kind == 'hex') ...[
+                _title(s['puzzle_size']),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final n in puzzleHexSizes)
+                      ChoiceChip(
+                        label: Text('$n'),
+                        selected: n == _hexSize,
+                        onSelected: (_) => setState(() => _hexSize = n),
+                      ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    s.f('puzzle_hex_value', [spec.rows, board.pieces.length]),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
               _title(s['puzzle_rotation']),
-              _choice(puzzleRotations, _rotation, 'cards_rot_', (v) => _rotation = v),
+              if (_kind == 'hex')
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final v in const ['none', 'any'])
+                      ChoiceChip(
+                        label: Text(s[puzzleRotationLabel(v, hex: true)]),
+                        selected: v == _rotation,
+                        onSelected: (_) => setState(() => _rotation = v),
+                      ),
+                  ],
+                )
+              else
+                _choice(puzzleRotations, _rotation, 'cards_rot_', (v) => _rotation = v),
               _title(s['puzzle_help']),
               _choice(puzzleHelps, _help, 'puzzle_help_', (v) => _help = v),
-              if (_kind != 'grid') ...[
+              if (!spec.cut) ...[
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -227,7 +271,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
               ),
               const SizedBox(height: 4),
               PuzzleCredit(spec: spec, map: _look == 'map'),
-              if (spec.area == 'georgia' && !spec.grid)
+              if (spec.area == 'georgia' && !spec.cut)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(s['puzzle_occupied'], style: theme.textTheme.bodySmall),

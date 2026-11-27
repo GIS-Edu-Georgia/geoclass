@@ -174,7 +174,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
       s['puzzle_kind_${spec.kind}'],
       area,
       s.f('puzzle_pieces', [_pieces]),
-      s['cards_rot_${spec.rotation}'],
+      s[puzzleRotationLabel(spec.rotation, hex: spec.hex)],
       s['puzzle_help_${spec.help}'],
       s['puzzle_look_${spec.look}'],
     ].join(' · ');
