@@ -1,4 +1,4 @@
-![BTU](assets/logos/btu_mark.png)
+![BTU](assets/logos/btu_en.png)
 
 # GeoClass: Geography Games as a First Step toward GIS Education
 

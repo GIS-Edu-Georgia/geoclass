@@ -85,7 +85,7 @@ These are cited on the slides. Check page numbers against the originals before p
 
 ## University logo
 
-The BTU logo (`assets/logos/btu_ka.png`) was supplied by the speaker. `btu_mark.png` is the emblem cut from the same file, without the Georgian name, for the English deck and the slide footers. The logo is the university's mark, not covered by the MIT licence of the repository.
+The BTU logos were supplied by the speaker as vector PDFs and PNGs, kept unchanged in `assets/logos/original/`. `assets/logos/btu_ka.png` (Georgian) and `btu_en.png` (English) are exported from the PDFs with a transparent background, each used in the deck of its language. `btu_mark.png` is the emblem alone, cut from the Georgian logo, for the slide footers. The logo is the university's mark, not covered by the MIT licence of the repository.
 
 ## Screenshots
 

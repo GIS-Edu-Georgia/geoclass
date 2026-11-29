@@ -1,6 +1,6 @@
 # GeoClass: conference presentation
 
-![Business and Technology University (BTU)](assets/logos/btu_ka.png)
+![Business and Technology University (BTU)](assets/logos/btu_en.png)
 
 This folder holds the talk for the scientific conference "Modern Problems of Geography" (19 December 2026): 15 minutes of talk and 5 minutes of discussion. There are two equivalent decks, one in Georgian and one in English.
 

@@ -41,8 +41,8 @@ function build(lang) {
   pptx.title = L.title;
   pptx.subject = L.confLine;
   const S = Object.fromEntries(L.s.map((x) => [x.key, x]));
-  // The university logo: the Georgian lockup in the Georgian deck, the BTU emblem alone in the English one.
-  const LOGO = lang === 'ka' ? { file: 'logos/btu_ka.png', ratio: 895 / 448, h: 1.05, big: 1.3 } : { file: 'logos/btu_mark.png', ratio: 370 / 447, h: 1.05, big: 1.45 };
+  // The university logo in the deck's language.
+  const LOGO = lang === 'ka' ? { file: 'logos/btu_ka.png', ratio: 1788 / 894, h: 1.05, big: 1.3 } : { file: 'logos/btu_en.png', ratio: 1574 / 894, h: 1.05, big: 1.3 };
   // On the dark slides the logo sits on a white card, so its pink and blue keep their colours.
   const logoCard = (slide, cx, y, h) => {
     const pad = 0.14, lw = h * LOGO.ratio, w = lw + 2 * pad;
@@ -59,7 +59,7 @@ function build(lang) {
     slide.addText(s.title, { x: M, y: 0.32, w: W - 2 * M, h: 0.7, fontFace: HF, fontSize: lang === 'ka' ? 25 : 28, bold: true, color: C.navy, margin: 0, valign: 'middle' });
     if (s.lead) slide.addText(s.lead, { x: M, y: 1.02, w: W - 2 * M, h: 0.45, fontFace: F, fontSize: lang === 'ka' ? 14 : 15, color: C.green, margin: 0, valign: 'top' });
     slide.addShape('line', { x: M, y: 6.95, w: W - 2 * M, h: 0, line: { color: C.line, width: 0.75 } });
-    slide.addImage({ path: A('logos/btu_mark.png'), x: M, y: 6.99, w: 0.3 * 370 / 447, h: 0.3 });
+    slide.addImage({ path: A('logos/btu_mark.png'), x: M, y: 6.99, w: 0.3 * 738 / 893, h: 0.3 });
     slide.addText(L.footer, { x: M + 0.38, y: 7.0, w: 5.4, h: 0.3, fontFace: F, fontSize: 9, color: C.mute, margin: 0 });
     if (s.cite) slide.addText(s.cite, { x: 6.2, y: 7.0, w: W - M - 6.2 - 0.6, h: 0.3, fontFace: 'Noto Sans', fontSize: 8.5, italic: true, color: C.mute, align: 'right', margin: 0 });
     slide.addText(`${n}/${total}`, { x: W - M - 0.55, y: 7.0, w: 0.55, h: 0.3, fontFace: 'Noto Sans', fontSize: 9, bold: true, color: C.navy, align: 'right', margin: 0 });
@@ -377,7 +377,7 @@ function build(lang) {
 // Markdown companions
 function md(lang) {
   const L = T[lang];
-  const out = [`![BTU](assets/${lang === 'ka' ? 'logos/btu_ka.png' : 'logos/btu_mark.png'})`, '', `# ${L.title}`, '', `${L.subtitle}`, '', `${L.confLine}`, '', `**${L.speaker}**, ${L.aff.replace("\n", " · ")}`, ''];
+  const out = [`![BTU](assets/logos/btu_${lang}.png)`, '', `# ${L.title}`, '', `${L.subtitle}`, '', `${L.confLine}`, '', `**${L.speaker}**, ${L.aff.replace("\n", " · ")}`, ''];
   const notes = [`# ${lang === 'ka' ? 'მომხსენებლის შენიშვნები' : 'Speaker notes'}: ${L.title}`, ''];
   let words = 0;
   L.s.forEach((s, i) => {
