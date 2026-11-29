@@ -4,7 +4,12 @@
     "target": {
       "namespace": "android_app",
       "package_name": "ge.qgis.geoclass",
-      "sha256_cert_fingerprints": ["92:BF:D9:62:68:E1:30:FE:77:5F:A3:9D:48:A6:0B:C5:DC:9A:4B:BA:72:B7:E5:2C:46:76:06:ED:AE:88:02:D8"]
+      "sha256_cert_fingerprints": [
+        "92:BF:D9:62:68:E1:30:FE:77:5F:A3:9D:48:A6:0B:C5:DC:9A:4B:BA:72:B7:E5:2C:46:76:06:ED:AE:88:02:D8",
+        "64:F9:73:11:B6:23:26:AA:A5:23:C2:81:6F:30:F4:B7:D0:26:87:E1:EE:09:E7:8C:D6:11:02:29:08:54:61:2E",
+        "6C:20:DA:A6:60:01:01:4C:59:14:5F:41:2A:16:C8:48:46:B2:C8:34:1E:DF:09:EE:11:FC:E9:65:A4:B8:BD:6F",
+        "DC:4B:C0:95:29:2E:5F:AC:3B:FF:E8:0C:64:F5:4B:5A:65:6F:3C:D4:5B:35:17:CE:61:B9:3B:78:AF:CC:32:FD"
+      ]
     }
   }
 ]
