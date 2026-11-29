@@ -1,3 +1,5 @@
+![BTU](assets/logos/btu_mark.png)
+
 # GeoClass: Geography Games as a First Step toward GIS Education
 
 Spatial thinking, map literacy and privacy by design in the school classroom

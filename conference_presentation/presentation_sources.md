@@ -83,6 +83,10 @@ These are cited on the slides. Check page numbers against the originals before p
 13. EPSG Geodetic Parameter Dataset: EPSG:4326 (WGS 84), EPSG:32637 and EPSG:32638 (WGS 84 / UTM zones 37N and 38N).
 14. Map data © OpenStreetMap contributors (ODbL); OpenTopoMap (CC BY-SA); Natural Earth (public domain); GeoNames (CC BY 4.0); Copernicus DEM GLO-30 (produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA).
 
+## University logo
+
+The BTU logo (`assets/logos/btu_ka.png`) was supplied by the speaker. `btu_mark.png` is the emblem cut from the same file, without the Georgian name, for the English deck and the slide footers. The logo is the university's mark, not covered by the MIT licence of the repository.
+
 ## Screenshots
 
 All screenshots are of the real application, built from `main` at `051e4ee`.

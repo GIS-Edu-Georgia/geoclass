@@ -1,5 +1,7 @@
 # GeoClass: conference presentation
 
+![Business and Technology University (BTU)](assets/logos/btu_ka.png)
+
 This folder holds the talk for the scientific conference "Modern Problems of Geography" (19 December 2026): 15 minutes of talk and 5 minutes of discussion. There are two equivalent decks, one in Georgian and one in English.
 
 | File | What it is |
@@ -9,7 +11,7 @@ This folder holds the talk for the scientific conference "Modern Problems of Geo
 | `slide_content_KA.md` / `_EN.md` | The slide text as plain Markdown |
 | `speaker_notes_KA.md` / `_EN.md` | The speaker notes, with a word count and an estimated duration |
 | `presentation_sources.md` | Evidence for every claim, status codes and references |
-| `assets/` | Real app screenshots and generated backgrounds and QR codes |
+| `assets/` | Real app screenshots, generated backgrounds and QR codes, and the BTU logo (`assets/logos/`) |
 | `_build/` | Scripts that regenerate everything |
 
 ## Before the talk

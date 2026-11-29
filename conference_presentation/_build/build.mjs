@@ -41,6 +41,14 @@ function build(lang) {
   pptx.title = L.title;
   pptx.subject = L.confLine;
   const S = Object.fromEntries(L.s.map((x) => [x.key, x]));
+  // The university logo: the Georgian lockup in the Georgian deck, the BTU emblem alone in the English one.
+  const LOGO = lang === 'ka' ? { file: 'logos/btu_ka.png', ratio: 895 / 448, h: 1.05, big: 1.3 } : { file: 'logos/btu_mark.png', ratio: 370 / 447, h: 1.05, big: 1.45 };
+  // On the dark slides the logo sits on a white card, so its pink and blue keep their colours.
+  const logoCard = (slide, cx, y, h) => {
+    const pad = 0.14, lw = h * LOGO.ratio, w = lw + 2 * pad;
+    slide.addShape('roundRect', { x: cx - w / 2, y, w, h: h + 2 * pad, rectRadius: 0.08, fill: { color: C.white }, line: { type: 'none' }, shadow: { type: 'outer', blur: 6, offset: 2, angle: 90, color: '000000', opacity: 0.3 } });
+    slide.addImage({ path: A(LOGO.file), x: cx - lw / 2, y: y + pad, w: lw, h });
+  };
   const total = L.s.length;
   let n = 0;
 
@@ -51,7 +59,8 @@ function build(lang) {
     slide.addText(s.title, { x: M, y: 0.32, w: W - 2 * M, h: 0.7, fontFace: HF, fontSize: lang === 'ka' ? 25 : 28, bold: true, color: C.navy, margin: 0, valign: 'middle' });
     if (s.lead) slide.addText(s.lead, { x: M, y: 1.02, w: W - 2 * M, h: 0.45, fontFace: F, fontSize: lang === 'ka' ? 14 : 15, color: C.green, margin: 0, valign: 'top' });
     slide.addShape('line', { x: M, y: 6.95, w: W - 2 * M, h: 0, line: { color: C.line, width: 0.75 } });
-    slide.addText(L.footer, { x: M, y: 7.0, w: 6, h: 0.3, fontFace: F, fontSize: 9, color: C.mute, margin: 0 });
+    slide.addImage({ path: A('logos/btu_mark.png'), x: M, y: 6.99, w: 0.3 * 370 / 447, h: 0.3 });
+    slide.addText(L.footer, { x: M + 0.38, y: 7.0, w: 5.4, h: 0.3, fontFace: F, fontSize: 9, color: C.mute, margin: 0 });
     if (s.cite) slide.addText(s.cite, { x: 6.2, y: 7.0, w: W - M - 6.2 - 0.6, h: 0.3, fontFace: 'Noto Sans', fontSize: 8.5, italic: true, color: C.mute, align: 'right', margin: 0 });
     slide.addText(`${n}/${total}`, { x: W - M - 0.55, y: 7.0, w: 0.55, h: 0.3, fontFace: 'Noto Sans', fontSize: 9, bold: true, color: C.navy, align: 'right', margin: 0 });
     slide.addNotes(s.notes);
@@ -74,7 +83,7 @@ function build(lang) {
   {
     const s = S.title; const slide = pptx.addSlide(); n += 1;
     slide.background = { path: A('generated/bg_title.png') };
-    slide.addText(L.confLine, { x: M, y: 0.45, w: 12, h: 0.35, fontFace: F, fontSize: 13, color: 'A9C3DA', margin: 0 });
+    slide.addText(L.confLine, { x: M, y: 0.45, w: 9.1, h: 0.35, fontFace: F, fontSize: 13, color: 'A9C3DA', margin: 0 });
     slide.addText(L.title, { x: M, y: 1.05, w: 7.9, h: 2.2, fontFace: HF, fontSize: lang === 'ka' ? 32 : 36, bold: true, color: C.white, margin: 0, valign: 'top' });
     slide.addShape('rect', { x: M, y: 3.45, w: 1.2, h: 0.07, fill: { color: C.accent }, line: { color: C.accent } });
     slide.addText(L.subtitle, { x: M, y: 3.7, w: 8.2, h: 0.9, fontFace: F, fontSize: 16, color: 'DCE6EF', margin: 0, valign: 'top' });
@@ -82,7 +91,8 @@ function build(lang) {
     slide.addText(L.aff, { x: M, y: 5.1, w: 8.2, h: 0.55, fontFace: F, fontSize: 11.5, valign: 'top', color: 'DCE6EF', margin: 0 });
     slide.addText(L.orgs, { x: M, y: 5.75, w: 8.2, h: 0.65, fontFace: F, fontSize: 11, color: 'A9C3DA', margin: 0, valign: 'top' });
     slide.addText(L.anniv, { x: M, y: 6.45, w: 8.2, h: 0.4, fontFace: F, fontSize: 12, italic: true, color: 'E8C48F', margin: 0 });
-    slide.addImage({ path: A(`screens/${lang}_teacher_travel.png`), x: 8.75, y: 1.35, w: 4.2, h: 4.2 / desk });
+    logoCard(slide, 10.85, 0.2, LOGO.h);
+    slide.addImage({ path: A(`screens/${lang}_teacher_travel.png`), x: 8.75, y: 1.6, w: 4.2, h: 4.2 / desk });
     slide.addImage({ path: A(`screens/${lang}_st_travel.png`), x: 11.55, y: 2.75, w: 1.75, h: 1.75 / phone });
     slide.addText('geoclass.qgis.ge · doi.org/10.5281/zenodo.24144115', { x: 8.75, y: 6.75, w: 4.4, h: 0.3, fontFace: 'Noto Sans', fontSize: 9.5, color: 'A9C3DA', align: 'right', margin: 0 });
     slide.addNotes(s.notes);
@@ -347,6 +357,7 @@ function build(lang) {
     slide.background = { path: A('generated/bg_title.png') };
     slide.addText(s.title, { x: M, y: 1.0, w: 8, h: 1.0, fontFace: HF, fontSize: lang === 'ka' ? 36 : 40, bold: true, color: C.white, margin: 0 });
     slide.addText(s.lead, { x: M, y: 2.05, w: 8, h: 0.5, fontFace: F, fontSize: 18, color: 'E8C48F', margin: 0 });
+    logoCard(slide, 10.8, 0.95, LOGO.big);
     slide.addText(s.q.map((t, i) => ({ text: t, options: { bullet: { code: '25B8' }, breakLine: i < s.q.length - 1 } })), { x: M, y: 3.0, w: 7.6, h: 2.0, fontFace: F, fontSize: 17, color: 'DCE6EF', margin: 0, valign: 'top', paraSpaceAfter: 10 });
     slide.addText(L.speaker, { x: M, y: 5.95, w: 8, h: 0.4, fontFace: F, fontSize: 15, bold: true, color: C.white, margin: 0 });
     slide.addText(L.aff, { x: M, y: 6.35, w: 8.2, h: 0.55, fontFace: F, fontSize: 11, valign: 'top', color: 'A9C3DA', margin: 0 });
@@ -366,7 +377,7 @@ function build(lang) {
 // Markdown companions
 function md(lang) {
   const L = T[lang];
-  const out = [`# ${L.title}`, '', `${L.subtitle}`, '', `${L.confLine}`, '', `**${L.speaker}**, ${L.aff.replace("\n", " · ")}`, ''];
+  const out = [`![BTU](assets/${lang === 'ka' ? 'logos/btu_ka.png' : 'logos/btu_mark.png'})`, '', `# ${L.title}`, '', `${L.subtitle}`, '', `${L.confLine}`, '', `**${L.speaker}**, ${L.aff.replace("\n", " · ")}`, ''];
   const notes = [`# ${lang === 'ka' ? 'მომხსენებლის შენიშვნები' : 'Speaker notes'}: ${L.title}`, ''];
   let words = 0;
   L.s.forEach((s, i) => {
