@@ -11,8 +11,8 @@ authors:
     given-names: Giorgi
     orcid: "https://orcid.org/0009-0006-4193-5939"
     affiliation: "Business and Technology University (BTU)"
-version: 1.0.0
-date-released: 2026-11-11
+version: 1.1.0
+date-released: 2026-11-29
 license: MIT
 doi: 10.5281/zenodo.24144115
 identifiers:
