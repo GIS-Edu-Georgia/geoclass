@@ -24,7 +24,13 @@ void registerGame(GameModule module) => _modules[module.id] = module;
 GameModule? gameModule(String id) => _modules[id];
 
 /// The games a teacher can pick from, in this order, then any other registered game.
-const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse'];
+const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'puzzle-hex', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse'];
+
+/// Cards in the list that open another game's setup with one of its variants chosen: the session is of that game.
+const _variants = {'puzzle-hex': 'puzzle'};
+
+/// The game a session is created as, for a card picked from the list.
+String sessionGame(String picked) => _variants[picked] ?? picked;
 
 List<String> pickableGames() => [..._order, ..._modules.keys.where((id) => !_order.contains(id))];
 
@@ -37,6 +43,7 @@ IconData gameIcon(String id) =>
       'evidence' => Icons.receipt_long,
       'plates' => Icons.palette_outlined,
       'puzzle' => Icons.extension,
+      'puzzle-hex' => Icons.hexagon_outlined,
       'layout' => Icons.map_outlined,
       _ => Icons.travel_explore,
     };

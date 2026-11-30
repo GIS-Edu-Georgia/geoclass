@@ -208,6 +208,45 @@ void main() {
       }
     });
 
+    testWidgets('the hexagon card has a setup and is numbered after the puzzle sessions', (t) async {
+      t.view.physicalSize = const Size(1280, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final results = <(String, String)?>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => results.add(
+                  await Navigator.push<(String, String)>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CreateSessionPage(s: s, counts: const {'puzzle': 4}),
+                    ),
+                  ),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('create_game_puzzle-hex')));
+      await t.pumpAndSettle();
+      expect(find.text(gameTitle(s, 'puzzle-hex')), findsWidgets);
+      expect(find.text(s['next']), findsOneWidget);
+      await t.tap(find.byKey(const Key('create_suggestion_0')));
+      await t.pump();
+      final name = t.widget<TextField>(find.byKey(const Key('create_name'))).controller!.text;
+      expect(name, suggestedNames(s, gameTitle(s, 'puzzle-hex'), 4).first);
+      await t.tap(find.byKey(const Key('create_submit')));
+      await t.pumpAndSettle();
+      expect(results, [('puzzle-hex', name)]);
+    });
+
     testWidgets('cancel returns nothing', (t) async {
       final results = await open(t);
       await t.tap(find.text(s['cancel']));

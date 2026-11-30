@@ -250,6 +250,34 @@ void widgetTests(GeoUnits units) {
     expect(spec!.pieces, inInclusiveRange(14, 27));
   });
 
+  testWidgets('setup: the hexagon card opens on hexagons', (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    PuzzleSpec? spec;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => spec = await Navigator.of(context).push<PuzzleSpec>(
+              MaterialPageRoute(
+                builder: (_) => PuzzleSetupPage(s: _s, lang: 'ka', units: units, loadMap: false, kind: 'hex'),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text(_s['puzzle_kind_hex_note']), findsOneWidget);
+    await tester.tap(find.text(_s['create']));
+    await tester.pumpAndSettle();
+    expect(spec!.kind, 'hex');
+    expect(spec!.pieces, buildBoard(units, spec!).pieces.length);
+  });
+
   testWidgets('student: waits for the clock, a wrong drop counts, the right one stays', (tester) async {
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;

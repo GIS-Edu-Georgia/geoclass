@@ -136,7 +136,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final (i, n) in suggestedNames(s, gameTitle(s, game), widget.counts[game] ?? 0).indexed)
+            for (final (i, n) in suggestedNames(s, gameTitle(s, game), widget.counts[sessionGame(game)] ?? 0).indexed)
               // Not an ActionChip: a chip keeps its label to one line (two only sometimes), and a long game title
               // would hide the part of the name that differs.
               Material(
