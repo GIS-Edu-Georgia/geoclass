@@ -330,7 +330,7 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.1.1},
+  version     = {1.2.0},
   publisher   = {Zenodo},
   institution = {{Business and Technology University (BTU)}},
   doi         = {10.5281/zenodo.24144115},
@@ -338,7 +338,7 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.1.1) [Computer software]. Zenodo. Business and Technology University (BTU). https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.2.0) [Computer software]. Zenodo. Business and Technology University (BTU). https://doi.org/10.5281/zenodo.24144115
 
 ## License
 
