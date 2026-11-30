@@ -62,6 +62,36 @@ All games teach working alone on a small problem and talking the results over wi
 - A4 PDF of a map layout sheet, made on the device
 - Privacy ⓘ dialog on every page; sessions deleted after 6 months
 - About text and a citation dialog (APA and BibTeX) in the settings
+- Teacher and Student modes on the first screen; the Android app scans the session's QR code itself
+
+## Teacher and Student modes
+
+The first screen asks who is using the app. **Teacher** leads to the teacher key, as before; once signed in, the app opens straight on the sessions. **Student** opens Student Mode:
+
+- **Scan QR code** (Android app): explains why the camera is needed, then asks for it. The first GeoClass code it reads opens the session in the app; a code of anything else (another site, Wi-Fi, text) gets a message and the camera reads on. A code read many times opens one session page only.
+- **Paste a link or code**: the session link (`https://geoclass.qgis.ge/#/join/<token>`), its `#/join/<token>` part, or the token alone. Links to other sites are refused, even when they contain `#/join/`.
+- If the camera is denied, missing or busy, the scanner says so and offers to try again or paste the link.
+
+The session itself is the same page as before (`StudentPage`): the server decides whether the session is open, closed or gone, and an expired link says so.
+
+| Piece | Where |
+|---|---|
+| Mode choice | `lib/home_page.dart` (`_ModePage`) |
+| Student Mode, scanner, link parsing (`parseJoinInput`) | `lib/student_mode.dart` |
+| Route parsing for links (`joinToken`, `routePath`) | `lib/main.dart` |
+| Tests | `test/student_mode_test.dart`, `test/logic_test.dart` |
+
+**Scanner library.** [`flutter_zxing`](https://pub.dev/packages/flutter_zxing) (MIT) reads QR codes with zxing-cpp on the device. It was chosen over `mobile_scanner` because that package's Android build uses Google ML Kit, which sends device and usage data to Google for diagnostics and analytics; zxing sends nothing. It brings the `camera` plugin (CameraX) and `image_picker` as dependencies; the app uses neither directly.
+
+**Android permissions.** `android/app/src/main/AndroidManifest.xml` adds `CAMERA` and marks the camera as not required, so devices without one can still install the app. The camera plugin's `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` and `ACCESS_NETWORK_STATE` are removed with `tools:node="remove"`: the scanner records nothing and saves nothing. The resulting permissions are `INTERNET` and `CAMERA`.
+
+**Links and the web.** A session link opens the Android app when Android has verified the domain (App Links, `android:autoVerify` in the manifest and `web/.well-known/assetlinks.json` on the site); otherwise it opens in the browser, where the web app works as before. On the web, Student Mode offers the pasted link only: students there arrive by the link itself. The teacher's QR, copy and share buttons are unchanged. To check verification on a phone with the Play build installed:
+
+```bash
+adb shell pm get-app-links ge.qgis.geoclass
+```
+
+`geoclass.qgis.ge: verified` means links open in the app; `adb shell pm verify-app-links --re-verify ge.qgis.geoclass` asks Android to check again.
 
 ## The travel game
 
@@ -196,6 +226,7 @@ GeoClass asks students for no name or contact; answers are linked only by a rand
 - A student can delete their own answers in a session from the ⓘ dialog on the student page (`POST /api/forget` with the session token and the device's random code). That also clears the session from the device.
 - Cloudflare's request logs (`observability` in `worker/wrangler.jsonc`) are kept for up to 7 days; the policy says so.
 - The app sets no cookies; browser storage holds only what the app needs.
+- The camera is used only by the Android app's QR scanner, only while it is open, and frames stay on the phone. No GPS, no microphone.
 
 ## How it fits together
 

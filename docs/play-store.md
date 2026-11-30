@@ -102,13 +102,26 @@ These describe how the app works. The answers are the owner's to confirm.
 | Shared with third parties | No. Cloudflare only processes data on our behalf. |
 | Encrypted in transit | Yes, HTTPS. |
 | Can users ask for deletion | Yes, through the teacher or by email. There are no accounts to delete. |
+| Camera | Not "collected": Play counts data as collected only when it leaves the device. The QR scanner reads frames on the phone (zxing-cpp, no ML Kit, no Google services) and keeps nothing. Photos and videos: not collected. |
+
+**Permissions in the build:** `INTERNET` and `CAMERA` only. The camera is optional (`uses-feature android:required="false"`), so tablets without one can still install the app. The camera plugin's microphone, storage and network-state permissions are removed in the manifest. To check a build, list the permissions of the merged manifest:
+
+```bash
+grep uses-permission build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+```
+
+If Play Console asks why the app uses the camera: "Students scan the teacher's session QR code inside the app. The camera is opened only on the scan screen, after an explanation, and frames are processed on the device only."
 
 **Target audience:** this needs a decision. Students may be under 13, and choosing an age group under 13 brings Google Play's Families policy into effect. Read that policy before answering. The app has no ads, accounts or analytics, which helps, but the free text field and the OpenStreetMap requests still need to be judged against it.
 
-## After the first upload: opening QR links in the app
+## Opening QR links in the app (App Links)
 
 Play re-signs the app with its own key, and Android only opens links in the app when that key is listed on the site. Until then QR links open in the browser, which works fine.
+
+Done for this app: `web/.well-known/assetlinks.json` lists the upload key and Play's app signing keys, and is live at https://geoclass.qgis.ge/.well-known/assetlinks.json. If Play's signing key ever changes:
 
 1. In Play Console, open Test and release > App integrity > App signing and copy the SHA-256 of the app signing key.
 2. Add it to `sha256_cert_fingerprints` in `web/.well-known/assetlinks.json`, next to the upload key.
 3. Build the web app and deploy.
+
+Check on a phone with the build from Play: `adb shell pm get-app-links ge.qgis.geoclass` should say `verified` for `geoclass.qgis.ge`. Students who scan the QR with the phone's own camera app then land in GeoClass; inside GeoClass they can also use Student Mode → Scan QR code.

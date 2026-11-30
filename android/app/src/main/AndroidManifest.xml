@@ -1,5 +1,18 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Student Mode reads the teacher's QR code with the camera (flutter_zxing, through the camera plugin). It is
+         asked for only when the scanner opens; no picture is kept. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Not a requirement: phones and tablets without a camera can still install the app and paste the link. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:replace="android:required"/>
+    <!-- The camera plugin also asks for the microphone and storage (video recording, saving photos), and its video
+         library (media3) for the network state. The scanner records nothing, saves nothing and only reads frames,
+         so all of them are removed. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
     <application
         android:label="GeoClass"
         android:name="${applicationName}"

@@ -25,14 +25,112 @@ import 'sessions/session_filters.dart';
 import 'sessions/session_widgets.dart';
 import 'settings.dart';
 import 'settings_page.dart';
+import 'student_mode.dart';
 
-/// The teacher's entry point: asks for the key once, then lists sessions.
+/// The app's entry point. A signed-in teacher gets the sessions; anyone else picks Teacher (the key, once) or
+/// Student (scan or paste the session's link).
 class HomePage extends StatelessWidget {
   final Settings settings;
   const HomePage({super.key, required this.settings});
 
   @override
-  Widget build(BuildContext context) => settings.isTeacher ? _SessionList(settings: settings) : _KeyPage(settings: settings);
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: settings,
+        builder: (_, _) => settings.isTeacher ? _SessionList(settings: settings) : _ModePage(settings: settings),
+      );
+}
+
+/// Teacher or student: the two ways into the app.
+class _ModePage extends StatelessWidget {
+  final Settings settings;
+  const _ModePage({required this.settings});
+
+  S get s => settings.s;
+
+  Widget _choice(
+    BuildContext context, {
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String hint,
+    required WidgetBuilder page,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: key,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Icon(icon, size: 40, color: theme.colorScheme.primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 4),
+                    Text(hint, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: Text(s['app_title']),
+          actions: [
+            PrivacyInfoButton(s: s),
+            IconButton(
+              tooltip: s['settings'],
+              icon: const Icon(Icons.settings),
+              onPressed: () => _openSettings(context, settings),
+            ),
+          ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(s['tagline'], style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
+                const SizedBox(height: 16),
+                Text(s['mode_title'], style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 16),
+                _choice(
+                  context,
+                  key: const Key('mode_student'),
+                  icon: Icons.qr_code_scanner,
+                  title: s['mode_student'],
+                  hint: s['mode_student_hint'],
+                  page: (_) => StudentModePage(settings: settings),
+                ),
+                const SizedBox(height: 12),
+                _choice(
+                  context,
+                  key: const Key('mode_teacher'),
+                  icon: Icons.school_outlined,
+                  title: s['mode_teacher'],
+                  hint: s['mode_teacher_hint'],
+                  page: (_) => _KeyPage(settings: settings),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 void _openSettings(BuildContext context, Settings settings) => Navigator.of(context).push(MaterialPageRoute(
@@ -104,6 +202,8 @@ class _KeyPageState extends State<_KeyPage> {
     try {
       await Api(teacherKey: key).checkKey();
       await widget.settings.setTeacherKey(key);
+      // Opened from the mode choice: back to the home route, which now lists the sessions.
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on ApiError catch (e) {
       setState(() => _error = e.status == 401 && e.key != 'key_expired' ? 'key_wrong' : e.key);
     } on NoConnection {
