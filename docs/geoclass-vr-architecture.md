@@ -490,7 +490,7 @@ Open questions for the owner:
 1. Are the pilot headsets school-owned? How many, and who manages them?
 2. Pilot audience: grades 6–9 directly, or university students and teachers first, to sidestep the child-account question during the pilot?
 3. Is a short VR join code (backend change) acceptable, or should phase 5 wait?
-4. Which areas first? The existing three (Kazbegi, Mestia, Rioni near Kutaisi) cover high mountains, glacial valleys and a river plain, a good spread for the pilot.
+4. ~~Which areas first?~~ **Decided 2026-12-02: the pilot starts with Kazbegi** (`kazbegi`, version 1). Mestia and Rioni near Kutaisi can follow.
 5. Should phones and browsers in the same session get a 2D version of the terrain tasks (more Flutter work), or is VR-only acceptable for the pilot?
 
 ---
