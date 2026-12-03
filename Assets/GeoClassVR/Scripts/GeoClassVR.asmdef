@@ -1,0 +1,10 @@
+{
+    "name": "GeoClassVR",
+    "rootNamespace": "GeoClassVR",
+    "references": [
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}
