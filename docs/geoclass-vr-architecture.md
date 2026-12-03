@@ -149,7 +149,7 @@ flowchart TB
 | **Flutter app** (existing) | Teacher sign-in, session creation for `terrain3d` (pick area, choose tasks), QR + VR code display, live results, export, backup. Later: a 2D student version of the same tasks for phones/web (`map_workspace.dart`, hillshade, the existing DEM loader) | Anything in the headset |
 | **Unity app** (new, C#) | Area loading and checks, mesh building, contour and river display, labels, task flow, answer queue, localisation ka/en, comfort settings | Teacher features, accounts, storing student data beyond the queue |
 | **OpenXR** (runtime on Quest) | Head and controller pose, frame submission, foveation, refresh rate | Game logic |
-| **Unity OpenXR: Meta** package | Quest-specific features: Meta XR Feature, foveation, display refresh rate. **Not used:** passthrough camera, anchors, Meta Platform SDK | |
+| **OpenXR Plug-in, Meta Quest features** | Quest support (manifest entries, supported-device list), Touch and Touch Plus controller profiles, fixed foveation. The separate *Unity OpenXR: Meta* package is **not used** (see section 10). **Not used either:** passthrough camera, anchors, Meta Platform SDK | |
 | **XR Interaction Toolkit** | Ray interactors, teleport anchors, snap turn, UI on world-space canvases | |
 | **Worker** | Join-code exchange, `terrain3d` module: validates and scores answers, never sends the right answers before answering | Rendering; anything VR-specific beyond the code |
 | **R2 `/areas/`** | The same DEM and flow files for phones, web and VR | |
@@ -382,14 +382,18 @@ The VR client keeps GeoClass's privacy model: anonymous students, no accounts, n
 **Permissions** (checked in CI from the merged manifest, the same as the phone app):
 
 - `android.permission.INTERNET`, plus the VR/OpenXR manifest entries Unity adds (`com.oculus.intent.category.VR`, `android.hardware.vr.headtracking`, the supported-devices list).
+- `org.khronos.openxr.permission.OPENXR` and `OPENXR_SYSTEM`, from the Khronos OpenXR loader: they let the app find the headset's OpenXR runtime and carry no user data. Without them the app cannot start in VR.
 - **Nothing else.** In particular:
   - no `RECORD_AUDIO`: never reference `Microphone`;
   - no passthrough camera (`horizonos.permission.HEADSET_CAMERA`), no scene/spatial data, no hand tracking in the pilot;
-  - no storage permissions.
+  - no storage permissions;
+  - no eye tracking (`com.oculus.permission.EYE_TRACKING`). The OpenXR plug-in adds it, with a *required* `oculus.software.eye_tracking` feature, whenever Quest Pro is in the target-device list and foveation is on. A required feature would also stop the app installing on Quest 3. So the target devices are **Quest 2, Quest 3 and Quest 3S** (found in the phase 2 build, 2026-12-03).
+
+`tools/check_manifest.sh` fails on any other permission and on an eye-tracking, camera or microphone feature.
 
 **SDKs.**
 
-- Only Unity's OpenXR packages and XR Interaction Toolkit.
+- Only Unity's OpenXR Plug-in, XR Plug-in Management, XR Interaction Toolkit, Input System, URP and uGUI. On first open Unity adds its default packages to `Packages/manifest.json` (Analytics, In-App Purchasing, Collaborate and others); the project keeps a minimal manifest, and the lock file has no `com.unity.services.*`, analytics or purchasing package.
 - **No** Meta Platform SDK (user ids, entitlements), Avatars, Voice SDK, Unity Analytics/Gaming Services, ads or crash-reporting SDKs.
 - Unity's own *Cloud Diagnostics* and analytics settings must be off in Project Settings, checked at each Unity upgrade.
 
@@ -426,14 +430,15 @@ The VR client keeps GeoClass's privacy model: anonymous students, no accounts, n
 
 | Tool | Version (at time of writing) | Notes |
 |---|---|---|
-| Unity Editor | **Unity 6 LTS (6000.0.x)** with Android Build Support (OpenJDK, Android SDK/NDK) | Unity Personal: free under the revenue threshold; Unity 6 makes the splash screen optional. Runs on Ubuntu 22.04/24.04, so the current Linux workstation works |
-| OpenXR Plug-in | `com.unity.xr.openxr` ≥ 1.14 (Meta recommends 1.15.1 with Unity 6) | Meta has deprecated the Oculus XR Plugin; OpenXR is the supported path |
-| Unity OpenXR: Meta | `com.unity.xr.meta-openxr` 2.x | Pulls AR Foundation as a dependency; only Meta XR Feature + Foveation enabled |
-| XR Interaction Toolkit | `com.unity.xr.interaction.toolkit` 3.x | Rays, teleport, snap turn, XR Device Simulator for desktop testing |
-| URP | built into Unity 6 | |
+| Unity Editor | **Unity 6.3 LTS, `6000.3.29f1`** with Android Build Support, Android SDK & NDK Tools and OpenJDK (installed with the Unity CLI) | Unity Personal: free under the revenue threshold; Unity 6 makes the splash screen optional. Works on the current Linux Mint 22.3 workstation |
+| OpenXR Plug-in | `com.unity.xr.openxr` 1.16.1 (the version Unity 6.3 ships with) | Meta has deprecated the Oculus XR Plugin; OpenXR is the supported path. Its built-in *Meta Quest Support* feature is enough for the pilot |
+| Unity OpenXR: Meta | **not used** | It pulls AR Foundation and Composition Layers, which the pilot does not need; the features we use are in the OpenXR Plug-in |
+| XR Interaction Toolkit | `com.unity.xr.interaction.toolkit` 3.3.2, with the Starter Assets and XR Device Simulator samples | Rays, teleport, snap turn, XR Device Simulator for desktop testing |
+| Input System | `com.unity.inputsystem` 1.20.1 | Needed by XRI 3; the old Input Manager is off |
+| URP | 17.3.0, built into Unity 6.3 | |
 | TextMeshPro | built in | Noto Sans Georgian SDF font asset (SIL OFL, already used by the app) |
 | JSON | Unity `JsonUtility` for simple types, or `com.unity.nuget.newtonsoft-json` (MIT) | No third-party networking libraries: `UnityWebRequest` is enough |
-| Android platform-tools | `adb` | Install, logs, `pm`/`dumpsys` checks. Meta Quest Developer Hub is Windows/macOS only, which is not needed on Linux |
+| Android platform-tools | `adb`, from the SDK the Unity installer adds | Install, logs, `pm`/`dumpsys` checks. Meta Quest Developer Hub is Windows/macOS only, which is not needed on Linux |
 | Profiling | Unity Profiler over USB, OVR Metrics Tool (on headset), RenderDoc | |
 
 **Hardware:**
@@ -481,7 +486,7 @@ The existing Flutter test suite and Worker tests keep running unchanged. The new
 | C# and Dart diverge (UTM, flow, scoring) | Wrong scores or positions | Server-side scoring (the server is the single truth), shared fixtures, CI in both repos |
 | Join-code endpoint | New attack surface | Short expiry, hashed codes, rate limit, tests, review; it can be turned off with a flag |
 | DSM vs terrain (forest raises "ground" by 10–30 m) | Small errors in height questions | Tolerances like the existing games (±50 m), explain "surface model" in the info panel |
-| Unity licence or SDK changes | Cost or forced upgrades | Pin Unity 6 LTS; only Unity's own XR packages; avoid Meta-specific SDKs beyond the OpenXR feature |
+| Unity licence or SDK changes | Cost or forced upgrades | Pin Unity 6.3 LTS; only Unity's own XR packages; avoid Meta-specific SDKs beyond the OpenXR feature |
 | Classroom networking (Wi-Fi with captive portals, blocked hosts) | Join fails | Areas bundled offline; the answer queue retries; test the school Wi-Fi early. Only `geoclass.qgis.ge` must be reachable |
 | Georgian text rendering in TextMeshPro | Ugly or missing glyphs | Build the SDF atlas from Noto Sans Georgian with the Georgian Unicode range; check early in phase 2 |
 
@@ -519,7 +524,7 @@ gantt
 | Phase | Weeks | Deliverable | Done when |
 |---|---|---|---|
 | 1. Architecture audit | done | This document | Owner has read and answered section 12's questions |
-| 2. Starter project | 1–2 | Unity 6 + OpenXR + XRI project in its own repo; a grey room, controllers, snap turn, teleport; CI build of the APK; manifest permission check | Runs on Quest 3 at 72+ Hz with only INTERNET and the VR entries |
+| 2. Starter project | done (2026-12-03), headset run pending | Unity 6.3 + OpenXR + XRI project in its own repo (`GIS-GEORGIA/geoclass-vr`, private); a grey room, controllers, snap turn, teleport; a scripted command-line APK build (GitHub CI not set up yet); manifest permission check; 9 EditMode tests | Done: the APK builds and asks only for INTERNET and the OpenXR loader's two permissions. Pending: running on a Quest 3 at 72+ Hz |
 | 3. Terrain | 2–3 | Bundled Kazbegi area loaded from `dem.u16.gz` with sha256 check; chunked mesh, LOD, exaggeration; contour shader; hypsometric tint; rivers from `flow.u8`; attribution panel | Heights match Dart fixtures; profile shows stable 72/90 Hz |
 | 4. Interaction + tasks (offline) | 3–4 | Table mode, teleport-to-point, picking with height readout, labels, info panels ka/en, 4–5 task types with local feedback, comfort settings | A first in-class trial with a few volunteers, no server |
 | 5. Backend integration | 2–3 | Worker: `terrain3d` module + `vr-code` endpoints + tests (in this repo, reviewed, D1 export before migration). Flutter: create-session setup for `terrain3d`, VR code display, session page (map of picks, scores) | A session created in Flutter receives VR answers on the dashboard, alongside phone answers |
@@ -534,8 +539,9 @@ Total: about **10–15 weeks** of one developer for a classroom-ready pilot.
 **Scope:** one area (Kazbegi), table mode plus teleport-to-point, contours, rivers, labels and five tasks. Offline first, then joined to a GeoClass session. Nothing else.
 
 1. **Project.**
-   - Unity 6 LTS, URP template; Android build target; IL2CPP, ARM64, Vulkan; minimum API level as Meta requires for Quest 3.
-   - XR Plug-in Management → OpenXR with Meta Quest support, Meta XR Feature and Foveation; the Touch controller profile.
+   - Unity 6.3 LTS, URP; Android build target; IL2CPP, ARM64, Vulkan; minimum API level 32 (Android 12L).
+   - XR Plug-in Management → OpenXR with Meta Quest Support, Foveated Rendering, and the Touch and Touch Plus controller profiles; target devices Quest 2/3/3S.
+   - Done in phase 2: `ProjectSetup.cs` applies all of this from code, and EditMode tests check it.
    - Disable: Unity Analytics, Cloud Diagnostics, splash. Add a CI script that fails if the merged manifest asks for more than INTERNET and the VR entries.
 2. **Area package reader** (`Terrain/AreaPackage.cs`):
    - read `area.json`;
@@ -622,10 +628,10 @@ geoclass-vr/                         separate repository, MIT
 ├── Tests/
 │   ├── EditMode/                    AreaPackage, Utm, Rivers, scoring; fixtures from GeoClass (test/fixtures/vr/)
 │   └── PlayMode/                    join flow with a fake server, task flow with XR Device Simulator
-├── Packages/manifest.json           pinned: openxr, meta-openxr, xr.interaction.toolkit, urp, (newtonsoft-json)
+├── Packages/manifest.json           pinned, minimal: openxr, xr.management, xr.interaction.toolkit, inputsystem, urp, ugui, test-framework
 ├── ProjectSettings/                 OpenXR features, Android player settings (IL2CPP, ARM64, Vulkan)
 ├── tools/
-│   ├── check_manifest.sh            fails on any permission beyond INTERNET + VR entries
+│   ├── check_manifest.sh            fails on any permission beyond INTERNET + the OpenXR loader's, or an eye/camera/mic feature
 │   └── sync_areas.sh                copies built area packages + verifies sha256
 ├── docs/                            setup on Linux, classroom guide, API version pinned
 ├── THIRD_PARTY.md                   Unity packages, fonts, Copernicus DEM, GeoNames, OSM (if used)
@@ -645,7 +651,7 @@ In this repository, later and only with approval:
 ### Sources consulted (2026-12-02)
 
 - Meta, Unity project setup and OpenXR on Quest: https://developers.meta.com/horizon/documentation/unity/unity-project-setup/ , https://developers.meta.com/horizon/documentation/unity/unity-openxr/
-- Unity OpenXR: Meta package: https://docs.unity3d.com/Packages/com.unity.xr.meta-openxr@2.1/manual/install.html
+- Unity OpenXR: Meta package (considered, not used): https://docs.unity3d.com/Packages/com.unity.xr.meta-openxr@2.1/manual/install.html
 - Meta, Quest device performance targets: https://developers.meta.com/vr/resources/device-optimization-comparison/ , https://developers.meta.com/horizon/documentation/unity/po-perf-opt-mobile/
 - Meta, accounts and age: https://www.meta.com/help/734738691458324/ , https://www.meta.com/quest/parent-info/
 - Meta for Work / Horizon managed services end of sale: https://forwork.meta.com/ca/blog/an-update-on-meta-for-work/ , https://www.meta.com/meta-for-work/
