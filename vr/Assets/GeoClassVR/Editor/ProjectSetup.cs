@@ -17,7 +17,7 @@ using UnityEngine.XR.OpenXR.Features.MetaQuestSupport;
 namespace GeoClassVR.EditorTools
 {
     /// <summary>
-    /// Puts the project in the state the architecture document (geoclass/docs/geoclass-vr-architecture.md) asks for,
+    /// Puts the project in the state the architecture document (docs/geoclass-vr-architecture.md) asks for,
     /// from the command line, so it can be repeated and reviewed instead of clicked:
     ///
     ///   Unity -batchmode -quit -projectPath . -executeMethod GeoClassVR.EditorTools.ProjectSetup.Run

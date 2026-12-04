@@ -455,8 +455,8 @@ The VR client keeps GeoClass's privacy model: anonymous students, no accounts, n
 
 **Repository:**
 
-- A **separate repository** (for example `GIS-GEORGIA/geoclass-vr`, MIT). A Unity project has large binary assets, its own CI and toolchain, and would slow the Flutter repo's CI.
-- The **API contract and the shared test fixtures stay in this repository** (`docs/` and `test/fixtures/vr/`), and the VR repo pins a GeoClass API version.
+- **This repository, in `vr/`** (MIT). It began as a separate repository and was moved here on 2026-12-04, so the app, the backend and the VR client live in one place. The Flutter and Worker CI jobs do not touch `vr/`; the Unity project has its own toolchain and build (see `vr/README.md`).
+- The **API contract and the shared test fixtures stay in this repository** (`docs/` and `test/fixtures/vr/`), and the VR client pins a GeoClass API version.
 - Open-source note: the code can be MIT, but building it needs the proprietary Unity Editor. If a fully open toolchain ever matters, Godot 4 has OpenXR support and could be re-evaluated. Unity remains the safer choice for Quest today.
 
 ---
@@ -524,7 +524,7 @@ gantt
 | Phase | Weeks | Deliverable | Done when |
 |---|---|---|---|
 | 1. Architecture audit | done | This document | Owner has read and answered section 12's questions |
-| 2. Starter project | done (2026-12-03), headset run pending | Unity 6.3 + OpenXR + XRI project in its own repo (`GIS-GEORGIA/geoclass-vr`, private); a grey room, controllers, snap turn, teleport; a scripted command-line APK build (GitHub CI not set up yet); manifest permission check; 9 EditMode tests | Done: the APK builds and asks only for INTERNET and the OpenXR loader's two permissions. Pending: running on a Quest 3 at 72+ Hz |
+| 2. Starter project | done (2026-12-03), headset run pending | Unity 6.3 + OpenXR + XRI project in `vr/` of this repository; a grey room, controllers, snap turn, teleport; a scripted command-line APK build (GitHub CI not set up yet); manifest permission check; 9 EditMode tests | Done: the APK builds and asks only for INTERNET and the OpenXR loader's two permissions. Pending: running on a Quest 3 at 72+ Hz |
 | 3. Terrain | 2–3 | Bundled Kazbegi area loaded from `dem.u16.gz` with sha256 check; chunked mesh, LOD, exaggeration; contour shader; hypsometric tint; rivers from `flow.u8`; attribution panel | Heights match Dart fixtures; profile shows stable 72/90 Hz |
 | 4. Interaction + tasks (offline) | 3–4 | Table mode, teleport-to-point, picking with height readout, labels, info panels ka/en, 4–5 task types with local feedback, comfort settings | A first in-class trial with a few volunteers, no server |
 | 5. Backend integration | 2–3 | Worker: `terrain3d` module + `vr-code` endpoints + tests (in this repo, reviewed, D1 export before migration). Flutter: create-session setup for `terrain3d`, VR code display, session page (map of picks, scores) | A session created in Flutter receives VR answers on the dashboard, alongside phone answers |
@@ -602,7 +602,7 @@ Total: about **10–15 weeks** of one developer for a classroom-ready pilot.
 ## 15. Proposed Unity project structure
 
 ```
-geoclass-vr/                         separate repository, MIT
+vr/                                  in this repository, MIT
 ├── Assets/
 │   └── GeoClassVR/
 │       ├── Scenes/

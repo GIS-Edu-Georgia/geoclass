@@ -3,7 +3,7 @@
 #
 #   tools/check_manifest.sh Builds/GeoClassVR-0.1.0.apk
 #
-# Privacy rule from geoclass/docs/geoclass-vr-architecture.md (section 9): no microphone, no camera, no storage,
+# Privacy rule from docs/geoclass-vr-architecture.md (section 9): no microphone, no camera, no storage,
 # no hand or scene data. Uses aapt from the Android SDK that Unity installs.
 set -euo pipefail
 

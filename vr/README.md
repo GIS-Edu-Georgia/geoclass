@@ -2,7 +2,7 @@
 
 The Meta Quest 3 student client for [GeoClass](https://github.com/GIS-GEORGIA/geoclass): students stand around a 3D
 terrain table of a Georgian area (the pilot is Kazbegi) and answer the teacher's questions. The teacher keeps using the
-GeoClass app; the design is in `geoclass/docs/geoclass-vr-architecture.md`.
+GeoClass app; the design is in [`docs/geoclass-vr-architecture.md`](../docs/geoclass-vr-architecture.md).
 
 **Status: phase 2.** A grey test room: a floor you can teleport on, three teleport pads around the terrain table, 30°
 snap turn, and a panel in Georgian and English that shows the frame rate. It has no terrain yet and no network calls.
@@ -32,6 +32,8 @@ unity install 6000.3.29f1 -c 96d2fe17529c -m android android-sdk-ndk-tools andro
 The Android SDK licence is Google's; the installer asks you to accept it.
 
 ## Build from the command line
+
+Run every command from this `vr/` folder: the Unity project root.
 
 ```bash
 U=~/Unity/Hub/Editor/6000.3.29f1/Editor/Unity
