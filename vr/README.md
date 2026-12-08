@@ -1,6 +1,6 @@
 # GeoClass VR
 
-The Meta Quest 3 student client for [GeoClass](https://github.com/GIS-GEORGIA/geoclass): students stand around a 3D
+The Meta Quest 3 student client for [GeoClass](https://github.com/GIS-Edu-Georgia/geoclass): students stand around a 3D
 terrain table of a Georgian area (the pilot is Kazbegi) and answer the teacher's questions. The teacher keeps using the
 GeoClass app; the design is in [`docs/geoclass-vr-architecture.md`](../docs/geoclass-vr-architecture.md).
 

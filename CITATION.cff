@@ -19,7 +19,7 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24144115
     description: "All versions (concept DOI)"
-repository-code: "https://github.com/GIS-GEORGIA/geoclass"
+repository-code: "https://github.com/GIS-Edu-Georgia/geoclass"
 url: "https://geoclass.qgis.ge"
 keywords:
   - geography

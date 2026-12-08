@@ -23,7 +23,7 @@ const response = await fetch('https://overpass-api.de/api/interpreter', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/x-www-form-urlencoded',
-    'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-GEORGIA/geoclass)',
+    'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-Edu-Georgia/geoclass)',
   },
   body: new URLSearchParams({ data: query }),
 });

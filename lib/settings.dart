@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n.dart';
 
-const githubUrl = 'https://github.com/GIS-GEORGIA/geoclass';
+const githubUrl = 'https://github.com/GIS-Edu-Georgia/geoclass';
 
 /// Device preferences. The teacher key and QR tokens stay on this device only.
 class Settings extends ChangeNotifier {

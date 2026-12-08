@@ -13,7 +13,7 @@ void main() {
     expect(cff, contains('version: $version'));
     expect(citationApa, contains('Version $version'));
     expect(citationBibtex, contains('version     = {$version}'));
-    expect(cff, contains('https://github.com/GIS-GEORGIA/geoclass'));
+    expect(cff, contains('https://github.com/GIS-Edu-Georgia/geoclass'));
     for (final text in [cff, citationApa, citationBibtex]) {
       expect(text, contains('Kapanadze'));
       expect(text, contains('10.5281/zenodo.24144115'));

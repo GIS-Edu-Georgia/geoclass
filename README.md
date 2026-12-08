@@ -1,6 +1,6 @@
 # GeoClass
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24144115.svg)](https://doi.org/10.5281/zenodo.24144115) [![Release](https://img.shields.io/github/v/release/GIS-GEORGIA/geoclass)](https://github.com/GIS-GEORGIA/geoclass/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24144115.svg)](https://doi.org/10.5281/zenodo.24144115) [![Release](https://img.shields.io/github/v/release/GIS-Edu-Georgia/geoclass)](https://github.com/GIS-Edu-Georgia/geoclass/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Classroom geography games. The teacher shows a QR code, students answer anonymously on their phones, and the answers appear live on a map.
 
@@ -12,7 +12,7 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** Nine games work from QR code to live map: travel, coordinates, aerial photo, mapping race, cards, coordinate detective, colour plates, map puzzle and map layout. Live at https://geoclass.qgis.ge. Version 1.0.0 is [released](https://github.com/GIS-GEORGIA/geoclass/releases/tag/v1.0.0) and archived on Zenodo ([10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115)). The Android build is ready to publish, see [docs/play-store.md](docs/play-store.md).
+**Status:** Nine games work from QR code to live map: travel, coordinates, aerial photo, mapping race, cards, coordinate detective, colour plates, map puzzle and map layout. Live at https://geoclass.qgis.ge. Version 1.0.0 is [released](https://github.com/GIS-Edu-Georgia/geoclass/releases/tag/v1.0.0) and archived on Zenodo ([10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115)). The Android build is ready to publish, see [docs/play-store.md](docs/play-store.md).
 
 | Stage | Contents | Status |
 |---|---|---|
