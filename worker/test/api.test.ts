@@ -2458,3 +2458,17 @@ describe('thematic map game', () => {
     expect(rows.responses[0].score).toBe(75);
   });
 });
+
+describe('search engine verification', () => {
+  it('serves the Google file at its own address, with no redirect', async () => {
+    const res = await exports.default.fetch('https://geoclass.test/google0123abcd.html');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/html');
+    expect(await res.text()).toBe('picture of /google0123abcd');
+  });
+
+  it('leaves other names alone', async () => {
+    const res = await exports.default.fetch('https://geoclass.test/google-evil.html');
+    expect(res.status).toBe(404);
+  });
+});

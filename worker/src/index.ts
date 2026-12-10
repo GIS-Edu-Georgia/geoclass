@@ -1357,6 +1357,16 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   throw new HttpError(404, 'not_found');
 }
 
+// Google Search Console checks that its file is served at exactly /google<hex>.html. The static assets would
+// redirect that to the address without .html, so the Worker serves the file itself.
+const SEARCH_VERIFICATION = /^\/google[0-9a-f]+\.html$/;
+
+async function serveVerification(env: Env, url: URL): Promise<Response> {
+  const file = await env.ASSETS.fetch(new Request(`https://assets.local${url.pathname.slice(0, -'.html'.length)}`));
+  if (!file.ok) throw new HttpError(404, 'not_found');
+  return new Response(await file.text(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -1365,6 +1375,7 @@ export default {
       if (url.pathname.startsWith('/areas/')) return await serveArea(request, env, url);
       if (url.pathname.startsWith('/photos/')) return await servePhoto(request, env, url);
       if (url.pathname.startsWith('/timelapse/')) return await serveTimelapse(request, env, url);
+      if (SEARCH_VERIFICATION.test(url.pathname)) return await serveVerification(env, url);
       return await route(request, env, url);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.key }, e.status);
