@@ -185,6 +185,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.language),
+                    title: Text(s['about_page']),
+                    onTap: () => launchUrl(Uri.parse('$publicUrl/${s.lang == 'en' ? 'en/' : ''}about/')),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.privacy_tip_outlined),
                     title: Text(s['privacy']),
                     onTap: () => launchUrl(Uri.parse('$publicUrl/privacy/')),

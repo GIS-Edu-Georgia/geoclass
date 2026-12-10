@@ -19,6 +19,7 @@ class S {
   static const _t = <String, Map<String, String>>{
     'ka': {
       'app_title': 'GeoClass',
+      'app_web_title': 'GeoClass — გეოგრაფიის საკლასო თამაშები QR კოდით და რუკით',
       'cancel': 'გაუქმება',
       'save': 'შენახვა',
       'delete': 'წაშლა',
@@ -632,6 +633,7 @@ class S {
       'about_text': 'GeoClass არის გეოგრაფიის საკლასო თამაშების კრებული VI–IX კლასის მოსწავლეებისთვის. მოსწავლეები გაკვეთილზე საკუთარ ტელეფონზე თამაშობენ და ამ დროს ეჩვევიან ონლაინ რუკებთან მუშაობას, სწავლობენ კოორდინატების სხვადასხვა ფორმას და ავარჯიშებენ მეხსიერებას. მასწავლებელი შედეგებს ეკრანზე მაშინვე ხედავს და ისინი კლასთან ერთად განიხილება. ყოველი თამაში პატარა გამოწვევაა, რომელიც მოსწავლემ დროში და დამოუკიდებლად უნდა გადაჭრას.',
       'about_author': 'იდეა და შემუშავება: გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.',
       'github': 'GitHub რეპოზიტორია',
+      'about_page': 'GeoClass-ის გვერდი ინტერნეტში',
       'privacy': 'კონფიდენციალურობის პოლიტიკა',
       'info_title': 'კონფიდენციალურობა',
       'keep_note': 'სესიები პასუხებიანად ავტომატურად იშლება შექმნიდან 6 თვეში. თუ შედეგები გჭირდება, მანამდე შეინახე სარეზერვო ასლი ან CSV.',
@@ -1006,6 +1008,7 @@ class S {
     },
     'en': {
       'app_title': 'GeoClass',
+      'app_web_title': 'GeoClass — classroom geography games with QR codes and maps',
       'cancel': 'Cancel',
       'save': 'Save',
       'delete': 'Delete',
@@ -1613,6 +1616,7 @@ class S {
       'about_text': 'GeoClass is a set of classroom geography games for students in grades 6–9. Students play on their own phones during the lesson, and along the way they get used to working with online maps, learn the different ways of writing coordinates and train their memory. The teacher sees the results on screen at once, and the class talks them over together. Each game is a small challenge that students solve on their own, against the clock.',
       'about_author': 'Idea and development: Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU).',
       'github': 'GitHub repository',
+      'about_page': 'About GeoClass on the web',
       'privacy': 'Privacy policy',
       'info_title': 'Privacy',
       'keep_note': 'Sessions are deleted with their answers 6 months after they were made. If you need the results, save a backup or a CSV before then.',

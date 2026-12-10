@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'home_page.dart';
@@ -56,7 +57,8 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: settings,
         builder: (_, _) => MaterialApp(
-          title: settings.s['app_title'],
+          // On the web this is the page title search results show, so it says what the app is.
+          title: settings.s[kIsWeb ? 'app_web_title' : 'app_title'],
           debugShowCheckedModeBanner: false,
           themeMode: settings.theme,
           theme: _theme(Brightness.light),

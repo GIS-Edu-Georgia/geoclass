@@ -4,7 +4,38 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GeoClass: classroom geography games with QR codes and live maps">
+  <meta name="description" content="GeoClass: გეოგრაფიის უფასო საკლასო თამაშები VI–IX კლასისთვის. მასწავლებელი აჩვენებს QR კოდს, მოსწავლეები ტელეფონიდან პასუხობენ, პასუხები რუკაზე ჩნდება. Classroom geography games with QR codes and live maps.">
+  <link rel="canonical" href="https://geoclass.qgis.ge/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GeoClass">
+  <meta property="og:locale" content="ka_GE">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://geoclass.qgis.ge/">
+  <meta property="og:title" content="GeoClass — გეოგრაფიის საკლასო თამაშები">
+  <meta property="og:description" content="მასწავლებელი აჩვენებს QR კოდს, მოსწავლეები ტელეფონიდან ანონიმურად პასუხობენ, პასუხები კი პირდაპირ რუკაზე ჩნდება.">
+  <meta property="og:image" content="https://geoclass.qgis.ge/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Data for search engines, not a script: the browser does not run it. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "GeoClass",
+    "url": "https://geoclass.qgis.ge/",
+    "description": "გეოგრაფიის საკლასო თამაშები VI–IX კლასისთვის, QR კოდით და ცოცხალი რუკით. Classroom geography games for grades 6–9.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web, Android",
+    "inLanguage": ["ka", "en"],
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GEL" },
+    "author": { "@type": "Person", "name": "Giorgi Kapanadze" },
+    "license": "https://opensource.org/licenses/MIT",
+    "image": "https://geoclass.qgis.ge/og.png",
+    "sameAs": ["https://github.com/GIS-Edu-Georgia/geoclass", "https://doi.org/10.5281/zenodo.24144115"]
+  }
+  </script>
   <meta name="theme-color" content="#00796B">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +44,7 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
-  <title>GeoClass</title>
+  <title>GeoClass — გეოგრაფიის საკლასო თამაშები QR კოდით და რუკით</title>
   <style>
     html, body { height: 100%; margin: 0; background: #fff; }
     @media (prefers-color-scheme: dark) { html, body { background: #121212; } }
@@ -35,11 +66,23 @@
       font: inherit; cursor: pointer;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    #intro { max-width: 30rem; line-height: 1.5; }
+    #intro h1 { font-size: 1.4rem; margin: 0 0 8px; color: #00796B; }
+    #intro p { margin: 0 0 8px; }
+    #intro a { color: #00796B; }
+    @media (prefers-color-scheme: dark) { #intro h1, #intro a { color: #4db6ac; } }
   </style>
 </head>
 <body>
   <!-- Shown while the app downloads on a phone's first visit. -->
   <div id="loading">
+    <!-- What the page is, in plain text: people see it while the app loads, and search engines can read it. -->
+    <div id="intro">
+      <h1>GeoClass</h1>
+      <p>გეოგრაფიის საკლასო თამაშები: მასწავლებელი აჩვენებს QR კოდს, მოსწავლეები ტელეფონიდან პასუხობენ, პასუხები რუკაზე ჩნდება.</p>
+      <p lang="en">Classroom geography games: the teacher shows a QR code, students answer on their phones, and the answers appear on a map.</p>
+      <p><a href="/about/">GeoClass-ის შესახებ</a> · <a href="/en/about/" lang="en">About GeoClass</a></p>
+    </div>
     <div id="spinner"></div>
     <!-- Shown if the app still hasn't drawn anything. Plain HTML, so it works when the app can't start. -->
     <div id="stuck">

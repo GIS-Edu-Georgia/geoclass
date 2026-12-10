@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# The API and the teacher's uploaded photos are not pages to index.
+Disallow: /api/
+Disallow: /photos/
+
+Sitemap: https://geoclass.qgis.ge/sitemap.xml
