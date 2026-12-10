@@ -49,6 +49,8 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • ფერების წრეები — ნებაყოფლობითი თამაში: ფერადი წერტილებიდან ამოიცანი რეგიონი, კონტინენტი ან ქვეყანა. პასუხს მოსწავლეები ერთად, ხმამაღლა ამბობენ და არაფერი იგზავნება.
 >
 > მოსწავლეს არ სჭირდება ანგარიში, სახელი ან ელფოსტა, და აპი ტელეფონის მდებარეობას არ იყენებს. სესიები პასუხებიანად 6 თვეში იშლება. აპს აქვს ქართული და ინგლისური ენა, ღია და მუქი თემა. კოდი ღიაა: github.com/GIS-Edu-Georgia/geoclass
+>
+> ვებ-ვერსია ბრაუზერში, ინსტალაციის გარეშე, და მეტი ინფორმაცია აპზე: geoclass.qgis.ge
 
 **Full description (en):**
 
@@ -79,8 +81,12 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • Colour plates — a voluntary game: spot a region, continent or country in coloured dots. Students say the answer aloud together, and nothing is sent.
 >
 > Students need no account, name or email, and the app does not use the phone's location. Sessions and their answers are deleted after six months. Georgian and English, light and dark themes. Open source: github.com/GIS-Edu-Georgia/geoclass
+>
+> Play in the browser with nothing to install, and read more about the app: geoclass.qgis.ge
 
 **Category:** Education
+
+**Website** (Store settings → Store listing contact details): https://geoclass.qgis.ge/about/
 
 **Privacy policy:** https://geoclass.qgis.ge/privacy/
 
