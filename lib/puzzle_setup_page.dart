@@ -31,6 +31,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
   String _rotation = 'none';
   String _help = 'outline';
   bool _names = true;
+  bool _sample = false;
   String _look = 'map';
   String _base = 'osm';
   final int _seed = Random().nextInt(1 << 30);
@@ -65,6 +66,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
       rotation: _rotation,
       help: _help,
       names: _names && _kind != 'grid' && _kind != 'hex',
+      sample: _sample,
       look: _look,
       base: _base,
       seed: _seed,
@@ -239,6 +241,15 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
                   onChanged: (v) => setState(() => _names = v),
                 ),
               ],
+              const SizedBox(height: 8),
+              SwitchListTile(
+                key: const Key('puzzle_sample'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(s['puzzle_sample']),
+                subtitle: Text(s['puzzle_sample_note']),
+                value: _sample,
+                onChanged: (v) => setState(() => _sample = v),
+              ),
               _title(s['puzzle_look']),
               _choice(puzzleLooks, _look, 'puzzle_look_', (v) => _look = v),
               if (_look == 'map') ...[

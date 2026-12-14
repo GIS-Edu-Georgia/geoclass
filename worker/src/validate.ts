@@ -124,6 +124,7 @@ export type PuzzleSettings = {
   rotation: string;
   help: string;
   names: boolean;
+  sample: boolean; // the finished picture shown to the students
   look: string;
   base: string;
   seed: number;
@@ -158,6 +159,7 @@ export function validatePuzzle(raw: unknown): PuzzleSettings {
     rotation: pick(c.rotation ?? 'none', ROTATIONS),
     help: pick(c.help ?? 'outline', PUZZLE_HELP),
     names: c.names === true,
+    sample: c.sample === true,
     look: pick(c.look ?? 'map', PUZZLE_LOOKS),
     base: pick(c.base ?? 'osm', PUZZLE_BASES),
     seed: int(c.seed, 0, 0x7fffffff),

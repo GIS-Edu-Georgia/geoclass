@@ -240,9 +240,13 @@ void widgetTests(GeoUnits units) {
     await tester.pumpAndSettle();
     await tester.tap(find.text('20'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('puzzle_sample')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('puzzle_sample')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_s['create']));
     await tester.pumpAndSettle();
     expect(spec!.kind, 'hex');
+    expect(spec!.sample, isTrue);
     expect(spec!.area, 'ge_kakheti');
     expect(spec!.rotation, 'any');
     expect(spec!.names, isFalse);
@@ -467,5 +471,39 @@ void widgetTests(GeoUnits units) {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(paint).height, greaterThan(90));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('student: the finished picture shows only if the teacher turned it on', (tester) async {
+    await play(tester, guria);
+    expect(find.byKey(const Key('puzzle_sample_small')), findsNothing);
+    expect(find.byTooltip(_s['puzzle_sample_show']), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('student: the finished picture is in the corner, opens large, and folds away', (tester) async {
+    final small = find.byKey(const Key('puzzle_sample_small'));
+    for (final kind in [
+      guria.toJson(),
+      const PuzzleSpec(kind: 'grid', rows: 3, cols: 4, look: 'color', seed: 1).toJson(),
+    ]) {
+      await play(tester, PuzzleSpec.fromSettings({...kind, 'sample': true}));
+      expect(tester.getCenter(small).dx, greaterThan(250));
+      expect(tester.getCenter(small).dy, lessThan(200));
+      await tester.tap(small);
+      await tester.pumpAndSettle();
+      final large = find.byKey(const Key('puzzle_sample_large'));
+      expect(tester.getSize(large).longestSide, greaterThan(400));
+      expect(find.descendant(of: find.byType(Dialog), matching: find.byType(PuzzleCredit)), findsOneWidget);
+      await tester.tap(find.byTooltip(_s['close']));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_s['puzzle_sample_hide']));
+      await tester.pump();
+      expect(small, findsNothing);
+      await tester.tap(find.byTooltip(_s['puzzle_sample_show']));
+      await tester.pump();
+      expect(small, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

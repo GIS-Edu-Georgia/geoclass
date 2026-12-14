@@ -78,6 +78,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   final _trayScroll = ScrollController();
   static const _traySizes = [76.0, 120.0, 170.0];
   int _traySize = 0;
+  bool _sampleShown = true; // the student can fold the finished picture away from over the board
 
   S get s => widget.s;
   PuzzleSpec get _spec => PuzzleSpec.fromSettings(_settings);
@@ -292,6 +293,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
         pieces: [for (final i in _tray) _board!.pieces[i]],
         start: piece == null ? 0 : max(0, _tray.indexOf(piece)),
         art: art,
+        credit: PuzzleCredit(spec: _spec, map: _mapShown),
         name: _spec.names && !_spec.cut ? (p) => p.name(widget.lang) : null,
         angle: (p) => _angle[p.index] ?? 0,
         onTurn: _spec.step == 0
@@ -503,10 +505,71 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
                 ),
               ),
               Positioned(right: 8, bottom: 8, child: _zoomButtons()),
+              if (_spec.sample && _art != null)
+                // Below a banner that stays, such as the one at the end.
+                Positioned(right: 8, top: _artFailed || !_running || _done ? 52 : 8, child: _sample()),
             ],
           ),
         );
       },
+    );
+  }
+
+  /// The finished picture, small in the corner; a tap opens it over the whole screen.
+  Widget _sample() {
+    final board = _board!;
+    final theme = Theme.of(context);
+    final fit = min(min(150, _view.width * 0.34) / board.size.width, _view.height * 0.3 / board.size.height);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconButton.filledTonal(
+          tooltip: s[_sampleShown ? 'puzzle_sample_hide' : 'puzzle_sample_show'],
+          onPressed: () => setState(() => _sampleShown = !_sampleShown),
+          icon: Icon(_sampleShown ? Icons.chevron_right : Icons.image_outlined),
+        ),
+        if (_sampleShown)
+          Tooltip(
+            message: s['puzzle_sample_open'],
+            child: Material(
+              color: theme.colorScheme.surfaceContainerHighest,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+                side: BorderSide(color: theme.colorScheme.outline),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('puzzle_sample_small'),
+                onTap: _openSample,
+                child: Stack(
+                  children: [
+                    CustomPaint(size: board.size * fit, painter: SamplePainter(board, _art!)),
+                    const Positioned(
+                      left: 2,
+                      top: 2,
+                      child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openSample() async {
+    final art = _art!.clone(); // the page can close under the dialog, which disposes of this copy itself
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _SampleView(
+        s: s,
+        board: _board!,
+        art: art,
+        credit: PuzzleCredit(spec: _spec, map: _mapShown),
+      ),
     );
   }
 
@@ -671,6 +734,7 @@ class _PieceBrowser extends StatefulWidget {
   final List<PuzzlePiece> pieces;
   final int start;
   final ui.Image art;
+  final Widget credit;
   final String Function(PuzzlePiece)? name; // null when the teacher hid the names
   final int Function(PuzzlePiece) angle;
   final ValueChanged<PuzzlePiece>? onTurn; // null when pieces don't turn
@@ -679,6 +743,7 @@ class _PieceBrowser extends StatefulWidget {
     required this.pieces,
     required this.start,
     required this.art,
+    required this.credit,
     required this.name,
     required this.angle,
     required this.onTurn,
@@ -763,9 +828,65 @@ class _PieceBrowserState extends State<_PieceBrowser> {
                 ],
               ),
             ),
+            widget.credit,
           ],
         ),
       ),
     );
   }
+}
+
+/// The finished picture over the whole screen, zoomed by fingers or wheel.
+class _SampleView extends StatefulWidget {
+  final S s;
+  final PuzzleBoard board;
+  final ui.Image art;
+  final Widget credit;
+  const _SampleView({required this.s, required this.board, required this.art, required this.credit});
+  @override
+  State<_SampleView> createState() => _SampleViewState();
+}
+
+class _SampleViewState extends State<_SampleView> {
+  @override
+  void dispose() {
+    widget.art.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog.fullscreen(
+    child: SafeArea(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const SizedBox(width: 16),
+              Expanded(child: Text(widget.s['puzzle_sample'], style: Theme.of(context).textTheme.titleMedium)),
+              IconButton(
+                tooltip: widget.s['close'],
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 8,
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: widget.board.size.aspectRatio,
+                  child: CustomPaint(
+                    key: const Key('puzzle_sample_large'),
+                    painter: SamplePainter(widget.board, widget.art),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          widget.credit,
+        ],
+      ),
+    ),
+  );
 }

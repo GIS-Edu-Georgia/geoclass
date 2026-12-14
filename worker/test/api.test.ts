@@ -472,7 +472,7 @@ describe('puzzle game', () => {
 
   it('keeps the settings, waits for the clock, then counts each piece once and every miss', async () => {
     const { session, token } = await game({ ...settings, extra: 'dropped' });
-    expect(session.settings).toEqual({ ...settings, rows: 0, cols: 0 });
+    expect(session.settings).toEqual({ ...settings, rows: 0, cols: 0, sample: false });
     expect((await play(token, { ok: true, piece: 0 })).status).toBe(409);
     expect((await call('POST', `sessions/${session.id}/timer`, { seconds: 300 })).status).toBe(200);
 
@@ -511,6 +511,14 @@ describe('puzzle game', () => {
     const { session } = await game({ kind: 'grid', area: 'georgia', rows: 4, cols: 6, seed: 1, pieces: 2 });
     expect(session.settings.pieces).toBe(24);
     expect(session.settings.rotation).toBe('none');
+  });
+
+  it('shows the finished picture only when the teacher turned it on', async () => {
+    expect((await game()).session.settings.sample).toBe(false);
+    expect((await game({ ...settings, sample: 'yes' })).session.settings.sample).toBe(false);
+    const { token } = await game({ ...settings, sample: true });
+    const joined = (await (await student('join', { token })).json()) as { settings: Record<string, unknown> };
+    expect(joined.settings.sample).toBe(true);
   });
 
   it('hexagons keep their row count and the piece count the app sends', async () => {

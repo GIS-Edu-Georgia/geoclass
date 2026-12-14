@@ -71,6 +71,9 @@ class PuzzleSpec {
   final String kind, area, rotation, help, look, base;
   final int rows, cols, seed, pieces;
   final bool names;
+
+  /// The finished picture in the corner of the student's screen, like the lid of a puzzle's box.
+  final bool sample;
   const PuzzleSpec({
     required this.kind,
     this.area = 'georgia',
@@ -79,6 +82,7 @@ class PuzzleSpec {
     this.rotation = 'none',
     this.help = 'outline',
     this.names = false,
+    this.sample = false,
     this.look = 'map',
     this.base = 'osm',
     required this.seed,
@@ -106,6 +110,7 @@ class PuzzleSpec {
     rotation: j['rotation'] as String? ?? 'none',
     help: j['help'] as String? ?? 'outline',
     names: j['names'] == true,
+    sample: j['sample'] == true,
     look: j['look'] as String? ?? 'map',
     base: j['base'] as String? ?? 'osm',
     seed: j['seed'] as int? ?? 0,
@@ -120,6 +125,7 @@ class PuzzleSpec {
     'rotation': rotation,
     'help': help,
     'names': names,
+    'sample': sample,
     'look': look,
     'base': base,
     'seed': seed,
@@ -134,6 +140,7 @@ class PuzzleSpec {
     rotation: rotation,
     help: help,
     names: names,
+    sample: sample,
     look: look,
     base: base,
     seed: seed,
@@ -730,6 +737,30 @@ class BoardPainter extends CustomPainter {
       old.scale != scale ||
       old.background != background ||
       old.lang != lang;
+}
+
+/// The finished picture alone: the chosen area, with no cuts and no names of ours on it.
+class SamplePainter extends CustomPainter {
+  final PuzzleBoard board;
+  final ui.Image art;
+  SamplePainter(this.board, this.art);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / board.size.width);
+    if (!board.spec.grid) {
+      // One path for the whole area, so no seams show between its units.
+      final area = Path()..fillType = PathFillType.evenOdd;
+      for (final p in [...board.pieces, if (!board.spec.cut) ...board.fixed]) {
+        area.addPath(p.path, Offset.zero);
+      }
+      canvas.clipPath(area);
+    }
+    canvas.drawImage(art, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(SamplePainter old) => old.board != board || old.art != art;
 }
 
 /// The map credit, always on screen with a map picture.
