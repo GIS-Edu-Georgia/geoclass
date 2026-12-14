@@ -412,8 +412,7 @@ class _SessionListState extends State<_SessionList> {
       MaterialPageRoute(builder: (_) => CreateSessionPage(s: s, counts: counts)),
     );
     if (picked == null || !mounted) return;
-    final (card, name) = picked;
-    final game = sessionGame(card);
+    final (game, name) = picked;
     if (!validSessionName(name)) return;
 
     List<CoordTask>? tasks;
@@ -435,11 +434,7 @@ class _SessionListState extends State<_SessionList> {
       if (layout == null) return;
     } else if (game == 'puzzle') {
       puzzle = await Navigator.of(context).push<PuzzleSpec>(MaterialPageRoute(
-        builder: (_) => PuzzleSetupPage(
-          s: s,
-          lang: widget.settings.lang,
-          kind: card == 'puzzle-hex' ? 'hex' : 'regions',
-        ),
+        builder: (_) => PuzzleSetupPage(s: s, lang: widget.settings.lang),
       ));
       if (puzzle == null) return;
     } else if (game == 'plates') {

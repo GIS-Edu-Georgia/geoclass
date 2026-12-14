@@ -16,24 +16,14 @@ class PuzzleSetupPage extends StatefulWidget {
 
   /// False in tests: the preview then stays in plain colours and loads no map.
   final bool loadMap;
-
-  /// What the puzzle is cut into at first: the hexagon card in the game list opens it on hexagons.
-  final String kind;
-  const PuzzleSetupPage({
-    super.key,
-    required this.s,
-    required this.lang,
-    this.units,
-    this.loadMap = true,
-    this.kind = 'regions',
-  });
+  const PuzzleSetupPage({super.key, required this.s, required this.lang, this.units, this.loadMap = true});
   @override
   State<PuzzleSetupPage> createState() => _PuzzleSetupPageState();
 }
 
 class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
   GeoUnits? _units;
-  late String _kind = widget.kind;
+  String _kind = 'regions';
   String _area = 'georgia';
   int _size = 16;
   int _hexSize = 30;

@@ -65,7 +65,7 @@ void main() {
     for (final legacy in ['coordinates', 'mapping', 'cards', 'evidence', 'plates', 'puzzle', 'layout']) {
       expect(gameModule(legacy), isNull, reason: legacy);
     }
-    expect(pickableGames().take(10), [
+    expect(pickableGames().take(9), [
       'travel',
       'coordinates',
       'aerial',
@@ -74,12 +74,10 @@ void main() {
       'cards',
       'plates',
       'puzzle',
-      'puzzle-hex',
       'layout',
     ]);
-    // The hexagon card makes a puzzle session; every other card is its own game.
-    expect(sessionGame('puzzle-hex'), 'puzzle');
-    expect(sessionGame('cards'), 'cards');
+    // Hexagons are a choice in the puzzle's setup, not a game of their own.
+    expect(pickableGames().where((g) => g.startsWith('puzzle')), ['puzzle']);
     expect(gameIcon('aerial'), Icons.satellite_alt);
     expect(gameIcon('cards'), Icons.style);
   });

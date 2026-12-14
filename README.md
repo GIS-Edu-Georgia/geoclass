@@ -194,13 +194,13 @@ The municipalities are the ones Georgia governs today. In the occupied territori
 
 Each student puts a map of Georgia together on their own phone, against the teacher's clock. The teacher chooses:
 
-- **What it's made of:** the 12 regions; the municipalities of the whole country or of one region; or a classic jigsaw, 9 to 64 pieces cut from the map of Georgia or of a region.
+- **What it's made of:** the 12 regions; the municipalities of the whole country or of one region; or the map of Georgia or of a region cut into a classic jigsaw of 9 to 64 pieces, or into equal hexagons.
 - **Turned pieces:** not at all, quarter turns or any angle (steps of 30°). A tap turns a piece.
 - **Help on the board:** the outline of every piece, only the outer border, or nothing.
 - **Names** under the pieces, or not. A placed piece always shows its name.
 - **Picture:** the live OpenStreetMap or OpenTopoMap map, or plain colours (neighbours never share one).
 
-A piece is dragged up from the tray to the board and stays where it belongs if it lands near its place, turned the right way; otherwise it counts as a wrong placement and goes back. Every phone deals its own order and turns. The teacher sees who finished, how fast (from the start of the clock) and with how many wrong placements, and which pieces were hardest. The solved picture is hidden on the teacher's screen until asked for, so it can't be copied from the projector.
+A piece is dragged up from the tray to the board and stays where it belongs if it lands near its place, turned the right way; otherwise it counts as a wrong placement and goes back. The board zooms by buttons, fingers or the mouse wheel; the pieces in the tray can be made bigger, or looked at one by one over the whole screen. Every phone deals its own order and turns. The teacher sees who finished, how fast (from the start of the clock) and with how many wrong placements, and which pieces were hardest. The solved picture is hidden on the teacher's screen until asked for, so it can't be copied from the projector.
 
 The app cuts the pieces itself, so every phone gets the same puzzle from a few settings; the map picture comes from the tiles at the right zoom (about 25 for all of Georgia), with the OSM credit always on screen. If the tiles don't load, the pieces are in plain colours.
 

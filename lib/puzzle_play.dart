@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,6 +72,12 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   final _boardKey = GlobalKey();
   final _viewer = TransformationController();
   double _fit = 1;
+  Size _view = Size.zero; // the board's window
+  static const _maxZoom = 8.0;
+
+  final _trayScroll = ScrollController();
+  static const _traySizes = [76.0, 120.0, 170.0];
+  int _traySize = 0;
 
   S get s => widget.s;
   PuzzleSpec get _spec => PuzzleSpec.fromSettings(_settings);
@@ -99,6 +106,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     _retry?.cancel();
     _flash?.cancel();
     _viewer.dispose();
+    _trayScroll.dispose();
     _art?.dispose();
     super.dispose();
   }
@@ -252,6 +260,48 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   }
 
   double get _zoom => _viewer.value.getMaxScaleOnAxis();
+
+  /// Zooms the board round the middle of its window and keeps it inside; 1 shows the whole picture.
+  void _zoomTo(double zoom) {
+    final z = zoom.clamp(1.0, _maxZoom);
+    final middle = _view.center(Offset.zero);
+    final at = middle - _viewer.toScene(middle) * z;
+    setState(() {
+      _viewer.value = Matrix4.identity()
+        ..translateByDouble(at.dx.clamp(_view.width * (1 - z), 0.0), at.dy.clamp(_view.height * (1 - z), 0.0), 0, 1)
+        ..scaleByDouble(z, z, 1, 1);
+    });
+  }
+
+  /// Bigger or smaller pieces in the tray. The board's window changes with it, so its zoom is put right after.
+  void _resizeTray(int by) {
+    setState(() => _traySize = (_traySize + by).clamp(0, _traySizes.length - 1));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _zoomTo(_zoom);
+    });
+  }
+
+  /// Opens the tray's pieces large, one at a time, from [piece] or the first.
+  Future<void> _browse([int? piece]) async {
+    if (_tray.isEmpty || _art == null) return;
+    final art = _art!.clone(); // the page can close under the dialog, which disposes of this copy itself
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _PieceBrowser(
+        s: s,
+        pieces: [for (final i in _tray) _board!.pieces[i]],
+        start: piece == null ? 0 : max(0, _tray.indexOf(piece)),
+        art: art,
+        name: _spec.names && !_spec.cut ? (p) => p.name(widget.lang) : null,
+        angle: (p) => _angle[p.index] ?? 0,
+        onTurn: _spec.step == 0
+            ? null
+            : (p) {
+                if (mounted) _turn(p.index);
+              },
+      ),
+    );
+  }
 
   void _turn(int piece) {
     final step = _spec.step;
@@ -419,6 +469,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     return LayoutBuilder(
       builder: (context, box) {
         _fit = min(box.maxWidth / board.size.width, box.maxHeight / board.size.height);
+        _view = box.biggest;
         final size = board.size * _fit;
         return DragTarget<int>(
           onWillAcceptWithDetails: (_) => _running,
@@ -427,35 +478,70 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
             final shown = piece.bounds.size * _fit * _zoom;
             _drop(d.data, d.offset + Offset(shown.width / 2, shown.height / 2));
           },
-          builder: (context, _, _) => InteractiveViewer(
-            transformationController: _viewer,
-            maxScale: 8,
-            onInteractionEnd: (_) => setState(() {}),
-            child: Center(
-              child: CustomPaint(
-                key: _boardKey,
-                size: size,
-                painter: BoardPainter(
-                  board: board,
-                  art: _art,
-                  placed: {..._placed},
-                  lang: widget.lang,
-                  background: theme.colorScheme.surfaceContainerHighest,
-                  ink: theme.colorScheme.onSurface,
-                  scale: _fit,
+          // The buttons are inside the target, so a piece let go over them still lands on the board.
+          builder: (context, _, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              InteractiveViewer(
+                transformationController: _viewer,
+                maxScale: _maxZoom,
+                onInteractionEnd: (_) => setState(() {}),
+                child: Center(
+                  child: CustomPaint(
+                    key: _boardKey,
+                    size: size,
+                    painter: BoardPainter(
+                      board: board,
+                      art: _art,
+                      placed: {..._placed},
+                      lang: widget.lang,
+                      background: theme.colorScheme.surfaceContainerHighest,
+                      ink: theme.colorScheme.onSurface,
+                      scale: _fit,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Positioned(right: 8, bottom: 8, child: _zoomButtons()),
+            ],
           ),
         );
       },
     );
   }
 
+  Widget _zoomButtons() => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.9),
+    elevation: 2,
+    borderRadius: BorderRadius.circular(24),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: s['puzzle_zoom_out'],
+          onPressed: _zoom > 1.01 ? () => _zoomTo(_zoom / 1.6) : null,
+          icon: const Icon(Icons.zoom_out),
+        ),
+        IconButton(
+          tooltip: s['puzzle_whole'],
+          onPressed: _zoom > 1.01 ? () => _zoomTo(1) : null,
+          icon: const Icon(Icons.fit_screen),
+        ),
+        IconButton(
+          tooltip: s['puzzle_zoom_in'],
+          onPressed: _zoom < _maxZoom - 0.01 ? () => _zoomTo(_zoom * 1.6) : null,
+          icon: const Icon(Icons.zoom_in),
+        ),
+      ],
+    ),
+  );
+
   Widget _trayView() {
     final board = _board!;
     final theme = Theme.of(context);
-    const box = 76.0;
+    // Never so tall that the board has no room, as on a phone held sideways.
+    final most = max(_traySizes.first, MediaQuery.sizeOf(context).height * 0.25);
+    final box = min(_traySizes[_traySize], most);
     final names = _spec.names && !_spec.cut;
     return Material(
       color: theme.colorScheme.surfaceContainer,
@@ -463,15 +549,50 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(_spec.step > 0 ? s['puzzle_hint_turn'] : s['puzzle_hint'], style: theme.textTheme.bodySmall),
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _spec.step > 0 ? s['puzzle_hint_turn'] : s['puzzle_hint'],
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: s['puzzle_browse'],
+                  onPressed: _art == null ? null : _browse,
+                  icon: const Icon(Icons.visibility_outlined),
+                ),
+                IconButton(
+                  tooltip: s['puzzle_pieces_smaller'],
+                  onPressed: _traySize > 0 ? () => _resizeTray(-1) : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                IconButton(
+                  tooltip: s['puzzle_pieces_bigger'],
+                  onPressed: _traySize < _traySizes.length - 1 && box < most ? () => _resizeTray(1) : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
           ),
           SizedBox(
             height: box + (names ? 40 : 16),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              children: [for (final i in _tray) _trayPiece(board.pieces[i], box, names)],
+            // A mouse drags the tray sideways too, like a finger.
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
+              child: Scrollbar(
+                controller: _trayScroll,
+                thumbVisibility: true,
+                child: ListView(
+                  controller: _trayScroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  children: [for (final i in _tray) _trayPiece(board.pieces[i], box, names)],
+                ),
+              ),
             ),
           ),
         ],
@@ -484,7 +605,6 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     final b = piece.bounds;
     // Fits by the diagonal when pieces turn, so a turned piece stays in its box.
     final scale = (box - 8) / (_spec.step > 0 ? b.size.longestSide * sqrt2 : b.size.longestSide);
-    final shown = _fit * _zoom;
     final thumb = SizedBox(
       width: box,
       height: box,
@@ -512,16 +632,22 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
               // Not before the picture is cut, so nobody drags a piece without its map.
               maxSimultaneousDrags: _running && _art != null ? 1 : 0,
               // The piece rides a little above the finger, so the finger doesn't hide where it goes.
-              dragAnchorStrategy: (_, _, _) => Offset(b.width * shown / 2, b.height * shown / 2 + 28),
+              // The board's scale is read when the drag starts: a bigger tray or a zoom changes it after this build.
+              dragAnchorStrategy: (_, _, _) => Offset(b.width * _fit * _zoom / 2, b.height * _fit * _zoom / 2 + 28),
               feedback: Opacity(
                 opacity: 0.85,
-                child: PieceView(piece: piece, art: _art, scale: shown, angle: angle),
+                child: Builder(
+                  builder: (_) => PieceView(piece: piece, art: _art, scale: _fit * _zoom, angle: angle),
+                ),
               ),
               childWhenDragging: Opacity(opacity: 0.25, child: thumb),
               child: Semantics(
                 label: names ? piece.name(widget.lang) : null,
                 button: true,
-                child: GestureDetector(onTap: () => _turn(piece.index), child: thumb),
+                child: GestureDetector(
+                  onTap: () => _spec.step > 0 ? _turn(piece.index) : _browse(piece.index),
+                  child: thumb,
+                ),
               ),
             ),
             if (names)
@@ -532,6 +658,111 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall,
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The tray's pieces one at a time, as large as the screen allows, with a further zoom by fingers or wheel.
+class _PieceBrowser extends StatefulWidget {
+  final S s;
+  final List<PuzzlePiece> pieces;
+  final int start;
+  final ui.Image art;
+  final String Function(PuzzlePiece)? name; // null when the teacher hid the names
+  final int Function(PuzzlePiece) angle;
+  final ValueChanged<PuzzlePiece>? onTurn; // null when pieces don't turn
+  const _PieceBrowser({
+    required this.s,
+    required this.pieces,
+    required this.start,
+    required this.art,
+    required this.name,
+    required this.angle,
+    required this.onTurn,
+  });
+  @override
+  State<_PieceBrowser> createState() => _PieceBrowserState();
+}
+
+class _PieceBrowserState extends State<_PieceBrowser> {
+  late int _at = widget.start;
+
+  @override
+  void dispose() {
+    widget.art.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final piece = widget.pieces[_at];
+    return Dialog.fullscreen(
+      child: SafeArea(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    ['${_at + 1} / ${widget.pieces.length}', ?widget.name?.call(piece)].join(' · '),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(tooltip: s['close'], onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+              ],
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final b = piece.bounds.size;
+                  // By the diagonal when pieces turn, so a turned piece isn't cut.
+                  final scale = widget.onTurn == null
+                      ? min((box.maxWidth - 32) / b.width, (box.maxHeight - 32) / b.height)
+                      : (box.biggest.shortestSide - 32) / sqrt(b.width * b.width + b.height * b.height);
+                  return InteractiveViewer(
+                    key: ValueKey(piece.index), // every piece starts unzoomed
+                    maxScale: 6,
+                    child: Center(
+                      child: PieceView(
+                        piece: piece,
+                        art: widget.art,
+                        scale: max(0.01, scale),
+                        angle: widget.angle(piece),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  IconButton.filledTonal(
+                    tooltip: s['puzzle_previous'],
+                    onPressed: _at > 0 ? () => setState(() => _at--) : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  if (widget.onTurn != null)
+                    IconButton.filledTonal(
+                      tooltip: s['puzzle_turn_piece'],
+                      onPressed: () => setState(() => widget.onTurn!(piece)),
+                      icon: const Icon(Icons.rotate_right),
+                    ),
+                  IconButton.filledTonal(
+                    tooltip: s['puzzle_next'],
+                    onPressed: _at < widget.pieces.length - 1 ? () => setState(() => _at++) : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

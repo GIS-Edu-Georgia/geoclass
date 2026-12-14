@@ -250,34 +250,6 @@ void widgetTests(GeoUnits units) {
     expect(spec!.pieces, inInclusiveRange(14, 27));
   });
 
-  testWidgets('setup: the hexagon card opens on hexagons', (tester) async {
-    tester.view.physicalSize = const Size(900, 2600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    PuzzleSpec? spec;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => spec = await Navigator.of(context).push<PuzzleSpec>(
-              MaterialPageRoute(
-                builder: (_) => PuzzleSetupPage(s: _s, lang: 'ka', units: units, loadMap: false, kind: 'hex'),
-              ),
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text(_s['puzzle_kind_hex_note']), findsOneWidget);
-    await tester.tap(find.text(_s['create']));
-    await tester.pumpAndSettle();
-    expect(spec!.kind, 'hex');
-    expect(spec!.pieces, buildBoard(units, spec!).pieces.length);
-  });
-
   testWidgets('student: waits for the clock, a wrong drop counts, the right one stays', (tester) async {
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;
@@ -362,5 +334,138 @@ void widgetTests(GeoUnits units) {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  Future<void> play(WidgetTester tester, PuzzleSpec spec, {Size size = const Size(420, 860)}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final settings = {...spec.toJson(), 'startedAt': 1000, 'endsAt': 1300};
+    final api = Api(
+      client: MockClient(
+        (request) async => http.Response(
+          jsonEncode({'name': 'P', 'game': 'puzzle', 'status': 'open', 'settings': settings, 'now': 1000}),
+          200,
+          headers: _json,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PuzzlePlay(
+            s: _s,
+            lang: 'ka',
+            token: 'tok',
+            settings: settings,
+            now: 1000,
+            api: api,
+            onStopped: (_) {},
+            units: units,
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+  }
+
+  const guria = PuzzleSpec(kind: 'municipalities', area: 'ge_guria', look: 'color', names: true, seed: 4, pieces: 3);
+  final paint = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is BoardPainter);
+
+  testWidgets('student: the board zooms by buttons and one shows it whole again', (tester) async {
+    await play(tester, guria);
+    final whole = tester.getRect(paint);
+    await tester.tap(find.byTooltip(_s['puzzle_zoom_in']));
+    await tester.pump();
+    await tester.tap(find.byTooltip(_s['puzzle_zoom_in']));
+    await tester.pump();
+    expect(tester.getRect(paint).width, closeTo(whole.width * 1.6 * 1.6, 0.5));
+    expect(tester.getRect(paint).center, offsetMoreOrLessEquals(whole.center, epsilon: 0.5));
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip(_s['puzzle_zoom_in']));
+      await tester.pump();
+    }
+    expect(tester.getRect(paint).width, closeTo(whole.width * 8, 1));
+    await tester.tap(find.byTooltip(_s['puzzle_whole']));
+    await tester.pump();
+    expect(tester.getRect(paint), rectMoreOrLessEquals(whole, epsilon: 0.5));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('student: bigger pieces in the tray still land where they are let go, zoomed too', (tester) async {
+    await play(tester, guria);
+    final piece = buildBoard(units, guria).pieces.first;
+    final tile = find.byKey(ValueKey('piece-${piece.index}'));
+    final before = tester.getSize(tile);
+    await tester.tap(find.byTooltip(_s['puzzle_zoom_in']));
+    await tester.pump();
+    await tester.tap(find.byTooltip(_s['puzzle_pieces_bigger']));
+    await tester.pump();
+    await tester.tap(find.byTooltip(_s['puzzle_pieces_bigger']));
+    await tester.pump();
+    expect(tester.getSize(tile).width, greaterThan(before.width * 1.9));
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(tile);
+    await tester.pump();
+    final painter = tester.widget<CustomPaint>(paint).painter! as BoardPainter;
+    final box = tester.renderObject<RenderBox>(paint);
+    final to = box.localToGlobal(piece.center * painter.scale) + const Offset(0, 28);
+    final g = await tester.startGesture(tester.getTopLeft(tile) + const Offset(85, 85));
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    await g.moveTo(to);
+    await tester.pump();
+    await g.up();
+    await tester.pump();
+    expect(find.text(_s.f('puzzle_placed', [1, 3])), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('student: a tap opens a piece large, the arrows go through the tray', (tester) async {
+    await play(tester, guria);
+    await tester.tap(find.byTooltip(_s['puzzle_browse']));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 / 3'), findsOneWidget);
+    expect(find.byTooltip(_s['puzzle_turn_piece']), findsNothing);
+    await tester.tap(find.byTooltip(_s['puzzle_next']));
+    await tester.pump();
+    expect(find.textContaining('2 / 3'), findsOneWidget);
+    await tester.tap(find.byTooltip(_s['close']));
+    await tester.pumpAndSettle();
+    final last = buildBoard(units, guria).pieces.last;
+    await tester.tap(find.byKey(ValueKey('piece-${last.index}')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/ 3 · ${last.name('ka')}'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('student: turning works in the large view, and hidden names stay hidden there', (tester) async {
+    final spec = PuzzleSpec.fromSettings({...guria.toJson(), 'rotation': 'quarter', 'names': false});
+    await play(tester, spec);
+    await tester.tap(find.byTooltip(_s['puzzle_browse']));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 3'), findsOneWidget);
+    final large = find.descendant(of: find.byType(Dialog), matching: find.byType(PieceView));
+    final angle = tester.widget<PieceView>(large).angle;
+    await tester.tap(find.byTooltip(_s['puzzle_turn_piece']));
+    await tester.pump();
+    expect(tester.widget<PieceView>(large).angle, (angle + 90) % 360);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('student: fits a phone held sideways, with the largest pieces', (tester) async {
+    await play(tester, guria, size: const Size(740, 360));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip(_s['puzzle_pieces_bigger']), warnIfMissed: false);
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(paint).height, greaterThan(90));
+    await tester.pumpWidget(const SizedBox());
   });
 }
