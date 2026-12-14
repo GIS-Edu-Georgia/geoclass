@@ -73,6 +73,7 @@ class PuzzleSpec {
   final bool names;
 
   /// The finished picture in the corner of the student's screen, like the lid of a puzzle's box.
+  /// On unless the teacher turned it off; sessions made before there was a choice have it too.
   final bool sample;
   const PuzzleSpec({
     required this.kind,
@@ -82,7 +83,7 @@ class PuzzleSpec {
     this.rotation = 'none',
     this.help = 'outline',
     this.names = false,
-    this.sample = false,
+    this.sample = true,
     this.look = 'map',
     this.base = 'osm',
     required this.seed,
@@ -110,7 +111,7 @@ class PuzzleSpec {
     rotation: j['rotation'] as String? ?? 'none',
     help: j['help'] as String? ?? 'outline',
     names: j['names'] == true,
-    sample: j['sample'] == true,
+    sample: j['sample'] != false,
     look: j['look'] as String? ?? 'map',
     base: j['base'] as String? ?? 'osm',
     seed: j['seed'] as int? ?? 0,

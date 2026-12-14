@@ -159,7 +159,7 @@ export function validatePuzzle(raw: unknown): PuzzleSettings {
     rotation: pick(c.rotation ?? 'none', ROTATIONS),
     help: pick(c.help ?? 'outline', PUZZLE_HELP),
     names: c.names === true,
-    sample: c.sample === true,
+    sample: c.sample !== false,
     look: pick(c.look ?? 'map', PUZZLE_LOOKS),
     base: pick(c.base ?? 'osm', PUZZLE_BASES),
     seed: int(c.seed, 0, 0x7fffffff),

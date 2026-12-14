@@ -505,7 +505,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
                 ),
               ),
               Positioned(right: 8, bottom: 8, child: _zoomButtons()),
-              if (_spec.sample && _art != null)
+              if (_spec.sample)
                 // Below a banner that stays, such as the one at the end.
                 Positioned(right: 8, top: _artFailed || !_running || _done ? 52 : 8, child: _sample()),
             ],
@@ -519,7 +519,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   Widget _sample() {
     final board = _board!;
     final theme = Theme.of(context);
-    final fit = min(min(150, _view.width * 0.34) / board.size.width, _view.height * 0.3 / board.size.height);
+    final fit = min(min(240, _view.width * 0.34) / board.size.width, _view.height * 0.3 / board.size.height);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,15 +542,23 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 key: const Key('puzzle_sample_small'),
-                onTap: _openSample,
+                onTap: _art == null ? null : _openSample,
                 child: Stack(
                   children: [
-                    CustomPaint(size: board.size * fit, painter: SamplePainter(board, _art!)),
-                    const Positioned(
-                      left: 2,
-                      top: 2,
-                      child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
-                    ),
+                    // The map can take a while: its place is kept, so nobody thinks there is no picture.
+                    if (_art == null)
+                      SizedBox.fromSize(
+                        size: board.size * fit,
+                        child: const Center(child: CircularProgressIndicator()),
+                      )
+                    else ...[
+                      CustomPaint(size: board.size * fit, painter: SamplePainter(board, _art!)),
+                      const Positioned(
+                        left: 2,
+                        top: 2,
+                        child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
+                      ),
+                    ],
                   ],
                 ),
               ),

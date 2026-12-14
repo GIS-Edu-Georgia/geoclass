@@ -31,7 +31,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
   String _rotation = 'none';
   String _help = 'outline';
   bool _names = true;
-  bool _sample = false;
+  bool _sample = true;
   String _look = 'map';
   String _base = 'osm';
   final int _seed = Random().nextInt(1 << 30);

@@ -246,7 +246,7 @@ void widgetTests(GeoUnits units) {
     await tester.tap(find.text(_s['create']));
     await tester.pumpAndSettle();
     expect(spec!.kind, 'hex');
-    expect(spec!.sample, isTrue);
+    expect(spec!.sample, isFalse);
     expect(spec!.area, 'ge_kakheti');
     expect(spec!.rotation, 'any');
     expect(spec!.names, isFalse);
@@ -473,8 +473,10 @@ void widgetTests(GeoUnits units) {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('student: the finished picture shows only if the teacher turned it on', (tester) async {
-    await play(tester, guria);
+  testWidgets('student: the finished picture is there unless the teacher turned it off', (tester) async {
+    // As in a session made before there was a choice.
+    expect(PuzzleSpec.fromSettings({...guria.toJson()}..remove('sample')).sample, isTrue);
+    await play(tester, PuzzleSpec.fromSettings({...guria.toJson(), 'sample': false}));
     expect(find.byKey(const Key('puzzle_sample_small')), findsNothing);
     expect(find.byTooltip(_s['puzzle_sample_show']), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -486,7 +488,7 @@ void widgetTests(GeoUnits units) {
       guria.toJson(),
       const PuzzleSpec(kind: 'grid', rows: 3, cols: 4, look: 'color', seed: 1).toJson(),
     ]) {
-      await play(tester, PuzzleSpec.fromSettings({...kind, 'sample': true}));
+      await play(tester, PuzzleSpec.fromSettings(kind));
       expect(tester.getCenter(small).dx, greaterThan(250));
       expect(tester.getCenter(small).dy, lessThan(200));
       await tester.tap(small);
