@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -23,7 +25,8 @@ const _dueDays = 60;
 class _AssignmentPageState extends State<AssignmentPage> {
   late final _start = widget.sent ?? const Assignment();
   late final _questions = {..._start.questions};
-  late int _slides = _start.slides;
+  // Slides above one for each question, so ticking a question adds its slide.
+  late int _extra = _start.slides - _start.questions.length;
   late int _minutes = _start.minutes;
   late DateTime? _due = _start.due;
   late final _note = TextEditingController(text: _start.note);
@@ -31,6 +34,9 @@ class _AssignmentPageState extends State<AssignmentPage> {
   bool _busy = false;
 
   S get s => widget.s;
+
+  int get _fewest => max(1, _questions.length);
+  int get _slides => min(_maxSlides, _fewest + _extra);
 
   @override
   void dispose() {
@@ -118,13 +124,13 @@ class _AssignmentPageState extends State<AssignmentPage> {
     }),
   );
 
-  List<Widget> _amount(String label, int value, int max, ValueChanged<int> onChanged) => [
+  List<Widget> _amount(String label, int value, int least, int most, ValueChanged<int> onChanged) => [
     Text(label),
     Slider(
-      value: value.toDouble().clamp(1, max.toDouble()),
-      min: 1,
-      max: max.toDouble(),
-      divisions: max - 1,
+      value: value.toDouble().clamp(least.toDouble(), most.toDouble()),
+      min: least.toDouble(),
+      max: most.toDouble(),
+      divisions: most - least,
       label: '$value',
       onChanged: (v) => onChanged(v.round()),
     ),
@@ -180,12 +186,20 @@ class _AssignmentPageState extends State<AssignmentPage> {
                   ..._amount(
                     s.f('assignment_slides_count', [_slides]),
                     _slides,
+                    _fewest,
                     _maxSlides,
-                    (v) => setState(() => _slides = v),
+                    (v) => setState(() => _extra = v - _fewest),
                   ),
+                  Text(
+                    s.f('assignment_total_teacher', [_slides + otherSlides]),
+                    key: const Key('assignment_total'),
+                    style: text.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
                   ..._amount(
                     s.f('assignment_minutes_count', [_minutes]),
                     _minutes,
+                    1,
                     _maxMinutes,
                     (v) => setState(() => _minutes = v),
                   ),

@@ -362,7 +362,12 @@ class _TravelPlayState extends State<TravelPlay> with WidgetsBindingObserver {
               ],
               const SizedBox(height: 12),
               if (assignment != null) ...[
-                AssignmentCard(s: s, assignment: assignment, place: kept.place),
+                AssignmentCard(
+                  s: s,
+                  assignment: assignment,
+                  place: kept.place,
+                  country: kept.country.isEmpty ? '' : _index?.countryName(kept.country, _lang) ?? '',
+                ),
                 const SizedBox(height: 8),
               ],
               _answerCard(kept),

@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -10,11 +12,17 @@ const assignmentExtras = ['nature', 'culture', 'sights', 'safety', 'responsible'
 const assignmentQuestions = [...assignmentBasics, ...assignmentExtras];
 const maxAssignmentNote = 1000;
 
+/// What every presentation has besides the question slides: title, introduction, conclusion, sources.
+const otherSlides = 4;
+
 /// The presentation the teacher asks for after the travel answers: each student about the place they picked.
 /// Kept in the session's settings, so students get it with join.
 class Assignment {
   final List<String> questions;
-  final int slides, minutes;
+
+  /// Slides for the questions, at least one for each. The whole presentation is [totalSlides].
+  final int slides;
+  final int minutes;
   final DateTime? due; // a calendar day
   final String note;
   const Assignment({this.questions = assignmentBasics, this.slides = 5, this.minutes = 3, this.due, this.note = ''});
@@ -25,17 +33,24 @@ class Assignment {
     if (a is! Map) return null;
     final asked = a['questions'], slides = a['slides'], minutes = a['minutes'], due = a['due'], note = a['note'];
     if (asked is! List || slides is! num || minutes is! num) return null;
+    final questions = [
+      for (final q in assignmentQuestions)
+        if (asked.contains(q)) q,
+    ];
     return Assignment(
-      questions: [
-        for (final q in assignmentQuestions)
-          if (asked.contains(q)) q,
-      ],
-      slides: slides.toInt(),
+      questions: questions,
+      // Assignments sent before 15 December 2026 could have fewer slides than questions.
+      slides: max(slides.toInt(), questions.length),
       minutes: minutes.toInt(),
       due: due is String ? DateTime.tryParse(due) : null,
       note: note is String ? note : '',
     );
   }
+
+  int get totalSlides => slides + otherSlides;
+
+  /// How many slides the question at [index] gets: the ones above one each go to the first questions.
+  int slidesOf(int index) => slides ~/ questions.length + (index < slides % questions.length ? 1 : 0);
 
   Map<String, dynamic> toJson() => {
     'questions': questions,
@@ -48,9 +63,10 @@ class Assignment {
   static String _day(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// "5 slides · 3 minutes · due: Friday, 18 December".
+  /// "5 question slides · 9 slides in total · 3 minutes · due: Friday, 18 December".
   String facts(S s) => [
     s.f(slides == 1 ? 'assignment_slide' : 'assignment_slides', [slides]),
+    s.f('assignment_total', [totalSlides]),
     s.f(minutes == 1 ? 'assignment_minute' : 'assignment_minutes', [minutes]),
     if (due != null) s.f('assignment_due_is', [dayLabel(due!, s)]),
   ].join(' · ');
@@ -59,6 +75,7 @@ class Assignment {
   String text(S s, String place) => [
     s.f('assignment_title', [place]),
     facts(s),
+    s['assignment_total_note'],
     '',
     for (final (i, q) in questions.indexed) '${i + 1}. ${s['assignment_q_$q']}',
     if (note.isNotEmpty) ...['', '${s['assignment_note']}:', note],
@@ -91,6 +108,8 @@ Future<Uint8List> assignmentPdf(Assignment a, S s, String place) async {
         pw.Text(title, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.Text(a.facts(s), style: const pw.TextStyle(fontSize: 12, color: PdfColors.teal800)),
+        pw.SizedBox(height: 2),
+        pw.Text(s['assignment_total_note'], style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey800)),
         pw.SizedBox(height: 16),
         for (final (i, q) in a.questions.indexed)
           pw.Padding(

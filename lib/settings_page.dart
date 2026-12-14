@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -48,8 +49,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _backup() async {
     try {
-      await saveJsonBackup(await _api.backup(), _owner ? 'all' : 'mine');
-      if (mounted) _say(s['saved']);
+      final saved = await saveJsonBackup(await _api.backup(), _owner ? 'all' : 'mine');
+      if (mounted && saved) _say(s['saved']);
+    } on PlatformException {
+      if (mounted) _say(s['save_failed']);
     } on Exception catch (e) {
       if (mounted) _say(_problem(e));
     }

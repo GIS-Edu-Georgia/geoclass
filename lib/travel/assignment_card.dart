@@ -4,13 +4,15 @@ import 'package:flutter/services.dart';
 import '../files.dart';
 import '../l10n.dart';
 import 'assignment.dart';
+import 'example_page.dart';
+import 'template.dart';
 
 /// The presentation assignment on the student's page, about the place this student picked.
 class AssignmentCard extends StatelessWidget {
   final S s;
   final Assignment assignment;
-  final String place;
-  const AssignmentCard({super.key, required this.s, required this.assignment, required this.place});
+  final String place, country;
+  const AssignmentCard({super.key, required this.s, required this.assignment, required this.place, this.country = ''});
 
   void _say(BuildContext context, String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -42,6 +44,16 @@ class AssignmentCard extends StatelessWidget {
     }
   }
 
+  Future<void> _template(BuildContext context) async {
+    try {
+      final bytes = await presentationTemplate(assignment, s, place: place, country: country);
+      final saved = await saveBytes(bytes, templateName(s), 'pptx', pptxMime);
+      if (saved && context.mounted) _say(context, s['template_saved']);
+    } on Exception {
+      if (context.mounted) _say(context, s['template_failed']);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -56,6 +68,7 @@ class AssignmentCard extends StatelessWidget {
             Text(s.f('assignment_title', [place]), style: text.titleLarge),
             const SizedBox(height: 4),
             Text(assignment.facts(s), style: text.titleSmall),
+            Text(s['assignment_total_note'], style: text.bodySmall),
             const SizedBox(height: 12),
             for (final (i, q) in assignment.questions.indexed)
               Padding(
@@ -74,6 +87,28 @@ class AssignmentCard extends StatelessWidget {
               const SizedBox(height: 4),
               SelectableText(assignment.note),
             ],
+            const Divider(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                FilledButton.icon(
+                  key: const Key('assignment_template'),
+                  onPressed: () => _template(context),
+                  icon: const Icon(Icons.file_download),
+                  // Two lines on a narrow phone.
+                  label: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(s['template_button'])),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('assignment_example'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ExamplePage(s: s))),
+                  icon: const Icon(Icons.slideshow),
+                  label: Text(s['example_button']),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(s['template_about'], style: text.bodySmall),
             const Divider(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

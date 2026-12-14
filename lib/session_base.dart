@@ -200,6 +200,8 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
     try {
       await action();
       if (done != null) say(done);
+    } on PlatformException {
+      say(s['save_failed']);
     } on ApiError catch (e) {
       say(s.f('failed', [s[e.key]]));
     } on NoConnection {
@@ -233,9 +235,13 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
 
   String get _fileLabel => session.name.replaceAll(RegExp(r'[^\p{L}\p{N}_-]+', unicode: true), '_');
 
-  Future<void> _backup() => run(() async {
-        await saveJsonBackup(await api.backup(sessionId: session.id), _fileLabel);
-      }, done: s['saved']);
+  /// Says so only if a file was saved: Android's dialog can be closed without saving.
+  Future<void> _save(Future<bool> Function() action) => run(() async {
+        if (await action()) say(s['saved']);
+      });
+
+  Future<void> _backup() =>
+      _save(() async => saveJsonBackup(await api.backup(sessionId: session.id), _fileLabel));
 
   Future<void> _menu(String action) async {
     final id = session.id;
@@ -249,9 +255,9 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
       case 'archive':
         return run(() => api.updateSession(id, {'archived': !session.archived}));
       case 'csv':
-        return run(() => saveText(exportCsv(), 'geoclass-$_fileLabel', 'csv', 'text/csv'), done: s['saved']);
+        return _save(() => saveText(exportCsv(), 'geoclass-$_fileLabel', 'csv', 'text/csv'));
       case 'geojson':
-        return run(() => saveText(exportGeoJson(), 'geoclass-$_fileLabel', 'geojson', 'application/geo+json'), done: s['saved']);
+        return _save(() => saveText(exportGeoJson(), 'geoclass-$_fileLabel', 'geojson', 'application/geo+json'));
       case 'json':
         return _backup();
       case 'rename':

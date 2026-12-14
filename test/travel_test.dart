@@ -79,6 +79,15 @@ void main() {
       });
     });
 
+    test('the slides are for the questions, at least one each; an older assignment with fewer gets more', () {
+      final old = Assignment.of({
+        'assignment': {'questions': assignmentBasics, 'slides': 3, 'minutes': 3},
+      })!;
+      expect((old.slides, old.totalSlides), (5, 9));
+      const a = Assignment(questions: ['why', 'cost', 'sights'], slides: 7);
+      expect([for (var i = 0; i < 3; i++) a.slidesOf(i)], [3, 2, 2]);
+    });
+
     test('none, or one that cannot be read, is null', () {
       expect(Assignment.of(const {}), isNull);
       expect(Assignment.of(const {'assignment': 'x'}), isNull);
@@ -89,7 +98,9 @@ void main() {
       final ka = _assignment.text(_ka, 'ლისაბონი');
       expect(
         ka,
-        startsWith('მოამზადე პატარა პრეზენტაცია: ლისაბონი\n5 სლაიდი · 3 წუთი · ვადა: პარასკევი, 18 დეკემბერი\n'),
+        startsWith(
+          'მოამზადე პატარა პრეზენტაცია: ლისაბონი\n5 სლაიდი კითხვებისთვის · სულ 9 სლაიდი · 3 წუთი · ვადა: პარასკევი, 18 დეკემბერი\n',
+        ),
       );
       expect(ka, contains('1. რატომ აირჩიე ეს ადგილი?'));
       expect(ka, contains('5. როგორ მოხვდები იქ?'));
@@ -102,8 +113,8 @@ void main() {
           'სლაიდზე წყაროები მიუთითე.',
         ),
       );
-      final en = const Assignment(slides: 1, minutes: 1).text(_en, 'Lisbon');
-      expect(en, startsWith('Prepare a short presentation: Lisbon\n1 slide · 1 minute\n'));
+      final en = const Assignment(questions: ['why'], slides: 1, minutes: 1).text(_en, 'Lisbon');
+      expect(en, startsWith('Prepare a short presentation: Lisbon\n1 question slide · 5 slides in total · 1 minute\n'));
       expect(en, isNot(contains(_en['assignment_note'])));
     });
 
@@ -220,6 +231,28 @@ void main() {
       expect(closed, isEmpty);
     });
 
+    testWidgets('the question slides follow the ticked questions, and the total is shown', (tester) async {
+      final (requests, _) = await open(tester);
+      expect(find.text('Question slides: 5'), findsOneWidget);
+      expect(find.text(_en.f('assignment_total_teacher', [9])), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assignment_q_sights')));
+      await tester.pump();
+      expect(find.text('Question slides: 6'), findsOneWidget);
+      expect(find.text(_en.f('assignment_total_teacher', [10])), findsOneWidget);
+      // Never fewer slides than questions.
+      expect(tester.widget<Slider>(find.byType(Slider).first).min, 6);
+      for (final q in [...assignmentBasics]) {
+        await tester.tap(find.byKey(Key('assignment_q_$q')));
+      }
+      await tester.pump();
+      expect(find.text('Question slides: 1'), findsOneWidget);
+      tester.widget<Slider>(find.byType(Slider).first).onChanged!(3);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('assignment_send')));
+      await tester.pumpAndSettle();
+      expect(jsonDecode(requests.single.body), containsPair('slides', 3));
+    });
+
     testWidgets('opens the one sent before, even past its date, and takes it back after asking', (tester) async {
       final old = Assignment(
         questions: const ['sights'],
@@ -230,7 +263,7 @@ void main() {
       );
       final (requests, closed) = await open(tester, sent: old);
       expect(find.text('Old note'), findsOneWidget);
-      expect(find.text('Number of slides: 7'), findsOneWidget);
+      expect(find.text('Question slides: 7'), findsOneWidget);
       expect(find.text('Tuesday, 1 December'), findsOneWidget);
       await tester.tap(find.byKey(const Key('assignment_take_back')));
       await tester.pumpAndSettle();
@@ -299,14 +332,14 @@ void main() {
       server.settings = {'assignment': _assignment.toJson()};
       await later(tester, const Duration(seconds: 16));
       expect(title, findsOneWidget);
-      expect(find.text('5 slides · 3 minutes · due: Friday, 18 December'), findsOneWidget);
+      expect(find.text('5 question slides · 9 slides in total · 3 minutes · due: Friday, 18 December'), findsOneWidget);
       expect(find.text('Bring a map'), findsOneWidget);
       expect(find.text(_en['assignment_ai']), findsOneWidget);
       expect(place, findsOneWidget);
 
       server.settings = {'assignment': const Assignment(slides: 9).toJson()};
       await later(tester, const Duration(seconds: 16));
-      expect(find.text('9 slides · 3 minutes'), findsOneWidget);
+      expect(find.text('9 question slides · 13 slides in total · 3 minutes'), findsOneWidget);
       server.settings = {};
       await later(tester, const Duration(seconds: 16));
       expect(title, findsNothing);

@@ -97,7 +97,7 @@ adb shell pm get-app-links ge.qgis.geoclass
 
 Students answer "Where would you travel?" by putting a point on the map and writing a short reason. The points appear on the teacher's map at once, in clusters when many are close. The teacher can hide or delete an answer before showing the map to the class.
 
-Afterwards the teacher can send a **presentation assignment** from the session page: which questions to answer, how many slides and minutes, a due date and a note. Each student sees it under their own place, can copy the text or save it as a PDF, and finds the answer and the assignment again after reopening the link, also when the session is closed. The presentation itself is made outside the app; nothing is uploaded. The assignment is kept in the session's settings (`POST` and `DELETE /api/sessions/:id/assignment`, the teacher's own sessions only).
+Afterwards the teacher can send a **presentation assignment** from the session page: which questions to answer, how many slides for them (the student also sees the total, with the title, introduction, conclusion and sources) and minutes, a due date and a note. Each student sees it under their own place, can copy the text or save it as a PDF, and finds the answer and the assignment again after reopening the link, also when the session is closed. The card also gives a **fillable PowerPoint template** with slides for each of those questions, made on the student's device in their language, and a **filled example** about Lisbon to look at (`tool/presentation/`). The presentation itself is made outside the app; nothing is uploaded. The assignment is kept in the session's settings (`POST` and `DELETE /api/sessions/:id/assignment`, the teacher's own sessions only).
 
 ## The mapping race
 
