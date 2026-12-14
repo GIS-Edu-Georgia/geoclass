@@ -29,6 +29,8 @@ import { servePhoto, templatesRoute } from './templates';
 
 const MAX_RESPONSES_PER_SESSION = 2000;
 const MAX_BODY_BYTES = 8 * 1024;
+// The ids of some 6000 sessions.
+const MAX_DELETE_BYTES = 256 * 1024;
 const MAX_RESTORE_BYTES = 4 * 1024 * 1024;
 const D1_BATCH_SIZE = 50;
 const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -852,6 +854,22 @@ async function deleteSession(env: Env, id: string, actor: Actor): Promise<Respon
   return json({ ok: true });
 }
 
+/**
+ * Deletes the listed sessions with their answers: any for the owner, only their own for a teacher; the rest are
+ * left out. The list is explicit, so a session made after the teacher was asked stays.
+ */
+async function deleteSessions(env: Env, request: Request, actor: Actor): Promise<Response> {
+  const ids = (await readBody<{ ids?: unknown } | null>(request, MAX_DELETE_BYTES))?.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.some((x) => typeof x !== 'string')) throw new HttpError(400, 'bad_json');
+  // One parameter for the whole list: D1 allows a hundred. RETURNING counts sessions only, not their answers.
+  const { results } = await env.DB.prepare(
+    'DELETE FROM sessions WHERE id IN (SELECT value FROM json_each(?)) AND (? = 1 OR teacher_id = ?) RETURNING id',
+  )
+    .bind(JSON.stringify(ids), actor.admin ? 1 : 0, actor.id ?? '')
+    .all<{ id: string }>();
+  return json({ deleted: results.length });
+}
+
 async function listResponses(env: Env, url: URL, id: string, actor: Actor): Promise<Response> {
   const s = await sessionOr404(env, id, actor);
   // Polling: a single row read while nothing has changed.
@@ -1356,6 +1374,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       if (method === 'GET') return listSessions(env, actor);
       if (method === 'POST') return createSession(env, request, actor);
     } else if (!child) {
+      if (id === 'delete' && method === 'POST') return deleteSessions(env, request, actor);
       if (method === 'PATCH') return updateSession(env, request, id, actor);
       if (method === 'DELETE') return deleteSession(env, id, actor);
     } else if (child === 'token' && method === 'POST') {

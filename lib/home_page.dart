@@ -7,6 +7,7 @@ import 'cards.dart';
 import 'cards_setup_page.dart';
 import 'evidence.dart';
 import 'evidence_setup_page.dart';
+import 'files.dart';
 import 'games/registry.dart';
 import 'plates.dart';
 import 'plates_setup_page.dart';
@@ -21,6 +22,7 @@ import 'l10n.dart';
 import 'models.dart';
 import 'session_page.dart';
 import 'sessions/create_session_page.dart';
+import 'sessions/delete_sessions.dart';
 import 'sessions/session_filters.dart';
 import 'sessions/session_widgets.dart';
 import 'settings.dart';
@@ -352,6 +354,27 @@ class _SessionListState extends State<_SessionList> {
     }
   }
 
+  Future<void> _deleteAll() async {
+    final all = _sessions;
+    if (all == null || all.isEmpty) return;
+    final chosen = await showDialog<List<SessionInfo>>(
+      context: context,
+      builder: (_) => DeleteSessionsDialog(
+        s: s,
+        all: all,
+        backup: () async => saveJsonBackup(await _api.backup(), 'before-delete'),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    try {
+      final deleted = await _api.deleteSessions([for (final x in chosen) x.id]);
+      if (mounted) _say(s.f('delete_all_done', [deleted]));
+    } on Exception catch (e) {
+      if (mounted) _say(s.f('failed', [e is ApiError ? s[e.key] : s['no_connection']]));
+    }
+    if (mounted) await _load();
+  }
+
   Future<void> _load() async {
     try {
       final list = await _api.sessions();
@@ -562,6 +585,12 @@ class _SessionListState extends State<_SessionList> {
             icon: const Icon(Icons.inventory_2_outlined),
             selectedIcon: const Icon(Icons.inventory_2),
             onPressed: () => setState(() => _filter = _filter.copyWith(archived: !_filter.archived)),
+          ),
+          IconButton(
+            key: const Key('delete_all'),
+            tooltip: s['delete_all'],
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: _sessions?.isNotEmpty == true ? _deleteAll : null,
           ),
           PrivacyInfoButton(s: s),
           IconButton(

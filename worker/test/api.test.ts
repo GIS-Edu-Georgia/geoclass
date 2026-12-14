@@ -1410,6 +1410,33 @@ describe('teacher accounts', () => {
     }
   });
 
+  it('deletes the listed sessions at once, with their answers: a teacher only their own, the owner any', async () => {
+    const t = await newTeacher();
+    const made = async (headers: Record<string, string>) =>
+      (await (await call('POST', 'sessions', { name: 'A', game: 'travel' }, headers)).json()) as { session: { id: string }; token: string };
+    const remove = (ids: unknown, headers: Record<string, string> = auth) => call('POST', 'sessions/delete', { ids }, headers);
+    const left = async () => ((await (await call('GET', 'sessions')).json()) as { sessions: { id: string }[] }).sessions.map((x) => x.id).sort();
+    const [own, own2, theirs] = [await made(auth), await made(auth), await made(t.auth)];
+    for (const x of [own, theirs]) expect((await send(x.token)).status).toBeLessThan(300);
+    const all = [own, own2, theirs].map((x) => x.session.id);
+
+    for (const bad of [undefined, null, [], 'x', [1], [all[0], null]]) expect((await remove(bad)).status).toBe(400);
+    expect((await remove(all, {})).status).toBe(401);
+    expect(await left()).toEqual([...all].sort());
+
+    expect(await (await remove(all, t.auth)).json()).toEqual({ deleted: 1 });
+    expect(await left()).toEqual([own.session.id, own2.session.id].sort());
+
+    // Not in the list: it stays. An unknown id is no error, and more ids than D1's hundred parameters are fine.
+    const unknown = Array.from({ length: 500 }, () => crypto.randomUUID());
+    expect(await (await remove([own.session.id, ...unknown])).json()).toEqual({ deleted: 1 });
+    expect(await left()).toEqual([own2.session.id]);
+    for (const table of ['responses', 'participants', 'attempts']) {
+      const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>();
+      expect(row?.n, table).toBe(0);
+    }
+  });
+
   it('only the owner manages teachers', async () => {
     const { teacher, auth: tAuth } = await newTeacher();
     expect((await as(tAuth).get('teachers')).status).toBe(403);

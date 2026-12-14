@@ -158,6 +158,10 @@ class Api {
 
   Future<void> updateSession(String id, Map<String, dynamic> changes) => _send('PATCH', 'sessions/$id', changes);
   Future<void> deleteSession(String id) => _send('DELETE', 'sessions/$id');
+
+  /// Deletes these sessions at once, except any that aren't this teacher's; returns how many there were.
+  Future<int> deleteSessions(List<String> ids) async =>
+      ((await _send('POST', 'sessions/delete', {'ids': ids}))['deleted'] as num).toInt();
   Future<void> resetResponses(String id) => _send('DELETE', 'sessions/$id/responses');
   Future<void> setTimer(String id, {required int seconds, List<double>? center, double? zoom}) => _send('POST', 'sessions/$id/timer', {
         'seconds': seconds,
