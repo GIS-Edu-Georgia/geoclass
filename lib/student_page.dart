@@ -99,6 +99,19 @@ class _StudentPageState extends State<StudentPage> {
     });
   }
 
+  /// The session again, for a game that shows what the teacher changes meanwhile. The last copy stays on the device.
+  Future<void> _refresh() async {
+    try {
+      final data = await _api.join(widget.token);
+      await (await SharedPreferences.getInstance()).setString(_cacheKey, jsonEncode(data));
+      _apply(data);
+    } on ApiError {
+      // What is on screen stays; opening the link again says what happened.
+    } on NoConnection {
+      // The same, until the connection is back.
+    }
+  }
+
   /// The student erases their answers in this session, on the server and on this device, and starts afresh.
   Future<int> _forget() async {
     final n = await _api.forget(widget.token, await participantId(widget.token));
@@ -198,22 +211,28 @@ class _StudentPageState extends State<StudentPage> {
         body: SafeArea(child: KeyedSubtree(key: ValueKey(_generation), child: _body())),
       );
 
+  PlayContext get _context => PlayContext(
+        s: s,
+        lang: widget.settings.lang,
+        token: widget.token,
+        settings: _settings,
+        now: _now,
+        resetAt: _resetAt,
+        api: _api,
+        onStopped: (status) => setState(() => _status = status),
+        refresh: _refresh,
+      );
+
+  Widget? get _stopped => gameModule(_game)?.playStopped(_context, _status);
+
   Widget _body() => switch (_stage) {
         _Stage.loading => const Center(child: CircularProgressIndicator()),
         _Stage.gone => _message(Icons.link_off, s['session_gone']),
         _Stage.noConnection => _message(Icons.wifi_off, s['no_connection'], action: _load, actionLabel: s['retry']),
+        _Stage.form when _status != 'open' && _stopped != null => _stopped!,
         _Stage.form when _status == 'paused' => _message(Icons.pause_circle, s['session_paused'], action: _load, actionLabel: s['retry']),
         _Stage.form when _status == 'closed' => _message(Icons.lock, s['session_closed']),
-        _Stage.form when gameModule(_game) != null => gameModule(_game)!.play(PlayContext(
-              s: s,
-              lang: widget.settings.lang,
-              token: widget.token,
-              settings: _settings,
-              now: _now,
-              resetAt: _resetAt,
-              api: _api,
-              onStopped: (status) => setState(() => _status = status),
-            )),
+        _Stage.form when gameModule(_game) != null => gameModule(_game)!.play(_context),
         _Stage.form when _game == 'cards' => CardsPlay(
             s: s,
             token: widget.token,

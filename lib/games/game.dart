@@ -24,6 +24,10 @@ class PlayContext {
   /// The server refused an answer because the session is paused or closed: the student page shows that.
   final ValueChanged<String> onStopped;
 
+  /// Asks the server for the session again, without leaving the game: new settings or a changed status come as
+  /// a new context. Quiet about a lost connection.
+  final Future<void> Function()? refresh;
+
   const PlayContext({
     required this.s,
     required this.lang,
@@ -33,6 +37,7 @@ class PlayContext {
     required this.resetAt,
     required this.api,
     required this.onStopped,
+    this.refresh,
   });
 }
 
@@ -65,4 +70,8 @@ abstract class GameModule {
 
   /// The student's screen while the session is open.
   Widget play(PlayContext ctx);
+
+  /// The student's screen while the session is 'paused' or 'closed', for a game with something to keep showing
+  /// then; null for the usual message.
+  Widget? playStopped(PlayContext ctx, String status) => null;
 }

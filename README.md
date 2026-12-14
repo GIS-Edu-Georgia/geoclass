@@ -97,6 +97,8 @@ adb shell pm get-app-links ge.qgis.geoclass
 
 Students answer "Where would you travel?" by putting a point on the map and writing a short reason. The points appear on the teacher's map at once, in clusters when many are close. The teacher can hide or delete an answer before showing the map to the class.
 
+Afterwards the teacher can send a **presentation assignment** from the session page: which questions to answer, how many slides and minutes, a due date and a note. Each student sees it under their own place, can copy the text or save it as a PDF, and finds the answer and the assignment again after reopening the link, also when the session is closed. The presentation itself is made outside the app; nothing is uploaded. The assignment is kept in the session's settings (`POST` and `DELETE /api/sessions/:id/assignment`, the teacher's own sessions only).
+
 ## The mapping race
 
 The teacher sets the task and a clock. Students draw points, lines or polygons on the map, for example their neighbourhood, before the time runs out. The drawings come together on the teacher's map and can be exported as GeoJSON.

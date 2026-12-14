@@ -170,6 +170,10 @@ class Api {
     return SessionInfo.fromJson(data['session'] as Map<String, dynamic>);
   }
 
+  /// The travel game: sends the presentation assignment (lib/travel/assignment.dart), or changes the one sent.
+  Future<void> setAssignment(String id, Map<String, dynamic> assignment) => _send('POST', 'sessions/$id/assignment', assignment);
+  Future<void> deleteAssignment(String id) => _send('DELETE', 'sessions/$id/assignment');
+
   Future<String> newToken(String id) async => (await _send('POST', 'sessions/$id/token'))['token'] as String;
 
   Future<Polled> poll(String id, int? rev) async {

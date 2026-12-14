@@ -85,6 +85,9 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
   /// Extra switches for the layer panel.
   List<Widget> layerSwitches() => const [];
 
+  /// A game's own buttons in the top bar. [wide]: there is room for words beside the icon.
+  List<Widget> sessionActions(bool wide) => const [];
+
   /// Called when the empty part of the map is tapped.
   void onMapTap() {}
 
@@ -503,6 +506,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
           ],
         ),
         actions: [
+          ...sessionActions(wide),
           IconButton(tooltip: s['qr_show'], icon: const Icon(Icons.qr_code), onPressed: _showQr),
           if (hasMap)
             IconButton(

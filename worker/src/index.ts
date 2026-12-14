@@ -21,6 +21,7 @@ import {
 } from './validate';
 import { KEEP_SEC, deleteOld, deleteOldAuthFailures, deleteOldTeachers } from './retention';
 import { gameModule } from './games/registry';
+import { validateAssignment } from './games/travel';
 import type { GameModule, Place, StoredAnswer } from './games/types';
 import { serveArea } from './areas';
 import { serveTimelapse } from './timelapse';
@@ -819,6 +820,25 @@ async function setPlate(env: Env, request: Request, id: string, actor: Actor): P
   return json({ session: sessionJson(await sessionOr404(env, id, actor)) });
 }
 
+/**
+ * The travel game: sends the presentation assignment to everyone, or changes the one already sent; null takes it back.
+ * Written in place, so a reset at the same moment isn't undone.
+ */
+async function setAssignment(env: Env, id: string, actor: Actor, raw: unknown): Promise<Response> {
+  const s = await sessionOr404(env, id, actor);
+  if (s.game !== 'travel') throw new HttpError(400, 'bad_game');
+  await env.DB.batch([
+    raw === null
+      ? env.DB.prepare("UPDATE sessions SET settings = json_remove(settings, '$.assignment') WHERE id = ?").bind(id)
+      : env.DB.prepare("UPDATE sessions SET settings = json_set(settings, '$.assignment', json(?)) WHERE id = ?").bind(
+          JSON.stringify(validateAssignment(raw)),
+          id,
+        ),
+    bumpRev(env, id),
+  ]);
+  return json({ session: sessionJson(await sessionOr404(env, id, actor)) });
+}
+
 async function newToken(env: Env, id: string, actor: Actor): Promise<Response> {
   await sessionOr404(env, id, actor);
   const token = randomToken();
@@ -1344,6 +1364,10 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       return setTimer(env, request, id, actor);
     } else if (child === 'plate' && method === 'POST') {
       return setPlate(env, request, id, actor);
+    } else if (child === 'assignment') {
+      // An empty body must not take the assignment back: only DELETE does.
+      if (method === 'POST') return setAssignment(env, id, actor, (await readBody<unknown>(request)) ?? {});
+      if (method === 'DELETE') return setAssignment(env, id, actor, null);
     } else if (child === 'responses') {
       if (method === 'GET') return listResponses(env, url, id, actor);
       if (method === 'DELETE') return resetResponses(env, id, actor);

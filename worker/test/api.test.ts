@@ -2472,3 +2472,126 @@ describe('search engine verification', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('travel presentation assignment', () => {
+  const assignment = { questions: ['why', 'where', 'cost'], slides: 5, minutes: 3, due: '2026-12-18', note: 'Bring a map' };
+  const post = (sessionId: string, body: unknown, headers?: Record<string, string>) => call('POST', `sessions/${sessionId}/assignment`, body, headers);
+  const joined = async (token: string) =>
+    ((await (await student('join', { token })).json()) as { settings: { assignment?: typeof assignment; resetAt?: number } }).settings;
+  async function teacher(name: string) {
+    const res = await call('POST', 'teachers', { name, amount: 1, unit: 'year' });
+    return { Authorization: `Bearer ${((await res.json()) as { key: string }).key}` };
+  }
+
+  it('is sent, changed and taken back, and students see each step', async () => {
+    const { session, token } = await newSession();
+    expect(await joined(token)).toEqual({});
+
+    const sent = await post(session.id, assignment);
+    expect(sent.status).toBe(200);
+    const after = ((await sent.json()) as { session: { rev: number; settings: unknown } }).session;
+    expect(after.settings).toEqual({ assignment });
+    expect(after.rev).toBeGreaterThan(session.rev);
+    expect(await joined(token)).toEqual({ assignment });
+
+    await post(session.id, { ...assignment, slides: 8, due: null, note: '' });
+    expect((await joined(token)).assignment).toEqual({ ...assignment, slides: 8, due: null, note: '' });
+
+    expect((await call('DELETE', `sessions/${session.id}/assignment`)).status).toBe(200);
+    expect(await joined(token)).toEqual({});
+    expect((await call('DELETE', `sessions/${session.id}/assignment`)).status).toBe(200); // again is harmless
+  });
+
+  it('keeps the questions in order and only the known fields', async () => {
+    const { session, token } = await newSession();
+    await post(session.id, { ...assignment, questions: ['class', 'why', 'why'], note: '  hello "quoted" \n', extra: 1 });
+    expect((await joined(token)).assignment).toEqual({ ...assignment, questions: ['why', 'class'], note: 'hello "quoted"' });
+  });
+
+  it('refuses a bad assignment and keeps the one sent before', async () => {
+    const { session, token } = await newSession();
+    await post(session.id, assignment);
+    const bad: unknown[] = [
+      null,
+      [],
+      {},
+      { ...assignment, questions: [] },
+      { ...assignment, questions: ['why', 'nope'] },
+      { ...assignment, questions: 'why' },
+      { ...assignment, slides: 0 },
+      { ...assignment, slides: 2.5 },
+      { ...assignment, slides: 31 },
+      { ...assignment, minutes: '3' },
+      { ...assignment, minutes: 61 },
+      { ...assignment, due: 'Friday' },
+      { ...assignment, due: '2026-02-30' },
+      { ...assignment, due: '2026-13-01' },
+      { ...assignment, note: 'x'.repeat(1001) },
+      { ...assignment, note: 5 },
+    ];
+    for (const body of bad) {
+      const res = await post(session.id, body);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(await res.json()).toEqual({ error: 'bad_assignment' });
+    }
+    expect((await joined(token)).assignment).toEqual(assignment);
+  });
+
+  it('needs the teacher key and the teacher’s own session', async () => {
+    const [anna, beka] = [await teacher('Anna'), await teacher('Beka')];
+    const made = (await (await call('POST', 'sessions', { name: 'A', game: 'travel' }, anna)).json()) as { session: { id: string }; token: string };
+    expect((await post(made.session.id, assignment, anna)).status).toBe(200);
+
+    const other = { ...assignment, note: 'changed' };
+    expect((await post(made.session.id, other, beka)).status).toBe(404);
+    expect((await call('DELETE', `sessions/${made.session.id}/assignment`, undefined, beka)).status).toBe(404);
+    expect((await post(made.session.id, other, {})).status).toBe(401);
+    expect((await call('DELETE', `sessions/${made.session.id}/assignment`, undefined, {})).status).toBe(401);
+    // A student's QR token is no teacher key.
+    expect((await post(made.session.id, other, { Authorization: `Bearer ${made.token}` })).status).toBe(401);
+    expect((await joined(made.token)).assignment).toEqual(assignment);
+  });
+
+  it('stays with its own session', async () => {
+    const [a, b] = [await newSession(), await newSession()];
+    await post(a.session.id, assignment);
+    expect(await joined(b.token)).toEqual({});
+    await post(b.session.id, { ...assignment, slides: 9 });
+    expect((await joined(a.token)).assignment?.slides).toBe(5);
+  });
+
+  it('is only for the travel game', async () => {
+    const { session } = (await (await call('POST', 'sessions', { name: 'M', game: 'mapping' })).json()) as { session: { id: string } };
+    const res = await post(session.id, assignment);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'bad_game' });
+  });
+
+  it('does not touch the answers, and stays after a reset and when the session is closed', async () => {
+    const { session, token } = await newSession();
+    await send(token);
+    await post(session.id, assignment);
+    expect((await responses(session.id)).responses).toHaveLength(1);
+    await send(token);
+    expect((await responses(session.id)).responses).toHaveLength(2);
+
+    await call('DELETE', `sessions/${session.id}/responses`);
+    expect(await joined(token)).toEqual({ assignment, resetAt: expect.any(Number) });
+    await call('PATCH', `sessions/${session.id}`, { status: 'closed' });
+    expect((await joined(token)).assignment).toEqual(assignment);
+  });
+
+  it('comes back from a backup; a damaged one is refused', async () => {
+    const { session } = await newSession();
+    await post(session.id, assignment);
+    const file = (await (await call('GET', 'backup')).json()) as { sessions: { settings: { assignment: unknown } }[] };
+    await call('DELETE', `sessions/${session.id}`);
+    expect((await call('POST', 'restore', file)).status).toBe(200);
+    const list = (await (await call('GET', 'sessions')).json()) as { sessions: { settings: unknown }[] };
+    expect(list.sessions[0].settings).toEqual({ assignment });
+
+    await call('DELETE', `sessions/${session.id}`);
+    file.sessions[0].settings.assignment = { ...assignment, slides: -1 };
+    expect((await call('POST', 'restore', file)).status).toBe(400);
+  });
+});

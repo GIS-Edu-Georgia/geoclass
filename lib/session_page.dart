@@ -17,6 +17,8 @@ import 'puzzle_session_page.dart';
 import 'layout_session_page.dart';
 import 'session_base.dart';
 import 'settings.dart';
+import 'travel/assignment.dart';
+import 'travel/assignment_page.dart';
 
 /// The page for a session, according to its game.
 Widget sessionPageFor(Settings settings, SessionInfo session, {bool showQr = false}) =>
@@ -67,6 +69,26 @@ class _TravelSessionPageState extends SessionPageState<TravelSessionPage> {
   String exportCsv() => answersToCsv(_answers);
   @override
   String exportGeoJson() => answersToGeoJson(_answers);
+
+  /// The presentation assignment: sends it, changes it or takes it back.
+  Future<void> _assignment() async {
+    final done = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => AssignmentPage(s: s, api: api, sessionId: session.id, sent: Assignment.of(session.settings)),
+      ),
+    );
+    if (done != null) await run(() async {}, done: done);
+  }
+
+  @override
+  List<Widget> sessionActions(bool wide) {
+    final icon = Icon(Assignment.of(session.settings) == null ? Icons.assignment_outlined : Icons.assignment_turned_in);
+    return [
+      wide
+          ? TextButton.icon(key: const Key('assignment'), onPressed: _assignment, icon: icon, label: Text(s['assignment']))
+          : IconButton(key: const Key('assignment'), tooltip: s['assignment'], onPressed: _assignment, icon: icon),
+    ];
+  }
 
   @override
   void onMapTap() {
