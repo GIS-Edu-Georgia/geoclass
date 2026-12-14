@@ -110,6 +110,58 @@ void main() {
     expect(a.speed, greaterThan(a.limit));
   });
 
+  Future<void> receipt(WidgetTester tester, S s, String? offence, {int seed = 7}) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: EvidencePicture(s: s, task: EvidenceTask.fromJson({...square.toJson(), 'offence': ?offence, 'seed': seed})),
+      ),
+    ),
+  );
+
+  testWidgets('every offence has a receipt in both languages, with its fine', (tester) async {
+    for (final lang in ['ka', 'en']) {
+      for (final MapEntry(key: offence, value: (fine, icon)) in evidenceOffences.entries) {
+        await receipt(tester, S(lang), offence);
+        expect(S.keys[lang]!['ev_offence_$offence'], isNotNull, reason: offence);
+        expect(find.text(S(lang)['ev_offence_$offence']), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        if (offence != 'speed') expect(find.text(S(lang).f('ev_amount', [fine])), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: offence);
+      }
+    }
+  });
+
+  testWidgets('a speeding receipt is over what is fined, and the fine fits the speed', (tester) async {
+    for (var seed = 0; seed < 40; seed++) {
+      final d = PictureDetails.fromSeed(seed);
+      final speed = max(d.speed, d.limit + 16);
+      await receipt(tester, s, 'speed', seed: seed);
+      expect(find.text(s.f('ev_speed_text', [speed, d.limit])), findsOneWidget);
+      expect(find.text(s.f('ev_amount', [speed - d.limit > 30 ? 100 : 50])), findsOneWidget);
+    }
+  });
+
+  testWidgets('an older task, or one with an unknown offence, keeps the receipt its seed gave it', (tester) async {
+    for (var seed = 0; seed < 8; seed++) {
+      final d = PictureDetails.fromSeed(seed);
+      final name = s['ev_offence_${const ['speed', 'red_light', 'seat_belt', 'parking'][d.offence]}'];
+      for (final offence in [null, 'from_the_future']) {
+        await receipt(tester, s, offence, seed: seed);
+        expect(find.text(name), findsOneWidget);
+        expect(find.text(s.f('ev_amount', [d.amount])), findsOneWidget);
+      }
+    }
+  });
+
+  test('offences repeat only after all of them were used', () {
+    final tasks = <EvidenceTask>[];
+    for (var i = 0; i < evidenceOffences.length; i++) {
+      tasks.add(EvidenceTask.fromJson({...square.toJson(), 'offence': nextOffence(tasks)}));
+    }
+    expect({for (final t in tasks) t.offence}, evidenceOffences.keys.toSet());
+    expect(evidenceOffences.keys, contains(nextOffence(tasks)));
+  });
+
   test('random tasks name real Georgian places and ask in another format', () {
     final index = PlaceIndex([
       const Place('Kutaisi', 'ქუთაისი', 'GE', 42.27, 42.7),
@@ -122,6 +174,7 @@ void main() {
       expect(t.ask, isNot(t.shown));
       expect(t.names, hasLength(2));
       expect(t.questions, evidenceQuestions);
+      expect(t.offence, t.kind == 'receipt' ? isNotNull : isNull);
     }
   });
 
@@ -198,11 +251,16 @@ void main() {
     await tester.enterText(names, 'თავისუფლების მოედანი\n\nFreedom Square');
     await tester.pump();
     expect(canSave(), isTrue);
+    await tester.tap(find.byKey(const Key('ev_offence')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s['ev_offence_zebra']).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(s['ev_save']));
     await tester.pumpAndSettle();
     expect(saved!.names, ['თავისუფლების მოედანი', 'Freedom Square']);
     expect(saved!.questions, evidenceQuestions);
     expect(saved!.lat, 41.6938);
+    expect(saved!.offence, 'zebra');
   });
 
   testWidgets('a student answers the coordinates and the name, then sees the result', (tester) async {

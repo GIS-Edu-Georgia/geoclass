@@ -13,28 +13,50 @@ import 'places.dart';
 
 const maxEvidenceTasks = 30;
 
-/// Picks well-known Georgian places as ready tasks: their names are the accepted answers.
-List<EvidenceTask> randomEvidenceTasks(PlaceIndex index, int count, {Random? random}) {
+/// An offence for the next receipt: one the tasks don't have yet, until every one has been used.
+String nextOffence(Iterable<EvidenceTask> tasks, [Random? random]) {
+  final times = {
+    for (final o in evidenceOffences.keys) o: tasks.where((t) => t.kind == 'receipt' && t.offence == o).length,
+  };
+  final fewest = times.values.reduce(min);
+  final left = [
+    for (final e in times.entries)
+      if (e.value == fewest) e.key,
+  ];
+  return left[(random ?? Random()).nextInt(left.length)];
+}
+
+/// Picks well-known Georgian places as ready tasks: their names are the accepted answers. [existing]: the tasks
+/// there already, whose offences aren't repeated.
+List<EvidenceTask> randomEvidenceTasks(
+  PlaceIndex index,
+  int count, {
+  Random? random,
+  List<EvidenceTask> existing = const [],
+}) {
   final r = random ?? Random();
   final pool = index.places.where((p) => p.country == 'GE' && p.ka.isNotEmpty).toList()..shuffle(r);
-  return [
-    for (final (i, p) in pool.take(count).indexed)
-      () {
-        final shown = evidenceFormats[r.nextInt(evidenceFormats.length)];
-        final others = evidenceFormats.where((f) => f != shown).toList();
-        return EvidenceTask(
-          kind: evidenceKinds[i % evidenceKinds.length],
-          lat: p.lat,
-          lon: p.lon,
-          shown: shown,
-          ask: others[r.nextInt(others.length)],
-          questions: evidenceQuestions,
-          names: [p.ka, if (p.name != p.ka) p.name],
-          converter: true,
-          seed: randomSeed(r),
-        );
-      }(),
-  ];
+  final made = <EvidenceTask>[];
+  for (final (i, p) in pool.take(count).indexed) {
+    final shown = evidenceFormats[r.nextInt(evidenceFormats.length)];
+    final others = evidenceFormats.where((f) => f != shown).toList();
+    final kind = evidenceKinds[i % evidenceKinds.length];
+    made.add(
+      EvidenceTask(
+        kind: kind,
+        lat: p.lat,
+        lon: p.lon,
+        shown: shown,
+        ask: others[r.nextInt(others.length)],
+        questions: evidenceQuestions,
+        names: [p.ka, if (p.name != p.ka) p.name],
+        converter: true,
+        seed: randomSeed(r),
+        offence: kind == 'receipt' ? nextOffence([...existing, ...made], r) : null,
+      ),
+    );
+  }
+  return made;
 }
 
 String _questionLetters(S s, EvidenceTask t) => [
@@ -68,7 +90,13 @@ class _EvidenceSetupPageState extends State<EvidenceSetupPage> {
 
   Future<void> _edit([int? at]) async {
     final task = await Navigator.of(context).push<EvidenceTask>(
-      MaterialPageRoute(builder: (_) => EvidenceTaskEditor(s: s, task: at == null ? null : _tasks[at])),
+      MaterialPageRoute(
+        builder: (_) => EvidenceTaskEditor(
+          s: s,
+          task: at == null ? null : _tasks[at],
+          offence: at == null ? nextOffence(_tasks) : null,
+        ),
+      ),
     );
     if (task == null || !mounted) return;
     setState(() => _tasks = at == null ? [..._tasks, task] : ([..._tasks]..[at] = task));
@@ -77,7 +105,7 @@ class _EvidenceSetupPageState extends State<EvidenceSetupPage> {
   void _addRandom() {
     final room = maxEvidenceTasks - _tasks.length;
     if (_index == null || room <= 0) return;
-    setState(() => _tasks = [..._tasks, ...randomEvidenceTasks(_index!, min(3, room))]);
+    setState(() => _tasks = [..._tasks, ...randomEvidenceTasks(_index!, min(3, room), existing: _tasks)]);
   }
 
   @override
@@ -131,7 +159,8 @@ class _EvidenceSetupPageState extends State<EvidenceSetupPage> {
                     title: Text(t.title),
                     subtitle: Text(
                       '${s['ev_kind_${t.kind}']} · ${t.shown.toUpperCase()} → ${t.ask.toUpperCase()} · ${_questionLetters(s, t)}'
-                      '${t.converter ? '' : ' · ${s['ev_no_converter']}'}',
+                      '${t.converter ? '' : ' · ${s['ev_no_converter']}'}'
+                      '${t.offence == null ? '' : '\n${s['ev_offence_${t.offence}']}'}',
                     ),
                     onTap: () => _edit(i),
                     trailing: IconButton(
@@ -153,7 +182,10 @@ class _EvidenceSetupPageState extends State<EvidenceSetupPage> {
 class EvidenceTaskEditor extends StatefulWidget {
   final S s;
   final EvidenceTask? task;
-  const EvidenceTaskEditor({super.key, required this.s, this.task});
+
+  /// A new receipt's offence to begin with.
+  final String? offence;
+  const EvidenceTaskEditor({super.key, required this.s, this.task, this.offence});
   @override
   State<EvidenceTaskEditor> createState() => _EvidenceTaskEditorState();
 }
@@ -164,6 +196,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
   );
   late final _namesCtl = TextEditingController(text: widget.task?.names.join('\n') ?? '');
   late String _kind = widget.task?.kind ?? 'receipt';
+  late String _offence = widget.task?.offence ?? widget.offence ?? nextOffence(const []);
   late String _shown = widget.task?.shown ?? 'dms';
   late String _ask = widget.task?.ask ?? 'dd';
   late Set<String> _questions = {...(widget.task?.questions ?? evidenceQuestions)};
@@ -204,6 +237,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
       names: _names,
       converter: _converter,
       seed: _seed,
+      offence: _kind == 'receipt' ? _offence : null,
     );
   }
 
@@ -278,11 +312,38 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                 showSelectedIcon: false,
                 segments: [
                   for (final k in evidenceKinds)
-                    ButtonSegment(value: k, icon: Icon(k == 'receipt' ? Icons.receipt_long : Icons.videocam), label: Text(s['ev_kind_$k'])),
+                    ButtonSegment(
+                      value: k,
+                      icon: Icon(k == 'receipt' ? Icons.receipt_long : Icons.videocam),
+                      label: Text(s['ev_kind_$k']),
+                    ),
                 ],
                 selected: {_kind},
                 onSelectionChanged: (v) => setState(() => _kind = v.first),
               ),
+              if (_kind == 'receipt') ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: const Key('ev_offence'),
+                  initialValue: _offence,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: s['ev_receipt_offence'], border: const OutlineInputBorder()),
+                  items: [
+                    for (final MapEntry(key: o, value: (_, icon)) in evidenceOffences.entries)
+                      DropdownMenuItem(
+                        value: o,
+                        child: Row(
+                          children: [
+                            Icon(icon, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(s['ev_offence_$o'], overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _offence = v!),
+                ),
+              ],
               const SizedBox(height: 16),
               Text(s['ev_point'], style: theme.textTheme.titleSmall),
               const SizedBox(height: 6),
@@ -308,7 +369,9 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                       initialZoom: _point == null ? 6.5 : 13,
                       minZoom: 2,
                       onTap: (_, p) => _tapped(p),
-                      interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                      ),
                     ),
                     children: [
                       ...baseLayers(BaseMap.osm, 1),
@@ -340,7 +403,8 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                   contentPadding: EdgeInsets.zero,
                   value: _questions.contains(q),
                   title: Text(s['ev_setup_q_$q']),
-                  onChanged: (v) => setState(() => _questions = v! ? ({..._questions, q}) : ({..._questions}..remove(q))),
+                  onChanged: (v) =>
+                      setState(() => _questions = v! ? ({..._questions, q}) : ({..._questions}..remove(q))),
                 ),
               if (_questions.contains('name')) ...[
                 const SizedBox(height: 4),

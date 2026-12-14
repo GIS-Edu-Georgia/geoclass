@@ -135,7 +135,7 @@ Students' phones receive the photo names and coordinates so the app can score of
 
 ## The coordinate detective
 
-Each task is a picture the app draws: an educational fine receipt, plainly marked as a training sample, or a dashcam frame. It shows coordinates the teacher gives, in the format the teacher picks (DD, DM, DMS or UTM). Every other detail on it (number, date, speed, offence) is made up from a seed, the same for every student. There is no emblem, office, person, car or plate on either picture.
+Each task is a picture the app draws: an educational fine receipt, plainly marked as a training sample, or a dashcam frame. It shows coordinates the teacher gives, in the format the teacher picks (DD, DM, DMS or UTM). A receipt is for one of 13 offences a pupil knows from the street (littering, crossing away from the zebra, riding without a ticket, speeding and so on), which the teacher picks; its fine is the one in Georgian law as of 14 December 2026. The other details (number, date, speed) are made up from a seed, the same for every student. There is no emblem, office, person, car or plate on either picture.
 
 For each task the teacher also picks the format of the answer, which can differ from the one shown, and which questions to ask, all three by default:
 

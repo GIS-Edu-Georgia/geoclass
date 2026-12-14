@@ -1175,6 +1175,17 @@ describe('protected answers', () => {
     for (const secret of ['თბილისი', 'Tbilisi', 'ქუთაისი', 'Kutaisi', '41.7', '44.8', '42.27', '42.7']) expect(text).not.toContain(secret);
   });
 
+  it('evidence: a receipt keeps what it is for, and older tasks have none', async () => {
+    const { token } = await create('evidence', [{ ...evidence[0], offence: 'litter' }, evidence[0]]);
+    const { data } = await join(token);
+    expect(data.settings.tasks[0]).toMatchObject({ offence: 'litter' });
+    expect(data.settings.tasks[1]).not.toHaveProperty('offence');
+    for (const offence of [1, null, '', 'Litter', 'x'.repeat(31), '<b>']) {
+      const res = await call('POST', 'sessions', { name: 'A', game: 'evidence', tasks: [{ ...evidence[0], offence }] });
+      expect(res.status, String(offence)).toBe(400);
+    }
+  });
+
   it('evidence online: the join response has no accepted names', async () => {
     const { token } = await create('evidence', evidence);
     const { text, data } = await join(token);

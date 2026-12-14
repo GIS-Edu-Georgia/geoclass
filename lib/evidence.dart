@@ -11,6 +11,27 @@ const evidenceQuestions = ['coords', 'map', 'name'];
 const evidenceKinds = ['receipt', 'dashcam'];
 const evidenceFormats = ['dd', 'dm', 'dms', 'utm'];
 
+/// What a receipt can be for, things a pupil knows from the street, with the fine in lari and a picture.
+///
+/// The fines are those of the Code of Administrative Offences (articles 118, 125, 127, 130, 151 and those on
+/// forests) and the Waste Management Code (31, 33) as read on 14 December 2026; the law can change them.
+/// The first four keep their order: older tasks, which name no offence, pick among them by seed.
+const evidenceOffences = <String, (int, IconData)>{
+  'speed': (50, Icons.speed),
+  'red_light': (100, Icons.traffic),
+  'seat_belt': (50, Icons.airline_seat_recline_normal),
+  'parking': (50, Icons.local_parking),
+  'zebra': (50, Icons.directions_walk),
+  'walk_red': (50, Icons.do_not_step),
+  'litter': (80, Icons.delete_outline),
+  'litter_car': (250, Icons.directions_car),
+  'dog': (100, Icons.pets),
+  'no_ticket': (20, Icons.directions_bus),
+  'phone': (50, Icons.phone_android),
+  'tree': (2000, Icons.park),
+  'forest_fire': (300, Icons.local_fire_department),
+};
+
 /// One task of the evidence game: a picture the app draws, with coordinates the teacher typed.
 class EvidenceTask {
   final String kind; // receipt or dashcam
@@ -21,6 +42,7 @@ class EvidenceTask {
   final List<String> names; // accepted names of the object
   final bool converter;
   final int seed; // the made-up details of the picture
+  final String? offence; // a receipt's, one of evidenceOffences; null in older tasks
 
   const EvidenceTask({
     required this.kind,
@@ -32,6 +54,7 @@ class EvidenceTask {
     required this.names,
     required this.converter,
     required this.seed,
+    this.offence,
   });
 
   bool asks(String question) => questions.contains(question);
@@ -47,6 +70,7 @@ class EvidenceTask {
     names: (j['names'] as List? ?? const []).cast<String>(),
     converter: j['converter'] as bool? ?? true,
     seed: j['seed'] as int? ?? 0,
+    offence: j['offence'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -59,6 +83,7 @@ class EvidenceTask {
     'names': names,
     'converter': converter,
     'seed': seed,
+    'offence': ?offence,
   };
 
   EvidenceTask copyWith({
@@ -80,6 +105,7 @@ class EvidenceTask {
     names: names ?? this.names,
     converter: converter ?? this.converter,
     seed: seed,
+    offence: offence,
   );
 
   static List<EvidenceTask> listFrom(Map<String, dynamic> settings) => [
@@ -208,9 +234,19 @@ class PictureDetails {
   final double curve; // dashcam: where the road bends, -1 to 1
   final List<double> hills;
 
-  PictureDetails._(this.when, this.number, this.limit, this.speed, this.offence, this.amount, this.light, this.curve, this.hills);
+  PictureDetails._(
+    this.when,
+    this.number,
+    this.limit,
+    this.speed,
+    this.offence,
+    this.amount,
+    this.light,
+    this.curve,
+    this.hills,
+  );
 
-  static const offences = 4;
+  static const offences = 4; // an older task's, see evidenceOffences
 
   factory PictureDetails.fromSeed(int seed) {
     final r = Random(seed);
@@ -258,7 +294,10 @@ class EvidencePicture extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
-                InteractiveViewer(maxScale: 6, child: Center(child: FittedBox(child: _drawing()))),
+                InteractiveViewer(
+                  maxScale: 6,
+                  child: Center(child: FittedBox(child: _drawing())),
+                ),
                 Positioned(
                   right: 4,
                   top: 4,
@@ -304,6 +343,12 @@ class FineReceipt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = PictureDetails.fromSeed(task.seed);
+    final named = evidenceOffences.containsKey(task.offence);
+    final offence = named ? task.offence! : evidenceOffences.keys.elementAt(d.offence);
+    final (fine, icon) = evidenceOffences[offence]!;
+    // Up to 15 km/h over isn't fined, and over 30 the fine is higher.
+    final speed = named ? max(d.speed, d.limit + 16) : d.speed;
+    final amount = !named ? d.amount : (offence == 'speed' && speed - d.limit > 30 ? 100 : fine);
     const label = TextStyle(fontSize: 11, color: Color(0xFF55607A));
     const value = TextStyle(fontSize: 14, color: _ink, fontWeight: FontWeight.w700);
     Widget row(String name, String text) => Padding(
@@ -347,7 +392,10 @@ class FineReceipt extends StatelessWidget {
                     Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(border: Border.all(color: _red, width: 1.5), borderRadius: BorderRadius.circular(4)),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: _red, width: 1.5),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                         child: Text(
                           s['ev_sample_banner'],
                           style: const TextStyle(color: _red, fontWeight: FontWeight.w700, fontSize: 12),
@@ -369,8 +417,17 @@ class FineReceipt extends StatelessWidget {
                         Expanded(child: row(s['ev_receipt_when'], '${d.date}  ${d.time.substring(0, 5)}')),
                       ],
                     ),
-                    row(s['ev_receipt_offence'], s['ev_offence_${d.offence}']),
-                    if (d.offence == 0) row(s['ev_receipt_speed'], s.f('ev_speed_text', [d.speed, d.limit])),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: row(s['ev_receipt_offence'], s['ev_offence_$offence'])),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Icon(icon, size: 34, color: _ink),
+                        ),
+                      ],
+                    ),
+                    if (offence == 'speed') row(s['ev_receipt_speed'], s.f('ev_speed_text', [speed, d.limit])),
                     Text(s['ev_receipt_place'], style: label),
                     const SizedBox(height: 2),
                     Container(
@@ -385,7 +442,7 @@ class FineReceipt extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    row(s['ev_receipt_amount'], s.f('ev_amount', [d.amount])),
+                    row(s['ev_receipt_amount'], s.f('ev_amount', [amount])),
                     SizedBox(height: 34, child: CustomPaint(painter: _Barcode(task.seed))),
                     const SizedBox(height: 6),
                     Text(
@@ -453,7 +510,11 @@ class DashcamFrame extends StatelessWidget {
               top: 10,
               child: Row(
                 children: [
-                  Container(width: 12, height: 12, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                  ),
                   const SizedBox(width: 6),
                   const Text('REC', style: stamp),
                 ],
@@ -518,16 +579,24 @@ class _Road extends CustomPainter {
 
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, horizon + 2),
-      Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _skies[light])
-          .createShader(Rect.fromLTWH(0, 0, w, horizon)),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: _skies[light],
+        ).createShader(Rect.fromLTWH(0, 0, w, horizon)),
     );
 
     // Two rows of hills, shaped by the seed.
     void hills(double height, double phase, Color color) {
       final path = Path()..moveTo(0, horizon);
       for (var x = 0.0; x <= w; x += 8) {
-        final y = horizon -
-            height * (0.55 + 0.25 * sin(x / w * pi * (2 + d.hills[0] * 3) + phase) + 0.2 * sin(x / w * pi * (5 + d.hills[1] * 4) + phase * 2));
+        final y =
+            horizon -
+            height *
+                (0.55 +
+                    0.25 * sin(x / w * pi * (2 + d.hills[0] * 3) + phase) +
+                    0.2 * sin(x / w * pi * (5 + d.hills[1] * 4) + phase * 2));
         path.lineTo(x, y);
       }
       path
@@ -619,8 +688,11 @@ class _Road extends CustomPainter {
     // The windscreen darkens towards the corners.
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
-      Paint()..shader = const RadialGradient(radius: 0.9, colors: [Color(0x00000000), Color(0x55000000)])
-          .createShader(Rect.fromLTWH(0, 0, w, h)),
+      Paint()
+        ..shader = const RadialGradient(
+          radius: 0.9,
+          colors: [Color(0x00000000), Color(0x55000000)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
   }
 

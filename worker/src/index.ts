@@ -273,7 +273,7 @@ export function studentSettings(game: string, settings: Record<string, unknown>,
   return {
     ...settings,
     // Evidence: the coordinates are on the picture itself, so only the names are kept back.
-    tasks: tasks.map((t) => ({ kind: t.kind, lat: t.lat, lon: t.lon, shown: t.shown, ask: t.ask, questions: t.questions, converter: t.converter, seed: t.seed })),
+    tasks: tasks.map((t) => ({ kind: t.kind, lat: t.lat, lon: t.lon, shown: t.shown, ask: t.ask, questions: t.questions, converter: t.converter, seed: t.seed, offence: t.offence })),
   };
 }
 

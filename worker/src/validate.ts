@@ -303,6 +303,7 @@ export type EvidenceTask = {
   names: string[]; // accepted names of the object, the first one shown to the teacher
   converter: boolean;
   seed: number; // the made-up details of the picture, the same for every student
+  offence?: string; // what a receipt is for; the names are in lib/evidence.dart. Older tasks have none
 };
 
 /** The task list of the evidence game. */
@@ -326,7 +327,8 @@ export function validateEvidence(raw: unknown): EvidenceTask[] {
     const names = (rawNames as string[]).map((n) => n.trim()).filter((n) => normaliseName(n));
     if (questions.includes('name') && names.length === 0) throw new HttpError(400, 'bad_tasks');
     if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 0x7fffffff) throw new HttpError(400, 'bad_tasks');
-    return { kind: t.kind as string, lat, lon, shown: t.shown as string, ask: t.ask as string, questions, names, converter: t.converter !== false, seed };
+    if (t.offence !== undefined && (typeof t.offence !== 'string' || !/^[a-z_]{1,30}$/.test(t.offence))) throw new HttpError(400, 'bad_tasks');
+    return { kind: t.kind as string, lat, lon, shown: t.shown as string, ask: t.ask as string, questions, names, converter: t.converter !== false, seed, ...(t.offence === undefined ? {} : { offence: t.offence }) };
   });
 }
 
