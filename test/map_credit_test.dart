@@ -1,8 +1,6 @@
 // Only to see which page a link opens; url_launcher itself brings the package.
 // ignore_for_file: depend_on_referenced_packages
 
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,10 +107,4 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
-
-  test('nothing in the app claims EuroGeographics data', () {
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
-      expect(f.readAsStringSync().toLowerCase(), isNot(contains('eurogeographics')), reason: f.path);
-    }
-  });
 }

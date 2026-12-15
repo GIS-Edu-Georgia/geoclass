@@ -3,17 +3,26 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n.dart';
 import 'map_credit.dart';
+import 'state_border.dart';
 
 /// Where the maps and the boundaries come from, and what they are not: a legal definition.
 class MapDataPage extends StatelessWidget {
   final S s;
   const MapDataPage({super.key, required this.s});
 
-  static const paragraphs = ['mapdata_osm', 'mapdata_border', 'mapdata_units', 'mapdata_aim', 'mapdata_licence'];
+  static const paragraphs = [
+    'mapdata_osm',
+    'mapdata_border',
+    'mapdata_erm',
+    'mapdata_units',
+    'mapdata_aim',
+    'mapdata_licence',
+  ];
 
   /// The sources in use now, with the page of each.
   static const sources = {
     'mapdata_src_osm': osmCopyright,
+    'mapdata_src_erm': ermLicence,
     'mapdata_src_topo': 'https://opentopomap.org/about',
     'mapdata_src_ne': 'https://www.naturalearthdata.com/about/terms-of-use/',
   };
@@ -37,6 +46,10 @@ class MapDataPage extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(s[p], style: text.bodyLarge),
                   ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Text(ermStatement, style: text.bodySmall),
+                ),
                 const Divider(),
                 Text(s['mapdata_sources'], style: text.titleMedium),
                 for (final MapEntry(:key, :value) in sources.entries)

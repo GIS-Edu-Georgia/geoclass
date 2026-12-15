@@ -9,6 +9,7 @@ import 'geo_map.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'places.dart';
+import 'state_border.dart';
 
 const _modes = ['to_map', 'read'];
 const _formats = ['dd', 'dm', 'dms', 'utm'];
@@ -187,6 +188,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
                     ),
                     children: [
                       ...baseLayers(BaseMap.osm, 1),
+                      const StateBorderLayer(),
                       MarkerLayer(markers: [
                         for (final (i, p) in points.indexed)
                           Marker(
@@ -202,7 +204,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
                             ),
                           ),
                       ]),
-                      ...mapFurniture(BaseMap.osm),
+                      ...mapFurniture(BaseMap.osm, overlays: const [borderCredit]),
                     ],
                   ),
                 ),

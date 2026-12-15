@@ -46,11 +46,12 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
   ];
 }
 
-List<Widget> mapFurniture(BaseMap base) {
-  final source = baseSources[base];
+/// [overlays]: the credits of layers drawn over the base map; they stay when the base map is off.
+List<Widget> mapFurniture(BaseMap base, {List<Credit> overlays = const []}) {
+  final credits = [...?baseSources[base]?.credits, ...overlays];
   return [
     const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 28)),
-    if (source != null)
+    if (credits.isNotEmpty)
       SafeArea(
         child: Align(
           alignment: Alignment.bottomRight,
@@ -59,7 +60,7 @@ List<Widget> mapFurniture(BaseMap base) {
               color: Theme.of(context).colorScheme.surface,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: MapCredit(source.credits, alignment: WrapAlignment.end),
+                child: MapCredit(credits, alignment: WrapAlignment.end),
               ),
             ),
           ),

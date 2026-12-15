@@ -16,6 +16,7 @@ import 'models.dart';
 import 'nicknames.dart';
 import 'photos.dart';
 import 'queue.dart';
+import 'state_border.dart';
 
 /// The student's side of the coordinates and aerial games: one task at a time, with the result after each.
 class CoordinatesPlay extends StatefulWidget {
@@ -402,6 +403,8 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
             ),
             children: [
               ...baseLayers(BaseMap.osm, 1),
+              // Not in the aerial game (photos), which shares this page: the border is in one game for now.
+              if (!photoMode) const StateBorderLayer(),
               if (!photoMode) _grid(task.format, zone),
               MarkerLayer(markers: [
                 if (readMode)
@@ -421,7 +424,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
                     child: Icon(Icons.location_pin, size: 44, color: Theme.of(context).colorScheme.primary),
                   ),
               ]),
-              ...mapFurniture(BaseMap.osm),
+              ...mapFurniture(BaseMap.osm, overlays: [if (!photoMode) borderCredit]),
             ],
           ),
         ),
@@ -485,6 +488,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
             ),
             children: [
               ...baseLayers(BaseMap.osm, 1),
+              if (task.photo.isEmpty) const StateBorderLayer(),
               PolylineLayer(polylines: [
                 Polyline(points: [yours, target], color: Theme.of(context).colorScheme.error, strokeWidth: 2),
               ]),
@@ -503,7 +507,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
                   child: const Icon(Icons.star, size: 36, color: Color(0xFFFFB300), shadows: [Shadow(blurRadius: 4)]),
                 ),
               ]),
-              ...mapFurniture(BaseMap.osm),
+              ...mapFurniture(BaseMap.osm, overlays: [if (task.photo.isEmpty) borderCredit]),
             ],
           ),
         ),

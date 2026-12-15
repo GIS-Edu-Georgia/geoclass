@@ -10,6 +10,7 @@ import 'api.dart';
 import 'files.dart';
 import 'geo_map.dart';
 import 'l10n.dart';
+import 'map_credit.dart';
 import 'models.dart';
 import 'places.dart';
 import 'settings.dart';
@@ -78,6 +79,9 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
 
   /// Map layers between the base map and the attribution.
   List<Widget> mapLayers();
+
+  /// The credits of what [mapLayers] draws, shown next to the base map's.
+  List<Credit> get layerCredits => const [];
 
   /// Widgets floating above the map.
   List<Widget> mapOverlays();
@@ -359,7 +363,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
               ...baseLayers(_base, _opacity),
               if (showGrid) gridLayer(),
               ...mapLayers(),
-              ...mapFurniture(_base),
+              ...mapFurniture(_base, overlays: layerCredits),
             ],
           ),
           Positioned(
