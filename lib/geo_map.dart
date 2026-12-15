@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'coords.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
+import 'state_border.dart';
 
 enum BaseMap { osm, topo, none }
 
@@ -29,12 +30,12 @@ const baseSources = {
   ),
 };
 
-/// Base map tiles plus the always-visible attribution and scale bar.
+/// The base map and, over it, Georgia's state border, which stays when the base map is off or faded. The credits
+/// of both are in [mapFurniture]; a map without that must show them itself.
 List<Widget> baseLayers(BaseMap base, double opacity) {
   final source = baseSources[base];
-  if (source == null) return const [];
   return [
-    Opacity(
+    if (source != null) Opacity(
       opacity: opacity,
       child: TileLayer(
         urlTemplate: source.url,
@@ -43,29 +44,33 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
         maxZoom: 20,
       ),
     ),
+    const StateBorderLayer(),
   ];
 }
 
-/// [overlays]: the credits of layers drawn over the base map; they stay when the base map is off.
-List<Widget> mapFurniture(BaseMap base, {List<Credit> overlays = const []}) {
-  final credits = [...?baseSources[base]?.credits, ...overlays];
+/// The always-visible attribution and scale bar.
+List<Widget> mapFurniture(BaseMap base) {
+  final credits = baseSources[base]?.credits ?? const <Credit>[];
   return [
     const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 28)),
-    if (credits.isNotEmpty)
-      SafeArea(
-        child: Align(
-          alignment: Alignment.bottomRight,
-          child: Builder(
-            builder: (context) => Material(
+    Builder(
+      builder: (context) {
+        final shown = [...credits, if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit];
+        if (shown.isEmpty) return const SizedBox.shrink();
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.bottomRight,
+            child: Material(
               color: Theme.of(context).colorScheme.surface,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: MapCredit(credits, alignment: WrapAlignment.end),
+                child: MapCredit(shown, alignment: WrapAlignment.end),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
+    ),
   ];
 }
 

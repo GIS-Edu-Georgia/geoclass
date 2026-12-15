@@ -15,7 +15,7 @@ const ermStatement =
     'licensed on behalf of these by EuroGeographics. Original dataset is available for free at '
     'https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence.';
 
-/// Every map that has a [StateBorderLayer] shows this too: the licence asks for it on each use.
+/// Shown with the line, whenever [StateBorderLayer.showsOn]: the licence asks for it on each use.
 const Credit borderCredit = (text: 'Border: © EuroGeographics 2026', url: ermLicence);
 
 List<List<LatLng>> parseStateBorder(String json) => [
@@ -23,47 +23,60 @@ List<List<LatLng>> parseStateBorder(String json) => [
     [for (final p in line as List) LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())],
 ];
 
+List<List<LatLng>>? _loaded;
 Future<List<List<LatLng>>>? _loading;
 
 /// Georgia's land border, one line for each neighbour. Built by tool/border/build_border.py.
 Future<List<List<LatLng>>> loadStateBorder() =>
-    _loading ??= rootBundle.loadString('assets/ge_border.json').then(parseStateBorder);
+    _loading ??= rootBundle.loadString('assets/ge_border.json').then((json) => _loaded = parseStateBorder(json));
 
-/// Georgia's state border over the base map. The line is simplified to 100 m, so closer than [maxZoom] it would
-/// part from the line the base map draws itself, and it is left out. Never takes taps.
+/// Georgia's state border over the base map, the same in every game. The line is simplified to 100 m, so closer
+/// than [maxZoom] it would part from the line the base map draws itself, and it is left out; further out than
+/// [minZoom] the country is too small for it. Never takes taps.
 class StateBorderLayer extends StatefulWidget {
+  static const minZoom = 5.0;
   static const maxZoom = 11.0;
+  static final _georgia = LatLngBounds(const LatLng(41.05, 40), const LatLng(43.59, 46.74));
+
+  /// Whether the line is drawn on this view: at these zooms, and with Georgia in sight.
+  static bool showsOn(MapCamera camera) =>
+      camera.zoom >= minZoom && camera.zoom <= maxZoom && camera.visibleBounds.isOverlapping(_georgia);
+
   const StateBorderLayer({super.key});
   @override
   State<StateBorderLayer> createState() => _StateBorderLayerState();
 }
 
 class _StateBorderLayerState extends State<StateBorderLayer> {
-  final _border = loadStateBorder();
+  // Read once for the whole app, so the next map has the line from its first frame.
+  @override
+  void initState() {
+    super.initState();
+    if (_loaded == null) _load();
+  }
+
+  Future<void> _load() async {
+    await loadStateBorder();
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (MapCamera.of(context).zoom > StateBorderLayer.maxZoom) return const SizedBox.shrink();
-    return FutureBuilder(
-      future: _border,
-      builder: (context, snapshot) {
-        final lines = snapshot.data;
-        if (lines == null) return const SizedBox.shrink();
-        return IgnorePointer(
-          child: PolylineLayer(
-            polylines: [
-              for (final line in lines)
-                Polyline(
-                  points: line,
-                  color: const Color(0xFF7B1FA2),
-                  strokeWidth: 2.5,
-                  borderColor: Colors.white,
-                  borderStrokeWidth: 1.5,
-                ),
-            ],
-          ),
-        );
-      },
+    final lines = _loaded;
+    if (lines == null || !StateBorderLayer.showsOn(MapCamera.of(context))) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: PolylineLayer(
+        polylines: [
+          for (final line in lines)
+            Polyline(
+              points: line,
+              color: const Color(0xFF7B1FA2),
+              strokeWidth: 2.5,
+              borderColor: Colors.white,
+              borderStrokeWidth: 1.5,
+            ),
+        ],
+      ),
     );
   }
 }

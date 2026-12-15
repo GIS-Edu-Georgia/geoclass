@@ -3,17 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geoclass/api.dart';
-import 'package:geoclass/coordinates_play.dart';
-import 'package:geoclass/coordinates_session_page.dart';
 import 'package:geoclass/geo_map.dart';
-import 'package:geoclass/l10n.dart';
-import 'package:geoclass/map_credit.dart';
-import 'package:geoclass/models.dart';
-import 'package:geoclass/settings.dart';
 import 'package:geoclass/state_border.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 bool _inside(LatLng p, List<LatLng> ring) {
   var c = false;
@@ -37,6 +29,10 @@ Widget _map(List<Widget> children, {double zoom = 7, MapController? controller})
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  // Outside the tests' fake clocks: a future finished inside one test never answers in the next.
+  setUpAll(loadStateBorder);
+
   final lines = parseStateBorder(File('assets/ge_border.json').readAsStringSync());
 
   test('four lines that meet, from the Psou to Sarpi', () {
@@ -77,7 +73,6 @@ void main() {
   testWidgets('the line shows from afar and leaves the close view to the base map', (tester) async {
     final controller = MapController();
     await tester.pumpWidget(_map(const [StateBorderLayer()], controller: controller));
-    await tester.runAsync(loadStateBorder);
     await tester.pumpAndSettle();
     expect(tester.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines, hasLength(4));
     controller.move(const LatLng(42.2, 43.5), 12);
@@ -88,82 +83,44 @@ void main() {
     expect(find.byType(PolylineLayer), findsOneWidget);
   });
 
+  testWidgets('too far out, or away from Georgia, there is neither the line nor its credit', (tester) async {
+    final controller = MapController();
+    await tester.pumpWidget(
+      _map([...baseLayers(BaseMap.none, 1), ...mapFurniture(BaseMap.none)], controller: controller),
+    );
+    for (final (at, zoom, matcher) in const [
+      (LatLng(42.2, 43.5), 7.0, findsOneWidget),
+      (LatLng(42.2, 43.5), 3.0, findsNothing),
+      (LatLng(48.85, 2.35), 7.0, findsNothing),
+      (LatLng(42.2, 43.5), 13.0, findsNothing),
+      (LatLng(41.7, 44.8), 9.0, findsOneWidget),
+    ]) {
+      controller.move(at, zoom);
+      await tester.pumpAndSettle();
+      expect(find.byType(PolylineLayer), matcher, reason: '$at $zoom');
+      expect(find.text(borderCredit.text), matcher, reason: '$at $zoom');
+    }
+  });
+
   testWidgets('the border credit stays with the base map off, and fits the narrowest phone', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     for (final base in BaseMap.values) {
-      await tester.pumpWidget(_map(mapFurniture(base, overlays: const [borderCredit])));
+      await tester.pumpWidget(_map(mapFurniture(base)));
       final box = tester.getRect(find.text(borderCredit.text));
       expect(box.left >= 0 && box.right <= 320, isTrue);
       expect(find.textContaining('OpenStreetMap'), base == BaseMap.none ? findsNothing : findsOneWidget);
     }
-    await tester.pumpWidget(_map(mapFurniture(BaseMap.none)));
-    expect(find.byType(MapCredit), findsNothing);
   });
 
-  for (final (game, photo) in [('coordinates', ''), ('aerial', 'p.jpg')]) {
-    testWidgets('$game: the border is ${photo.isEmpty ? 'there' : 'not there'}, for student and teacher', (
-      tester,
-    ) async {
-      final matcher = photo.isEmpty ? findsOneWidget : findsNothing;
-      final task = {
-        'mode': photo.isEmpty ? 'to_map' : 'photo',
-        'format': 'dd',
-        'lat': 41.7,
-        'lon': 44.8,
-        if (photo.isNotEmpty) 'photo': photo,
-      };
-      SharedPreferences.setMockInitialValues({'lang': 'en'});
-      final settings = Settings();
-      await tester.runAsync(settings.load);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CoordinatesPlay(
-              s: const S('en'),
-              lang: 'en',
-              token: 't',
-              tasks: CoordTask.listFrom({
-                'tasks': [task],
-              }),
-              resetAt: 0,
-              api: Api(),
-              onStopped: (_) {},
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.byType(StateBorderLayer), matcher);
-      expect(find.text(borderCredit.text), matcher);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: CoordinatesSessionPage(
-            settings: settings,
-            session: SessionInfo(
-              id: 's',
-              name: 'n',
-              game: game,
-              status: 'open',
-              rev: 0,
-              createdAt: 0,
-              archived: false,
-              settings: {
-                'tasks': [task],
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(StateBorderLayer), matcher);
-      expect(find.text(borderCredit.text), matcher);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(minutes: 1));
-    });
-  }
+  test('no map in the app draws its own tiles: the border and its credit come with the shared base map', () {
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      final code = f.readAsStringSync();
+      if (code.contains(' TileLayer(')) expect(f.path, endsWith('geo_map.dart'));
+      if (!code.contains('FlutterMap(')) continue;
+      expect(code, contains('...baseLayers('), reason: f.path);
+      expect(code.contains('...mapFurniture(') || code.contains('borderCredit'), isTrue, reason: f.path);
+    }
+  });
 }

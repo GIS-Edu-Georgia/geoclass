@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../geo_map.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
+import '../state_border.dart';
 import 'dem_loader.dart';
 import 'elevation.dart';
 import 'hillshade.dart';
@@ -147,6 +148,8 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                 MapCredit(b.credits, alignment: WrapAlignment.start),
                 const SizedBox(height: 8),
               ],
+              const MapCredit([borderCredit], alignment: WrapAlignment.start),
+              const SizedBox(height: 8),
               Text(meta.source),
               const SizedBox(height: 8),
               Text(s['terrain_surface_note']),
@@ -258,10 +261,16 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
-                            child: Text(
-                              [...?baseSources[_base]?.credits.map((c) => c.text), s['terrain_credit']].join(' · '),
-                              style: const TextStyle(fontSize: 12, color: Colors.black87),
-                              textAlign: TextAlign.right,
+                            child: Builder(
+                              builder: (context) => Text(
+                                [
+                                  ...?baseSources[_base]?.credits.map((c) => c.text),
+                                  s['terrain_credit'],
+                                  if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit.text,
+                                ].join(' · '),
+                                style: const TextStyle(fontSize: 12, color: Colors.black87),
+                                textAlign: TextAlign.right,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 4),

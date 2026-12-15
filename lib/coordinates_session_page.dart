@@ -5,12 +5,10 @@ import 'package:latlong2/latlong.dart';
 import 'coords.dart';
 import 'export.dart';
 import 'geo_map.dart';
-import 'map_credit.dart';
 import 'models.dart';
 import 'nicknames.dart';
 import 'photos.dart';
 import 'session_base.dart';
-import 'state_border.dart';
 
 /// The coordinates and aerial games: where students placed each task's point, and the leaderboard.
 class CoordinatesSessionPage extends SessionPageBase {
@@ -75,21 +73,14 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
     fitAll();
   }
 
-  // Only in the coordinates game for now; the aerial game shares this page.
-  bool get _hasBorder => widget.session.game != 'aerial';
-
-  @override
-  List<Credit> get layerCredits => [if (_hasBorder) borderCredit];
-
   @override
   List<Widget> mapLayers() {
     final tasks = _tasks;
-    if (tasks.isEmpty) return [if (_hasBorder) const StateBorderLayer()];
+    if (tasks.isEmpty) return const [];
     final t = tasks[_task];
     final target = LatLng(t.lat, t.lon);
     final answers = _taskAnswers;
     return [
-      if (_hasBorder) const StateBorderLayer(),
       PolylineLayer(polylines: [
         for (final a in answers)
           if (_reveal) Polyline(
