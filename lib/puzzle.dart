@@ -740,7 +740,8 @@ class BoardPainter extends CustomPainter {
       old.lang != lang;
 }
 
-/// The finished picture alone: the chosen area, with no cuts and no names of ours on it.
+/// The finished picture: the chosen area with the borders of its units, as on the teacher's page, and no names
+/// of ours on it. A jigsaw or hexagons show no cuts.
 class SamplePainter extends CustomPainter {
   final PuzzleBoard board;
   final ui.Image art;
@@ -748,7 +749,9 @@ class SamplePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / board.size.width);
+    final scale = size.width / board.size.width;
+    canvas.scale(scale);
+    canvas.save();
     if (!board.spec.grid) {
       // One path for the whole area, so no seams show between its units.
       final area = Path()..fillType = PathFillType.evenOdd;
@@ -758,6 +761,15 @@ class SamplePainter extends CustomPainter {
       canvas.clipPath(area);
     }
     canvas.drawImage(art, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
+    canvas.restore();
+    if (board.spec.cut) return;
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8 / scale
+      ..color = const Color(0xCC263238);
+    for (final p in [...board.pieces, ...board.fixed]) {
+      canvas.drawPath(p.path, border);
+    }
   }
 
   @override

@@ -482,6 +482,24 @@ void widgetTests(GeoUnits units) {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the finished picture shows the borders of the units, but not the cuts of a jigsaw', (tester) async {
+    for (final (spec, borders) in [
+      (guria, 3),
+      (const PuzzleSpec(kind: 'grid', rows: 3, cols: 4, look: 'color', seed: 1), 0),
+      (const PuzzleSpec(kind: 'hex', area: 'ge_guria', rows: 3, look: 'color', seed: 1), 0),
+    ]) {
+      final board = buildBoard(units, spec);
+      final (art, _) = (await tester.runAsync(() => puzzleArt(board)))!;
+      final pattern = paints;
+      for (var i = 0; i < borders; i++) {
+        pattern.path(style: PaintingStyle.stroke);
+      }
+      void draw(Canvas canvas) => SamplePainter(board, art).paint(canvas, board.size);
+      expect(draw, borders > 0 ? pattern : isNot(paints..path(style: PaintingStyle.stroke)), reason: spec.kind);
+      art.dispose();
+    }
+  });
+
   testWidgets('student: the finished picture is in the corner, opens large, and folds away', (tester) async {
     final small = find.byKey(const Key('puzzle_sample_small'));
     for (final kind in [
