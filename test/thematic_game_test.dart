@@ -10,6 +10,7 @@ import 'package:geoclass/games/game.dart';
 import 'package:geoclass/games/registry.dart';
 import 'package:geoclass/games/thematic.dart';
 import 'package:geoclass/l10n.dart';
+import 'package:geoclass/map_credit.dart';
 import 'package:geoclass/puzzle.dart';
 import 'package:geoclass/thematic/thematic.dart';
 import 'package:geoclass/thematic/thematic_map.dart';
@@ -217,6 +218,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(s['thematic_question_target']), findsOneWidget);
     expect(find.text('people'), findsWidgets);
+    expect(find.text(osmCredit.text), findsOneWidget);
     // The default: people as they are, quantile, 5 classes. A count as it is: the warning.
     expect(find.byKey(const Key('thematic_warn_counts')), findsOneWidget);
     expect(find.text(s.f('thematic_method_line', [s['thematic_method_quantile'], 5])), findsOneWidget);

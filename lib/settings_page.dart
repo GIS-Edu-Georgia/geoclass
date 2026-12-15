@@ -10,6 +10,7 @@ import 'api.dart';
 import 'citation.dart';
 import 'files.dart';
 import 'l10n.dart';
+import 'map_data_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
 
@@ -191,6 +192,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     leading: const Icon(Icons.language),
                     title: Text(s['about_page']),
                     onTap: () => launchUrl(Uri.parse('$publicUrl/${s.lang == 'en' ? 'en/' : ''}about/')),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.map_outlined),
+                    title: Text(s['mapdata_title']),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => MapDataPage(s: s)),
+                    ),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,

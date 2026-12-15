@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/api.dart';
 import 'package:geoclass/l10n.dart';
+import 'package:geoclass/map_credit.dart';
 import 'package:geoclass/models.dart';
 import 'package:geoclass/plates.dart';
 import 'package:geoclass/plates_play.dart';
@@ -208,6 +209,7 @@ void main() {
     await tester.tap(find.text(s['plates_agree']));
     await tester.pump();
     expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.byType(MapCredit), findsOneWidget);
     expect(find.text(ka('ge_kakheti')), findsNothing);
 
     await tester.tap(find.text(s['plates_reveal']));
@@ -271,6 +273,7 @@ void main() {
     await tester.tap(find.text(s['plates_understood']));
     await tester.pump();
     expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.byType(MapCredit), findsOneWidget);
     expect(find.text(s['plates_question']), findsOneWidget);
 
     shown = {'plate': deck[0], 'at': 0, 'count': 2, 'revealed': true};

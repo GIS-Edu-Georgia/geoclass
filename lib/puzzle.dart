@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart' show MapCachingProvider;
 import 'package:http/http.dart' as http;
 
 import 'geo_map.dart' show BaseMap, baseSources;
+import 'map_credit.dart';
+import 'tile_loader.dart';
 
 /// A region or municipality of Georgia with its real outline, from assets/ge_units.json (OpenStreetMap).
 class GeoUnit {
@@ -519,15 +521,14 @@ ui.Image colourArt(PuzzleBoard board, {Color background = const Color(0xFFE9EEF2
 }
 
 /// The picture from the live map tiles. Tiles that don't load stay grey; with none at all this fails.
-Future<ui.Image> mapArt(PuzzleBoard board, {http.Client? client}) async {
+Future<ui.Image> mapArt(PuzzleBoard board, {http.Client? client, MapCachingProvider? cache}) async {
   final source = baseSources[board.spec.base == 'topo' ? BaseMap.topo : BaseMap.osm]!;
   final zoom = board.zoom;
   final x0 = (board.origin.dx / 256).floor(), y0 = (board.origin.dy / 256).floor();
   final x1 = ((board.origin.dx + board.size.width) / 256).floor();
   final y1 = ((board.origin.dy + board.size.height) / 256).floor();
   final http.Client c = client ?? http.Client();
-  // The tile servers ask apps to say who they are; browsers send their own User-Agent.
-  final headers = kIsWeb ? const <String, String>{} : const {'User-Agent': 'GeoClass (ge.qgis.geoclass)'};
+  final loader = TileLoader(c, cache: cache);
   final tiles = <(int, int), ui.Image>{};
   try {
     final jobs = [
@@ -539,15 +540,8 @@ Future<ui.Image> mapArt(PuzzleBoard board, {http.Client? client}) async {
       await Future.wait([
         for (final (x, y) in jobs.skip(i).take(6))
           () async {
-            try {
-              final url = source.url.replaceAll('{z}', '$zoom').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
-              final res = await c.get(Uri.parse(url), headers: headers);
-              if (res.statusCode != 200) return;
-              final codec = await ui.instantiateImageCodec(res.bodyBytes);
-              tiles[(x, y)] = (await codec.getNextFrame()).image;
-            } on Exception {
-              // Left grey.
-            }
+            final url = source.url.replaceAll('{z}', '$zoom').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
+            if (await loader.load(url) case final image?) tiles[(x, y)] = image;
           }(),
       ]);
     }
@@ -572,10 +566,10 @@ class MapArtError implements Exception {
 }
 
 /// The look the teacher chose; the plain-colour picture if the map can't load.
-Future<(ui.Image, bool)> puzzleArt(PuzzleBoard board, {http.Client? client}) async {
+Future<(ui.Image, bool)> puzzleArt(PuzzleBoard board, {http.Client? client, MapCachingProvider? cache}) async {
   if (board.spec.look == 'map') {
     try {
-      return (await mapArt(board, client: client), true);
+      return (await mapArt(board, client: client, cache: cache), true);
     } on MapArtError {
       // Falls through to colours.
     }
@@ -776,20 +770,14 @@ class SamplePainter extends CustomPainter {
   bool shouldRepaint(SamplePainter old) => old.board != board || old.art != art;
 }
 
-/// The map credit, always on screen with a map picture.
+/// The map credit, always on screen: the outlines are OpenStreetMap's even when the picture is plain colours.
 class PuzzleCredit extends StatelessWidget {
   final PuzzleSpec spec;
   final bool map; // false when the picture fell back to plain colours
   const PuzzleCredit({super.key, required this.spec, required this.map});
 
   @override
-  Widget build(BuildContext context) => Text(
-    map && spec.base == 'topo'
-        ? '© OpenStreetMap contributors, © OpenTopoMap (CC BY-SA)'
-        : '© OpenStreetMap contributors',
-    textAlign: TextAlign.center,
-    style: Theme.of(context).textTheme.labelSmall,
-  );
+  Widget build(BuildContext context) => MapCredit(map && spec.base == 'topo' ? topoCredits : const [osmCredit]);
 }
 
 /// One placement a student sent: a piece put in its place, or dropped in a wrong one.

@@ -5,10 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../geo_map.dart';
 import '../l10n.dart';
+import '../map_credit.dart';
 import 'dem_loader.dart';
 import 'elevation.dart';
 import 'hillshade.dart';
@@ -143,12 +143,8 @@ class _MapWorkspaceState extends State<MapWorkspace> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (baseSources[_base] case final b?) ...[
-                Text('${s['base_map']}: ${b.attribution}'),
-                TextButton(
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => launchUrl(Uri.parse(b.attributionUrl)),
-                  child: Text(b.attributionUrl),
-                ),
+                Text(s['base_map']),
+                MapCredit(b.credits, alignment: WrapAlignment.start),
                 const SizedBox(height: 8),
               ],
               Text(meta.source),
@@ -263,7 +259,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                         children: [
                           Flexible(
                             child: Text(
-                              [if (baseSources[_base] case final b?) b.attribution, s['terrain_credit']].join(' · '),
+                              [...?baseSources[_base]?.credits.map((c) => c.text), s['terrain_credit']].join(' · '),
                               style: const TextStyle(fontSize: 12, color: Colors.black87),
                               textAlign: TextAlign.right,
                             ),

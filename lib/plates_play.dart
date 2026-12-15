@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'l10n.dart';
+import 'map_credit.dart';
 import 'plates.dart';
 
 const _follow = Duration(seconds: 3);
@@ -138,9 +139,10 @@ class _PlatesPlayState extends State<PlatesPlay> with WidgetsBindingObserver {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(s['plates_follow'], textAlign: TextAlign.center, style: text.bodySmall),
         ),
+        const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: MapCredit(plateCredits)),
       ],
     );
   }

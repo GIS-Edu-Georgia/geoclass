@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../l10n.dart';
+import '../map_credit.dart';
 import '../puzzle.dart' show GeoUnit, GeoUnits, mercator;
 import 'ramps.dart';
 import 'thematic.dart';
@@ -243,7 +244,10 @@ class _ChoroplethViewState extends State<ChoroplethView> {
 class ThematicLegend extends StatelessWidget {
   final ThematicView view;
   final S s;
-  const ThematicLegend({super.key, required this.view, required this.s});
+
+  /// Off where several maps share one credit.
+  final bool credit;
+  const ThematicLegend({super.key, required this.view, required this.s, this.credit = true});
 
   @override
   Widget build(BuildContext context) {
@@ -274,6 +278,7 @@ class ThematicLegend extends StatelessWidget {
               ],
             ),
           ),
+        if (credit) const MapCredit([osmCredit], alignment: WrapAlignment.start),
       ],
     );
   }
@@ -589,7 +594,7 @@ class ThematicCompare extends StatelessWidget {
                       height: 200,
                       child: ChoroplethView(view: v, s: s, lang: lang),
                     ),
-                    ThematicLegend(view: v, s: s),
+                    ThematicLegend(view: v, s: s, credit: false),
                   ],
                 ),
               ),

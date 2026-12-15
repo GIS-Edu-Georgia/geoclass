@@ -203,7 +203,7 @@ Each student puts a map of Georgia together on their own phone, against the teac
 
 A piece is dragged up from the tray to the board and stays where it belongs if it lands near its place, turned the right way; otherwise it counts as a wrong placement and goes back. The board zooms by buttons, fingers or the mouse wheel; the pieces in the tray can be made bigger, or looked at one by one over the whole screen. Every phone deals its own order and turns. The teacher sees who finished, how fast (from the start of the clock) and with how many wrong placements, and which pieces were hardest. The solved picture is hidden on the teacher's screen until asked for, so it can't be copied from the projector.
 
-The app cuts the pieces itself, so every phone gets the same puzzle from a few settings; the map picture comes from the tiles at the right zoom (about 25 for all of Georgia), with the OSM credit always on screen. If the tiles don't load, the pieces are in plain colours.
+The app cuts the pieces itself, so every phone gets the same puzzle from a few settings; the map picture comes from the tiles at the right zoom (about 25 for all of Georgia), with the OSM credit always on screen. Outside the browser the tiles go through the same cache as the maps (`lib/tile_loader.dart`). If the tiles don't load, the pieces are in plain colours.
 
 The outlines are in `assets/ge_units.json`, from OpenStreetMap through the Overpass API, with the relation ids from `tool/plate_shapes.json`:
 
@@ -312,7 +312,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 
 ## Data and credits
 
-- Map data © OpenStreetMap contributors (ODbL), [OpenTopoMap](https://opentopomap.org/about) (CC BY-SA). Base map addresses are in `lib/geo_map.dart`.
+- Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), SRTM; map style: © [OpenTopoMap](https://opentopomap.org/about) (CC-BY-SA). Credits shown in the app are in `lib/map_credit.dart`. Base map addresses are in `lib/geo_map.dart`.
 - Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`).
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).

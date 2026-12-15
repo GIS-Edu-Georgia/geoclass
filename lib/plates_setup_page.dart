@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'l10n.dart';
+import 'map_credit.dart';
 import 'plates.dart';
 
 /// The teacher chooses what the plates hide, how many and in which colours. Returns the deck.
@@ -100,6 +101,8 @@ class _PlatesSetupPageState extends State<PlatesSetupPage> {
                       Text(s.f('plates_only', [available]), style: text.bodySmall),
                     const SizedBox(height: 8),
                     Text(s['plates_how'], style: text.bodySmall),
+                    const SizedBox(height: 8),
+                    const MapCredit(plateCredits, alignment: WrapAlignment.start),
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: _groups.isEmpty

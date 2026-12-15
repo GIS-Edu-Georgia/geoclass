@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'map_credit.dart';
 import 'plates.dart';
 import 'session_base.dart';
 
@@ -199,6 +200,7 @@ class _PlatesSessionPageState extends SessionPageState<PlatesSessionPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(s['plates_keys'], style: Theme.of(context).textTheme.bodySmall),
           ),
+          const Padding(padding: EdgeInsets.only(bottom: 8), child: MapCredit(plateCredits)),
         ],
       ),
     );

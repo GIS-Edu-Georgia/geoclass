@@ -1,31 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'coords.dart';
 import 'l10n.dart';
+import 'map_credit.dart';
 
 enum BaseMap { osm, topo, none }
 
 /// Base maps live here only, so a provider can be changed in one place.
 class BaseSource {
-  final String url, attribution, attributionUrl;
+  final String url;
+  final List<Credit> credits;
   final int maxNativeZoom;
-  const BaseSource(this.url, this.attribution, this.attributionUrl, this.maxNativeZoom);
+  const BaseSource(this.url, this.credits, this.maxNativeZoom);
 }
 
 const baseSources = {
   BaseMap.osm: BaseSource(
     'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    'OpenStreetMap contributors',
-    'https://www.openstreetmap.org/copyright',
+    [osmCredit],
     19,
   ),
   BaseMap.topo: BaseSource(
     'https://tile.opentopomap.org/{z}/{x}/{y}.png',
-    'OpenStreetMap contributors, OpenTopoMap (CC BY-SA)',
-    'https://opentopomap.org/about',
+    topoCredits,
     17,
   ),
 };
@@ -52,9 +51,19 @@ List<Widget> mapFurniture(BaseMap base) {
   return [
     const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 28)),
     if (source != null)
-      SimpleAttributionWidget(
-        source: Text(source.attribution),
-        onTap: () => launchUrl(Uri.parse(source.attributionUrl)),
+      SafeArea(
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Builder(
+            builder: (context) => Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: MapCredit(source.credits, alignment: WrapAlignment.end),
+              ),
+            ),
+          ),
+        ),
       ),
   ];
 }

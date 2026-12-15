@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../files.dart';
 import '../games/game.dart';
 import '../l10n.dart';
+import '../map_credit.dart';
 import '../puzzle.dart' show GeoUnits, loadGeoUnits;
 import '../queue.dart';
 import '../student_message.dart';
@@ -176,6 +177,7 @@ class _ThematicPlayState extends State<ThematicPlay> {
               Text(s['thematic_compare_hint']),
               const SizedBox(height: 8),
               ThematicCompare(base: base, settings: st, choice: _choice, s: s, lang: lang),
+              const MapCredit([osmCredit]),
             ],
           ),
         ),

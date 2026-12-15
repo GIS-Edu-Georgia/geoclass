@@ -7,6 +7,7 @@ import 'api.dart';
 import 'files.dart';
 import 'l10n.dart';
 import 'layout.dart';
+import 'map_credit.dart';
 import 'puzzle.dart' show GeoUnits, loadGeoUnits;
 import 'queue.dart';
 
@@ -412,7 +413,7 @@ class _LayoutPlayState extends State<LayoutPlay> {
               ),
             ),
           const SizedBox(height: 8),
-          Text('© OpenStreetMap contributors', textAlign: TextAlign.center, style: theme.textTheme.labelSmall),
+          const MapCredit([osmCredit]),
         ],
       ),
     );
