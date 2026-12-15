@@ -478,7 +478,7 @@ void widgetTests(GeoUnits units) {
     expect(PuzzleSpec.fromSettings({...guria.toJson()}..remove('sample')).sample, isTrue);
     await play(tester, PuzzleSpec.fromSettings({...guria.toJson(), 'sample': false}));
     expect(find.byKey(const Key('puzzle_sample_small')), findsNothing);
-    expect(find.byTooltip(_s['puzzle_sample_show']), findsNothing);
+    expect(find.text(_s['puzzle_sample_show']), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -516,10 +516,17 @@ void widgetTests(GeoUnits units) {
       expect(find.descendant(of: find.byType(Dialog), matching: find.byType(PuzzleCredit)), findsOneWidget);
       await tester.tap(find.byTooltip(_s['close']));
       await tester.pumpAndSettle();
+      final usual = tester.getSize(small);
+      await tester.tap(find.byTooltip(_s['puzzle_sample_smaller']));
+      await tester.pump();
+      expect(tester.getSize(small).width, lessThan(usual.width * 0.6));
+      await tester.tap(find.byTooltip(_s['puzzle_sample_bigger']));
+      await tester.pump();
+      expect(tester.getSize(small), usual);
       await tester.tap(find.byTooltip(_s['puzzle_sample_hide']));
       await tester.pump();
       expect(small, findsNothing);
-      await tester.tap(find.byTooltip(_s['puzzle_sample_show']));
+      await tester.tap(find.text(_s['puzzle_sample_show']));
       await tester.pump();
       expect(small, findsOneWidget);
       expect(tester.takeException(), isNull);

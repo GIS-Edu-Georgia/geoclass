@@ -198,7 +198,7 @@ Each student puts a map of Georgia together on their own phone, against the teac
 - **Turned pieces:** not at all, quarter turns or any angle (steps of 30°). A tap turns a piece.
 - **Help on the board:** the outline of every piece, only the outer border, or nothing.
 - **Names** under the pieces, or not. A placed piece always shows its name.
-- **The finished picture** in the top right corner of the student's screen, opened large by a tap; the teacher can turn it off for a harder puzzle, also while the game runs.
+- **The finished picture** in the top right corner of the student's screen, opened large by a tap, made smaller or folded into a button when it lies over the board; the teacher can turn it off for a harder puzzle, also while the game runs.
 - **Picture:** the live OpenStreetMap or OpenTopoMap map, or plain colours (neighbours never share one).
 
 A piece is dragged up from the tray to the board and stays where it belongs if it lands near its place, turned the right way; otherwise it counts as a wrong placement and goes back. The board zooms by buttons, fingers or the mouse wheel; the pieces in the tray can be made bigger, or looked at one by one over the whole screen. Every phone deals its own order and turns. The teacher sees who finished, how fast (from the start of the clock) and with how many wrong placements, and which pieces were hardest. The solved picture is hidden on the teacher's screen until asked for, so it can't be copied from the projector.

@@ -79,6 +79,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   static const _traySizes = [76.0, 120.0, 170.0];
   int _traySize = 0;
   bool _sampleShown = true; // the student can fold the finished picture away from over the board
+  bool _sampleSmall = false; // or make it smaller
 
   S get s => widget.s;
   PuzzleSpec get _spec => PuzzleSpec.fromSettings(_settings);
@@ -515,56 +516,68 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     );
   }
 
-  /// The finished picture, small in the corner; a tap opens it over the whole screen.
+  /// The finished picture, small in the corner; a tap opens it over the whole screen. As it can lie over the
+  /// board, the student can make it smaller still, or fold it into a button.
   Widget _sample() {
     final board = _board!;
     final theme = Theme.of(context);
-    final fit = min(min(240, _view.width * 0.34) / board.size.width, _view.height * 0.3 / board.size.height);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        IconButton.filledTonal(
-          tooltip: s[_sampleShown ? 'puzzle_sample_hide' : 'puzzle_sample_show'],
-          onPressed: () => setState(() => _sampleShown = !_sampleShown),
-          icon: Icon(_sampleShown ? Icons.chevron_right : Icons.image_outlined),
-        ),
-        if (_sampleShown)
+    if (!_sampleShown) {
+      return FilledButton.tonalIcon(
+        onPressed: () => setState(() => _sampleShown = true),
+        icon: const Icon(Icons.image_outlined),
+        label: Text(s['puzzle_sample_show']),
+      );
+    }
+    final fit =
+        min(min(240, _view.width * 0.34) / board.size.width, _view.height * 0.3 / board.size.height) *
+        (_sampleSmall ? 0.55 : 1);
+    Widget button(String tip, IconData icon, VoidCallback onPressed) => IconButton(
+      tooltip: s[tip],
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    );
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: theme.colorScheme.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button(
+                _sampleSmall ? 'puzzle_sample_bigger' : 'puzzle_sample_smaller',
+                _sampleSmall ? Icons.add : Icons.remove,
+                () => setState(() => _sampleSmall = !_sampleSmall),
+              ),
+              button('puzzle_sample_hide', Icons.close, () => setState(() => _sampleShown = false)),
+            ],
+          ),
           Tooltip(
             message: s['puzzle_sample_open'],
-            child: Material(
-              color: theme.colorScheme.surfaceContainerHighest,
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(6),
-                side: BorderSide(color: theme.colorScheme.outline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('puzzle_sample_small'),
-                onTap: _art == null ? null : _openSample,
-                child: Stack(
-                  children: [
-                    // The map can take a while: its place is kept, so nobody thinks there is no picture.
-                    if (_art == null)
-                      SizedBox.fromSize(
-                        size: board.size * fit,
-                        child: const Center(child: CircularProgressIndicator()),
-                      )
-                    else ...[
-                      CustomPaint(size: board.size * fit, painter: SamplePainter(board, _art!)),
-                      const Positioned(
-                        left: 2,
-                        top: 2,
-                        child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            child: InkWell(
+              key: const Key('puzzle_sample_small'),
+              onTap: _art == null ? null : _openSample,
+              // The map can take a while: its place is kept, so nobody thinks there is no picture.
+              child: _art == null
+                  ? SizedBox.fromSize(
+                      size: board.size * fit,
+                      child: const Center(child: CircularProgressIndicator()),
+                    )
+                  : CustomPaint(size: board.size * fit, painter: SamplePainter(board, _art!)),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
