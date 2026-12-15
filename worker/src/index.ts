@@ -754,8 +754,8 @@ async function createSession(env: Env, request: Request, actor: Actor): Promise<
 }
 
 async function updateSession(env: Env, request: Request, id: string, actor: Actor): Promise<Response> {
-  await sessionOr404(env, id, actor);
-  const body = await readBody<{ name?: unknown; status?: unknown; archived?: unknown }>(request);
+  const s = await sessionOr404(env, id, actor);
+  const body = await readBody<{ name?: unknown; status?: unknown; archived?: unknown; sample?: unknown }>(request);
   const statements: D1PreparedStatement[] = [];
   if (body.name !== undefined) {
     statements.push(env.DB.prepare('UPDATE sessions SET name = ? WHERE id = ?').bind(cleanName(body.name), id));
@@ -769,6 +769,14 @@ async function updateSession(env: Env, request: Request, id: string, actor: Acto
   if (body.archived !== undefined) {
     if (typeof body.archived !== 'boolean') throw new HttpError(400, 'bad_archived');
     statements.push(env.DB.prepare('UPDATE sessions SET archived = ? WHERE id = ?').bind(body.archived ? 1 : 0, id));
+  }
+  // The puzzle game: whether students see the finished picture. Written in place, so the clock isn't undone.
+  if (body.sample !== undefined) {
+    if (s.game !== 'puzzle') throw new HttpError(400, 'bad_game');
+    if (typeof body.sample !== 'boolean') throw new HttpError(400, 'bad_json');
+    statements.push(
+      env.DB.prepare("UPDATE sessions SET settings = json_set(settings, '$.sample', json(?)) WHERE id = ?").bind(String(body.sample), id),
+    );
   }
   if (statements.length === 0) throw new HttpError(400, 'nothing_to_update');
   await env.DB.batch([...statements, bumpRev(env, id)]);

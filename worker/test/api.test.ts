@@ -520,6 +520,21 @@ describe('puzzle game', () => {
     expect(joined.settings.sample).toBe(false);
   });
 
+  it('the teacher turns the finished picture on and off in a session already made', async () => {
+    const { session, token } = await game({ ...settings, sample: false });
+    await call('POST', `sessions/${session.id}/timer`, { seconds: 300 });
+    const before = ((await (await student('join', { token })).json()) as { settings: Record<string, unknown> }).settings;
+    for (const sample of [true, false]) {
+      expect((await call('PATCH', `sessions/${session.id}`, { sample })).status).toBe(200);
+      const joined = (await (await student('join', { token })).json()) as { settings: Record<string, unknown> };
+      expect(joined.settings).toEqual({ ...before, sample });
+    }
+    expect((await call('PATCH', `sessions/${session.id}`, { sample: 'yes' })).status).toBe(400);
+    expect((await call('PATCH', `sessions/${session.id}`, { sample: true }, {})).status).toBe(401);
+    const other = (await (await call('POST', 'sessions', { name: 'Trip', game: 'travel' })).json()) as { session: { id: string } };
+    expect((await call('PATCH', `sessions/${other.session.id}`, { sample: true })).status).toBe(400);
+  });
+
   it('hexagons keep their row count and the piece count the app sends', async () => {
     const { session } = await game({ kind: 'hex', area: 'ge_kakheti', rows: 6, cols: 4, seed: 1, pieces: 30, rotation: 'any' });
     expect(session.settings).toMatchObject({ kind: 'hex', rows: 6, cols: 0, pieces: 30, rotation: 'any' });

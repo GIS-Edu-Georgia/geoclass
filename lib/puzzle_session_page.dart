@@ -107,6 +107,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
   void _start() => run(() => api.setTimer(session.id, seconds: _minutes * 60));
   void _addMinute() => run(() => api.setTimer(session.id, seconds: (_left + 60).clamp(60, 3600)));
   void _stop() => run(() => api.setTimer(session.id, seconds: 0));
+  void _setSample(bool on) => run(() => api.updateSession(session.id, {'sample': on}));
 
   Widget _clock() {
     final theme = Theme.of(context);
@@ -176,7 +177,6 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
       s.f('puzzle_pieces', [_pieces]),
       s[puzzleRotationLabel(spec.rotation, hex: spec.hex)],
       s['puzzle_help_${spec.help}'],
-      if (spec.sample) s['puzzle_sample'],
       s['puzzle_look_${spec.look}'],
     ].join(' · ');
   }
@@ -194,6 +194,15 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
               child: Text(_settingsLine(), style: Theme.of(context).textTheme.bodySmall),
             ),
+            SwitchListTile(
+              key: const Key('puzzle_sample'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: Text(s['puzzle_sample']),
+              subtitle: Text(s['puzzle_sample_note']),
+              value: _spec.sample,
+              onChanged: _setSample,
+            ),
+            const SizedBox(height: 8),
             SegmentedButton<int>(
               segments: [
                 ButtonSegment(value: 0, label: Text(s['leaderboard'])),
