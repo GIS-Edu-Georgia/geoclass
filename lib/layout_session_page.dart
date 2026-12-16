@@ -51,7 +51,7 @@ class _LayoutSessionPageState extends SessionPageState<LayoutSessionPage> {
     super.initState();
     final units = widget.units;
     (units != null ? Future.value(units) : loadGeoUnits()).then((u) {
-      if (mounted) setState(() => _map = SheetMap.of(u, _spec.area));
+      if (mounted) setState(() => _map = SheetMap.of(u, _spec.area, legend: _spec.legend.length));
     });
   }
 

@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'puzzle.dart' show GeoUnit, GeoUnits, insideRings, mercator;
+import 'puzzle.dart' show GeoUnit, GeoUnits, canvasFont, insideRings, mercator;
 
-/// The colours a legend gives out: twelve that stay apart from each other, on screen and on paper.
+/// The colours a legend gives out: thirteen, one for each of Georgia's regions, that stay apart from each other, on screen and on paper.
 const layoutPalette = [
   Color(0xFFE6194B),
   Color(0xFF3CB44B),
@@ -22,6 +22,7 @@ const layoutPalette = [
   Color(0xFFFABED4),
   Color(0xFF469990),
   Color(0xFF9A6324),
+  Color(0xFF000075),
 ];
 
 const layoutElements = ['title', 'north', 'legend', 'scale'];
@@ -50,7 +51,7 @@ class LayoutSpec {
 List<GeoUnit> layoutUnits(GeoUnits units, String area) =>
     area == 'georgia' ? units.regions : units.municipalitiesOf(area);
 
-/// Regions whose municipalities fit the legend: two to twelve of them.
+/// Regions whose municipalities fit the legend: two to as many as there are colours.
 List<GeoUnit> layoutRegions(GeoUnits units) => [
   for (final r in units.regions)
     if (units.municipalitiesOf(r.id).length >= 2 && units.municipalitiesOf(r.id).length <= layoutPalette.length) r,
@@ -133,23 +134,28 @@ int layoutScore(List<int> legend, Sheet sheet) {
   return (70 * right / max(1, legend.length)).round() + 6 * placed + (sheet.grid > 0 ? 6 : 0);
 }
 
-/// The map of the sheet: the units and the fixed areas projected into the map frame, and its real scale.
+/// The map of the sheet: the units projected into the map frame, and its real scale.
 class SheetMap {
   final List<GeoUnit> units;
   final List<List<List<Offset>>> rings; // per unit, in page units (width 1)
-  final List<List<List<Offset>>> fixed;
+
+  /// Units that joined the data after this session was made: its legend has no colour for them, so only their
+  /// outlines are drawn. Always empty for a new session.
+  final List<List<List<Offset>>> later;
   final Rect frame; // in page units
   final Rect world; // the frame in Mercator pixels at zoom 0
   final double scaleDenominator; // 1 : n on A4
 
-  const SheetMap(this.units, this.rings, this.fixed, this.frame, this.world, this.scaleDenominator);
+  const SheetMap(this.units, this.rings, this.later, this.frame, this.world, this.scaleDenominator);
 
-  factory SheetMap.of(GeoUnits all, String area) {
-    final units = layoutUnits(all, area);
-    final fixedUnits = area == 'georgia' ? all.fixed : const <GeoUnit>[];
+  /// [legend]: how many colours a session's legend has; left out, every unit of the area takes part.
+  factory SheetMap.of(GeoUnits all, String area, {int? legend}) {
+    final shown = layoutUnits(all, area);
+    final count = min(legend ?? shown.length, shown.length);
+    final units = shown.sublist(0, count);
     final frame = Rect.fromLTWH(mapFrame.left, mapFrame.top * pageAspect, mapFrame.width, mapFrame.height * pageAspect);
     final points = [
-      for (final u in [...units, ...fixedUnits])
+      for (final u in shown)
         for (final r in u.rings)
           for (final p in r) mercator(p, 0),
     ];
@@ -174,7 +180,7 @@ class SheetMap {
     return SheetMap(
       units,
       [for (final u in units) project(u)],
-      [for (final u in fixedUnits) project(u)],
+      [for (final u in shown.skip(count)) project(u)],
       frame,
       world,
       scale,
@@ -261,22 +267,20 @@ void paintSheet(
   canvas.save();
   canvas.clipRect(frame);
   canvas.drawRect(frame, Paint()..color = const Color(0xFFF4F6F8));
-  for (final r in map.fixed) {
-    canvas.drawPath(_path(r), Paint()..color = const Color(0xFFD9DCE0));
-  }
   final line = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.2 * px
     ..strokeJoin = StrokeJoin.round
     ..color = _ink;
+  for (final r in map.later) {
+    canvas.drawPath(_path(r), Paint()..color = Colors.white);
+    canvas.drawPath(_path(r), line);
+  }
   for (var i = 0; i < map.rings.length; i++) {
     final f = sheet.fills[i];
     final path = _path(map.rings[i]);
     canvas.drawPath(path, Paint()..color = f >= 0 && f < layoutPalette.length ? layoutPalette[f] : Colors.white);
     canvas.drawPath(path, line);
-  }
-  for (final r in map.fixed) {
-    canvas.drawPath(_path(r), line..color = const Color(0xFF6B7280));
   }
   if (sheet.grid > 0) _grid(canvas, map, sheet.grid, px);
   canvas.restore();
@@ -388,6 +392,10 @@ void _gridLabels(Canvas canvas, SheetMap map, double step, double px) {
   }
 }
 
+/// Laid out at [_textScale] times the size and drawn back down: the page is 1 wide, and at such small sizes the
+/// browser rounds a line's height to nothing, so a second line lands on the first.
+const _textScale = 1000.0;
+
 void _text(
   Canvas canvas,
   String text,
@@ -396,12 +404,14 @@ void _text(
   bool bold = false,
   Color color = _ink,
   TextAlign align = TextAlign.center,
+  bool fit = false, // a text of two lines made smaller until it is no higher than [r]
 }) {
-  final painter = TextPainter(
+  TextPainter laidOut(double size) => TextPainter(
     text: TextSpan(
       text: text,
       style: TextStyle(
-        fontSize: size,
+        fontFamily: canvasFont,
+        fontSize: size * _textScale,
         color: color,
         fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
         height: 1.15,
@@ -411,13 +421,22 @@ void _text(
     textDirection: TextDirection.ltr,
     maxLines: 2,
     ellipsis: '…',
-  )..layout(maxWidth: r.width);
+  )..layout(maxWidth: r.width * _textScale);
+  var painter = laidOut(size);
+  for (var s = size * 0.95; fit && painter.height > r.height * _textScale && s > size * 0.5; s *= 0.95) {
+    painter.dispose();
+    painter = laidOut(s);
+  }
   final dx = switch (align) {
     TextAlign.left => r.left,
-    TextAlign.right => r.right - painter.width,
-    _ => r.left + (r.width - painter.width) / 2,
+    TextAlign.right => r.right - painter.width / _textScale,
+    _ => r.left + (r.width - painter.width / _textScale) / 2,
   };
-  painter.paint(canvas, Offset(dx, r.top + (r.height - painter.height) / 2));
+  canvas.save();
+  canvas.translate(dx, r.top + (r.height - painter.height / _textScale) / 2);
+  canvas.scale(1 / _textScale);
+  painter.paint(canvas, Offset.zero);
+  canvas.restore();
   painter.dispose();
 }
 
@@ -484,6 +503,7 @@ void _legend(Canvas canvas, Rect r, SheetMap map, List<int> legend, String lang,
       Rect.fromLTRB(box.right + row * 0.3, y, r.right - row * 0.2, y + row),
       size: size,
       align: TextAlign.left,
+      fit: true,
     );
   }
 }

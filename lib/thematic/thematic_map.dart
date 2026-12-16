@@ -8,22 +8,20 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../l10n.dart';
 import '../map_credit.dart';
-import '../puzzle.dart' show GeoUnit, GeoUnits, mercator;
+import '../puzzle.dart' show GeoUnit, GeoUnits, canvasFont, mercator;
 import 'ramps.dart';
 import 'thematic.dart';
 
-/// Grey for units without data and for the parts of Georgia a level doesn't divide.
+/// Grey for units without data.
 const thematicNoData = Color(0xffd9d9d9);
-const _fixedFill = Color(0xffeeeeee);
 const _ink = Color(0xff1b1f23);
 
-/// The units of a session in its order, their areas, and the grey surround, worked out once per page.
+/// The units of a session in its order, their areas, and the level's other units, worked out once per page.
 class ThematicBase {
   final List<GeoUnit?> units; // as the settings list them; null for an id the app doesn't know
   final List<double> areas; // km², 0 for unknown units
   final List<GeoUnit> others; // the level's units the table has no row for
-  final List<GeoUnit> fixed;
-  const ThematicBase(this.units, this.areas, this.others, this.fixed);
+  const ThematicBase(this.units, this.areas, this.others);
 
   factory ThematicBase.of(GeoUnits all, ThematicSettings s) {
     final level = levelUnits(all, s.level);
@@ -37,7 +35,6 @@ class ThematicBase {
         for (final u in level)
           if (!listed.contains(u.id)) u,
       ],
-      levelFixed(all, s.level),
     );
   }
 }
@@ -89,17 +86,17 @@ class ThematicView {
 
 /// The units' outlines placed in a box: Web Mercator, fitted with a margin, nothing stretched.
 class _Placed {
-  final List<Path> units, others, fixed;
-  const _Placed(this.units, this.others, this.fixed);
+  final List<Path> units, others;
+  const _Placed(this.units, this.others);
 
   factory _Placed.of(ThematicBase b, Rect box) {
-    final all = [...b.units.whereType<GeoUnit>(), ...b.others, ...b.fixed];
+    final all = [...b.units.whereType<GeoUnit>(), ...b.others];
     final pts = [
       for (final u in all)
         for (final r in u.rings)
           for (final p in r) mercator(p, 0),
     ];
-    if (pts.isEmpty) return const _Placed([], [], []);
+    if (pts.isEmpty) return const _Placed([], []);
     var bounds = Rect.fromLTRB(
       pts.map((p) => p.dx).reduce(math.min),
       pts.map((p) => p.dy).reduce(math.min),
@@ -118,9 +115,7 @@ class _Placed {
       return p;
     }
 
-    return _Placed([for (final u in b.units) path(u)], [for (final u in b.others) path(u)], [
-      for (final u in b.fixed) path(u),
-    ]);
+    return _Placed([for (final u in b.units) path(u)], [for (final u in b.others) path(u)]);
   }
 }
 
@@ -131,10 +126,6 @@ void _paintMap(Canvas canvas, Rect box, ThematicView v, _Placed placed, double p
     ..color = const Color(0xff555555)
     ..strokeWidth = 0.6 * px
     ..strokeJoin = StrokeJoin.round;
-  for (final p in placed.fixed) {
-    canvas.drawPath(p, fill..color = _fixedFill);
-    canvas.drawPath(p, line);
-  }
   for (final p in placed.others) {
     canvas.drawPath(p, fill..color = thematicNoData);
     canvas.drawPath(p, line);
@@ -288,7 +279,12 @@ void _text(Canvas canvas, String t, Offset at, double size, {bool bold = false, 
   final p = TextPainter(
     text: TextSpan(
       text: t,
-      style: TextStyle(color: colour, fontSize: size, fontWeight: bold ? FontWeight.bold : FontWeight.normal),
+      style: TextStyle(
+        fontFamily: canvasFont,
+        color: colour,
+        fontSize: size,
+        fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout(maxWidth: width ?? double.infinity);

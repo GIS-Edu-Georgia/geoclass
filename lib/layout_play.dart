@@ -71,7 +71,7 @@ class _LayoutPlayState extends State<LayoutPlay> {
 
   Future<void> _load() async {
     final units = widget.units ?? await loadGeoUnits();
-    final map = SheetMap.of(units, _spec.area);
+    final map = SheetMap.of(units, _spec.area, legend: _spec.legend.length);
     final prefs = await SharedPreferences.getInstance();
     var sheet = Sheet.empty(map.units.length);
     final saved = prefs.getString(_storeKey);

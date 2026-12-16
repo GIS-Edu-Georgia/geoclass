@@ -24,13 +24,7 @@ const thematicFileMax = 1024 * 1024, thematicRowsMax = 5000;
 /// The settings a session may carry, below the Worker's 8 KB limit on a request with room to spare.
 const thematicSettingsMax = 7000;
 
-List<GeoUnit> levelUnits(GeoUnits all, String level) => level == 'regions' ? all.regions : all.municipalities;
-
-/// What is drawn in grey around the units: parts of Georgia a level doesn't divide (Abkhazia has no municipalities).
-List<GeoUnit> levelFixed(GeoUnits all, String level) => [
-  ...all.fixed,
-  if (level == 'municipalities') ...all.regions.where((r) => all.municipalitiesOf(r.id).isEmpty),
-];
+List<GeoUnit> levelUnits(GeoUnits all, String level) => level == 'regions' ? all.regions : all.allMunicipalities;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Areas

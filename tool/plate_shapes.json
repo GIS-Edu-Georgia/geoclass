@@ -43,6 +43,7 @@
   {"id": "ge_samtskhe_javakheti", "ka": "სამცხე-ჯავახეთი", "en": "Samtskhe-Javakheti", "group": "ge_region", "osm": 1996031},
   {"id": "ge_shida_kartli", "ka": "შიდა ქართლი", "en": "Shida Kartli", "group": "ge_region", "osm": 2000040},
   {"id": "ge_tbilisi", "ka": "თბილისი", "en": "Tbilisi", "group": "ge_region", "osm": 1996871},
+  {"id": "ge_tskhinvali_region", "ka": "ცხინვალის რეგიონი", "en": "Tskhinvali Region", "group": "ge_region", "osm": 1152717},
   {"id": "ge_m_abasha", "ka": "აბაშა", "en": "Abasha", "group": "ge_municipality", "osm": 2016164},
   {"id": "ge_m_adigeni", "ka": "ადიგენი", "en": "Adigeni", "group": "ge_municipality", "osm": 2013747},
   {"id": "ge_m_akhalkalaki", "ka": "ახალქალაქი", "en": "Akhalkalaki", "group": "ge_municipality", "osm": 2013750},

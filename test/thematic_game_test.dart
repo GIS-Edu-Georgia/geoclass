@@ -165,7 +165,7 @@ void main() {
     await tester.pump();
     await tapKey(tester, 'thematic_sample');
     await tester.pumpAndSettle();
-    final n = all.municipalities.length;
+    final n = all.allMunicipalities.length;
     expect(find.text(s.f('thematic_matched', [n, n, n])), findsOneWidget);
     await tapKey(tester, 'thematic_mode_free');
     await tester.pump();

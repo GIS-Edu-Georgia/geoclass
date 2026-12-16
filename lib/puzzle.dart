@@ -29,15 +29,20 @@ class GeoUnit {
 
 class GeoUnits {
   final List<GeoUnit> regions, municipalities;
-
-  /// Parts of Georgia OSM doesn't divide into Georgian units: shown in place, never a piece.
-  final List<GeoUnit> fixed;
-  const GeoUnits(this.regions, this.municipalities, this.fixed);
+  const GeoUnits(this.regions, this.municipalities);
 
   GeoUnit? region(String id) => regions.where((r) => r.id == id).firstOrNull;
   List<GeoUnit> municipalitiesOf(String region) => [
     for (final m in municipalities)
       if (m.region == region) m,
+  ];
+
+  /// The whole country at the municipality level: every municipality, and each region the data has no
+  /// municipalities for as one unit, so no part of Georgia is left out.
+  List<GeoUnit> get allMunicipalities => [
+    ...municipalities,
+    for (final r in regions)
+      if (municipalitiesOf(r.id).isEmpty) r,
   ];
 
   /// Regions that can be cut into their municipalities: two at least.
@@ -50,11 +55,15 @@ class GeoUnits {
 GeoUnits parseGeoUnits(String text) {
   final j = jsonDecode(text) as Map<String, dynamic>;
   List<GeoUnit> list(String key) => [for (final u in j[key] as List) GeoUnit.fromJson(u as Map<String, dynamic>)];
-  return GeoUnits(list('regions'), list('municipalities'), list('fixed'));
+  return GeoUnits(list('regions'), list('municipalities'));
 }
 
 Future<GeoUnits>? _loading;
 Future<GeoUnits> loadGeoUnits() => _loading ??= rootBundle.loadString('assets/ge_units.json').then(parseGeoUnits);
+
+/// The app's own font. Text painted on a canvas doesn't take the theme's: without a font of its own, the browser
+/// version shows Georgian letters as blanks.
+const canvasFont = 'NotoSansGeorgian';
 
 const puzzleKinds = ['regions', 'municipalities', 'grid', 'hex'];
 const puzzleRotations = ['none', 'quarter', 'any'];
@@ -226,18 +235,21 @@ Offset _labelPoint(List<List<Offset>> rings) {
   return best;
 }
 
-/// The cut puzzle: the board's size in pixels, where it lies on the map, its pieces and what stays fixed.
+/// The cut puzzle: the board's size in pixels, where it lies on the map, and its pieces.
 class PuzzleBoard {
   final PuzzleSpec spec;
   final Size size;
   final int zoom;
   final Offset origin; // the board's top left corner, in world pixels at [zoom]
   final List<PuzzlePiece> pieces;
-  final List<PuzzlePiece> fixed;
+
+  /// Units that joined the data after this session was made: it has no pieces for them, so they are drawn in
+  /// place. Always empty for a new session.
+  final List<PuzzlePiece> later;
 
   /// For the plain-colour look of a classic jigsaw: the units the picture shows.
   final List<PuzzlePiece> picture;
-  const PuzzleBoard(this.spec, this.size, this.zoom, this.origin, this.pieces, this.fixed, this.picture);
+  const PuzzleBoard(this.spec, this.size, this.zoom, this.origin, this.pieces, this.later, this.picture);
 
   Rect get rect => Offset.zero & size;
 }
@@ -248,7 +260,7 @@ const _maxBoardPx = 1600.0;
 ({List<GeoUnit> cover, int zoom, Rect bounds}) _area(GeoUnits units, PuzzleSpec spec) {
   final georgia = spec.area == 'georgia';
   final region = georgia ? null : units.region(spec.area);
-  final cover = georgia ? [...units.regions, ...units.fixed] : [?region];
+  final cover = georgia ? units.regions : [?region];
   if (cover.isEmpty) throw ArgumentError('unknown area ${spec.area}');
   // The largest zoom at which the area still fits the board.
   final all = cover.expand((u) => u.rings).expand((r) => r).toList();
@@ -267,15 +279,10 @@ PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
 
   final List<GeoUnit> cut = switch (spec.kind) {
     'regions' => units.regions,
-    // Abkhazia has no Georgian municipalities in OSM: there it stays one piece.
-    'municipalities' when georgia => [
-      ...units.municipalities,
-      ...units.regions.where((r) => units.municipalitiesOf(r.id).isEmpty),
-    ],
+    'municipalities' when georgia => units.allMunicipalities,
     'municipalities' => units.municipalitiesOf(spec.area),
     _ => const [],
   };
-  final fixedUnits = georgia ? units.fixed : const <GeoUnit>[];
 
   final margin = max(bz.width, bz.height) * 0.03;
   // Hexagons may reach past the area's bounds: the board grows to hold them whole.
@@ -288,7 +295,6 @@ PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
     for (final r in u.rings) [for (final p in r) mercator(p, zoom) - origin],
   ]);
 
-  final fixed = [for (final (i, u) in fixedUnits.indexed) piece(-1 - i, u)];
   if (spec.cut) {
     final pictureUnits = georgia ? units.regions : units.municipalitiesOf(spec.area);
     final picture = [for (final (i, u) in (pictureUnits.isEmpty ? cover : pictureUnits).indexed) piece(i, u)];
@@ -301,11 +307,13 @@ PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
               ]),
           ]
         : jigsaw(size, spec.rows, spec.cols, spec.seed);
-    return PuzzleBoard(spec, size, zoom, origin, pieces, fixed, picture);
+    return PuzzleBoard(spec, size, zoom, origin, pieces, const [], picture);
   }
-  final pieces = [for (final (i, u) in cut.indexed) piece(i, u)];
-  _colour(pieces);
-  return PuzzleBoard(spec, size, zoom, origin, pieces, fixed, const []);
+  final all = [for (final (i, u) in cut.indexed) piece(i, u)];
+  _colour(all);
+  // The server keeps a session's number of pieces: one made earlier is played with the pieces it has.
+  final count = spec.pieces > 0 ? min(spec.pieces, all.length) : all.length;
+  return PuzzleBoard(spec, size, zoom, origin, all.sublist(0, count), all.sublist(count), const []);
 }
 
 List<List<Offset>> _worldRings(List<GeoUnit> cover, int zoom) => [
@@ -510,12 +518,9 @@ ui.Image colourArt(PuzzleBoard board, {Color background = const Color(0xFFE9EEF2
     ..style = PaintingStyle.stroke
     ..strokeWidth = max(1.0, board.size.longestSide / 900)
     ..color = const Color(0x88384850);
-  for (final p in board.spec.cut ? board.picture : board.pieces) {
+  for (final p in board.spec.cut ? board.picture : [...board.pieces, ...board.later]) {
     canvas.drawPath(p.path, Paint()..color = p.color);
     canvas.drawPath(p.path, line);
-  }
-  for (final p in board.fixed) {
-    canvas.drawPath(p.path, Paint()..color = const Color(0xFFD3D6DA));
   }
   return recorder.endRecording().toImageSync(board.size.width.round(), board.size.height.round());
 }
@@ -647,7 +652,7 @@ class PieceView extends StatelessWidget {
   );
 }
 
-/// The board: the help the teacher chose, the fixed areas, and the pieces already in place with their names.
+/// The board: the help the teacher chose, and the pieces already in place with their names.
 class BoardPainter extends CustomPainter {
   final PuzzleBoard board;
   final ui.Image? art;
@@ -687,29 +692,20 @@ class BoardPainter extends CustomPainter {
       } else {
         // A thick line round every piece, then the pieces filled over it: only the outer edge is left.
         guide.strokeWidth = 4 * px;
-        for (final p in [...board.pieces, ...board.fixed]) {
+        for (final p in [...board.pieces, ...board.later]) {
           canvas.drawPath(p.path, guide);
         }
-        for (final p in [...board.pieces, ...board.fixed]) {
+        for (final p in [...board.pieces, ...board.later]) {
           canvas.drawPath(p.path, Paint()..color = background);
         }
       }
     }
-    for (final p in board.fixed) {
-      canvas.drawPath(p.path, Paint()..color = ink.withValues(alpha: 0.12));
-      canvas.drawPath(
-        p.path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = px
-          ..color = ink.withValues(alpha: 0.4),
-      );
-    }
-    for (final p in board.pieces) {
-      if (placed.contains(p.index)) paintPiece(canvas, p, art, px);
+    final shown = [...board.later, ...board.pieces.where((p) => placed.contains(p.index))];
+    for (final p in shown) {
+      paintPiece(canvas, p, art, px);
     }
     if (!names || board.spec.cut) return;
-    for (final p in [...board.fixed, ...board.pieces.where((p) => placed.contains(p.index))]) {
+    for (final p in shown) {
       _label(canvas, p.name(lang), p.labelAt, px);
     }
   }
@@ -719,6 +715,7 @@ class BoardPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: canvasFont,
           fontSize: 11 * px,
           fontWeight: FontWeight.w600,
           color: const Color(0xFF1B1F23),
@@ -760,7 +757,7 @@ class SamplePainter extends CustomPainter {
     if (!board.spec.grid) {
       // One path for the whole area, so no seams show between its units.
       final area = Path()..fillType = PathFillType.evenOdd;
-      for (final p in [...board.pieces, if (!board.spec.cut) ...board.fixed]) {
+      for (final p in [...board.pieces, ...board.later]) {
         area.addPath(p.path, Offset.zero);
       }
       canvas.clipPath(area);
@@ -772,7 +769,7 @@ class SamplePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8 / scale
       ..color = const Color(0xCC263238);
-    for (final p in [...board.pieces, ...board.fixed]) {
+    for (final p in [...board.pieces, ...board.later]) {
       canvas.drawPath(p.path, border);
     }
   }

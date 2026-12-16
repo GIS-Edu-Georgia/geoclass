@@ -282,11 +282,6 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
               ),
               const SizedBox(height: 4),
               PuzzleCredit(spec: spec, map: _look == 'map'),
-              if (spec.area == 'georgia' && !spec.cut)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(s['puzzle_occupied'], style: theme.textTheme.bodySmall),
-                ),
             ],
           ),
         ),

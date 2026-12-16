@@ -188,13 +188,13 @@ node tool/build_plates.mjs ne_50m_admin_0_countries.geojson osm_boundaries.geojs
 
 An entry takes `countries` (ADM0_A3 codes, joined into one shape), `continent`, `osm` (a relation id) or `file`: a GeoJSON of your own in WGS84, for example a municipality exported from QGIS, with the path relative to `tool/`. `largestOnly` keeps only the biggest piece (Akhmeta's winter pastures in Shiraki, for instance, would shrink the rest). Small islands are left out.
 
-The municipalities are the ones Georgia governs today. In the occupied territories OpenStreetMap has the de facto districts rather than Georgia's municipalities, so they are left out; Abkhazia is among the regions.
+All of Georgia takes part in every game by the same rules: Abkhazia and the Tskhinvali Region are regions like the others, with the same kind of record in `tool/plate_shapes.json`, `assets/plates.json` and `assets/ge_units.json`, and no code names or filters them (`test/equal_territories_test.dart` checks each game). The list has the municipalities OpenStreetMap holds Georgian boundaries for; it has none inside these two regions, only de facto districts, which GeoClass doesn't use.
 
 ## Map puzzle
 
 Each student puts a map of Georgia together on their own phone, against the teacher's clock. The teacher chooses:
 
-- **What it's made of:** the 12 regions; the municipalities of the whole country or of one region; or the map of Georgia or of a region cut into a classic jigsaw of 9 to 64 pieces, or into equal hexagons.
+- **What it's made of:** all the regions; the municipalities of the whole country or of one region; or the map of Georgia or of a region cut into a classic jigsaw of 9 to 64 pieces, or into equal hexagons.
 - **Turned pieces:** not at all, quarter turns or any angle (steps of 30°). A tap turns a piece.
 - **Help on the board:** the outline of every piece, only the outer border, or nothing.
 - **Names** under the pieces, or not. A placed piece always shows its name.
@@ -211,7 +211,7 @@ The outlines are in `assets/ge_units.json`, from OpenStreetMap through the Overp
 node tool/build_ge_units.mjs
 ```
 
-Neighbouring units share their border ways in OSM; each way is simplified once, so neighbours keep exactly the same edge. OSM doesn't divide Abkhazia into Georgian municipalities, so in the municipality puzzle it is one piece, and Tbilisi is one too. The Tskhinvali Region, which OSM keeps apart as de facto districts, is on the board from the start as one area.
+Neighbouring units share their border ways in OSM; each way is simplified once, so neighbours keep exactly the same edge. At the municipality level (puzzle and thematic map) a region the data has no municipalities for takes part as one unit, whichever region it is. A session keeps the number of pieces or legend colours it was made with, so new regions go at the end of the list and sessions made before them still work.
 
 ## Map layout
 

@@ -102,7 +102,7 @@ void main() {
   });
 
   test('Georgia: every region and the municipalities, with Georgian names', () {
-    expect(shapes.where((x) => x.group == 'ge_region'), hasLength(12));
+    expect(shapes.where((x) => x.group == 'ge_region'), hasLength(13));
     expect(shapes.where((x) => x.group == 'ge_municipality').length, greaterThanOrEqualTo(60));
     final names = {for (final x in shapes) x.id: x.ka};
     expect(names['ge_m_keda'], 'ქედა');

@@ -138,7 +138,8 @@ void main() {
       cache: cache,
     );
     Future<void> until(Future<bool> Function() done) async {
-      for (var i = 0; i < 100 && !await done(); i++) {
+      // The cache writes in an isolate of its own, which is slow to start while the whole suite runs.
+      for (var i = 0; i < 600 && !await done(); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
       expect(await done(), isTrue);
@@ -153,7 +154,7 @@ void main() {
     expect(asked, hasLength(2));
     await cache.destroy(deleteCache: true);
     await dir.delete(recursive: true);
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('the puzzle asks once for the tiles of its board, and not again for the same board', () async {
     final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());

@@ -16,8 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
 
-  test('Georgia: 12 regions, the municipalities each in a region, Tskhinvali fixed', () {
-    expect(units.regions, hasLength(12));
+  test('Georgia: 13 regions, the municipalities each in a region', () {
+    expect(units.regions, hasLength(13));
     expect(units.municipalities.length, greaterThanOrEqualTo(64));
     final regions = units.regions.map((r) => r.id).toSet();
     for (final m in units.municipalities) {
@@ -25,8 +25,6 @@ void main() {
       expect(m.ka, isNotEmpty);
     }
     expect(units.municipalitiesOf('ge_guria').map((m) => m.ka), containsAll(['ოზურგეთი', 'ლანჩხუთი', 'ჩოხატაური']));
-    expect(units.fixed.single.id, 'tskhinvali');
-    expect(units.divisible.map((r) => r.id), isNot(contains('ge_abkhazia')));
     expect(units.divisible.map((r) => r.id), isNot(contains('ge_tbilisi')));
   });
 
@@ -47,12 +45,12 @@ void main() {
       final again = buildBoard(units, spec);
       expect(again.pieces.map((p) => p.bounds), board.pieces.map((p) => p.bounds));
     }
-    expect(buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1)).pieces, hasLength(12));
-    // Abkhazia stays one piece among the municipalities.
+    expect(buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1)).pieces, hasLength(13));
+    // A region without municipalities in the data is one piece among them.
     final all = buildBoard(units, const PuzzleSpec(kind: 'municipalities', seed: 1));
-    expect(all.pieces.map((p) => p.id), contains('ge_abkhazia'));
-    expect(all.pieces.length, units.municipalities.length + 1);
-    expect(all.fixed, hasLength(1));
+    final whole = units.regions.where((r) => units.municipalitiesOf(r.id).isEmpty).map((r) => r.id);
+    expect(all.pieces.map((p) => p.id), [...units.municipalities.map((m) => m.id), ...whole]);
+    expect(all.later, isEmpty);
   });
 
   test('neighbours get different colours', () {
@@ -183,7 +181,7 @@ void widgetTests(GeoUnits units) {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text(_s.f('puzzle_pieces', [12])), findsOneWidget);
+    expect(find.text(_s.f('puzzle_pieces', [13])), findsOneWidget);
 
     await tester.tap(find.text(_s['puzzle_kind_municipalities']));
     await tester.pumpAndSettle();

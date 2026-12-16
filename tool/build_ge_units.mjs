@@ -6,6 +6,8 @@
 // The names and relation ids come from tool/plate_shapes.json (groups ge_region and ge_municipality).
 // OSM data is © OpenStreetMap contributors, ODbL.
 //
+// Every region is built the same way. Sessions keep a unit's place in the list, so a new region goes last.
+//
 // Neighbours share their border ways in OSM. Each way is simplified once, before the rings are put
 // together, so two neighbouring pieces keep exactly the same edge.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,15 +21,8 @@ const municipalities = shapes.filter((s) => s.group === 'ge_municipality');
 const tbilisi = regions.find((r) => r.id === 'ge_tbilisi');
 municipalities.push({ id: 'ge_m_tbilisi', ka: tbilisi.ka, en: tbilisi.en, osm: tbilisi.osm });
 
-// Parts of Georgia that OSM doesn't divide into Georgian regions or municipalities. They show on the board
-// as one fixed area each, so the map is always the whole country.
-const FIXED = [
-  // OSM keeps the Tskhinvali region apart from the regions, as five de facto districts: joined here into one.
-  { id: 'tskhinvali', ka: 'ცხინვალის რეგიონი', en: 'Tskhinvali Region', osm: [2027316, 2027318, 2027319, 2027320, 2537350] },
-];
-
 const TOLERANCE = 0.0025; // degrees, about 250 m: under a pixel even for one region on a phone
-const ids = [...regions, ...municipalities].map((s) => s.osm).concat(FIXED.flatMap((f) => f.osm));
+const ids = [...regions, ...municipalities].map((s) => s.osm);
 
 const query = `[out:json][timeout:300];relation(id:${[...new Set(ids)].join(',')});out geom;`;
 const response = await fetch('https://overpass-api.de/api/interpreter', {
@@ -150,12 +145,11 @@ const out = {
     if (!region) throw new Error(`${m.id}: in no region`);
     return { id: m.id, ka: m.ka, en: m.en, region, rings: rs };
   }),
-  fixed: FIXED.map((f) => ({ id: f.id, ka: f.ka, en: f.en, rings: f.osm.flatMap((id) => rings(id)) })),
 };
 
 const target = resolve(here, '../assets/ge_units.json');
 writeFileSync(target, JSON.stringify(out));
 const count = (xs) => xs.reduce((n, x) => n + x.rings.reduce((m, r) => m + r.length, 0), 0);
-console.log(`${out.regions.length} regions (${count(out.regions)} points), ${out.municipalities.length} municipalities (${count(out.municipalities)} points), ${out.fixed.length} fixed`);
+console.log(`${out.regions.length} regions (${count(out.regions)} points), ${out.municipalities.length} municipalities (${count(out.municipalities)} points)`);
 for (const r of out.regions) console.log(`  ${r.id}: ${out.municipalities.filter((m) => m.region === r.id).length} municipalities`);
 console.log(`${readFileSync(target).length} bytes → assets/ge_units.json`);

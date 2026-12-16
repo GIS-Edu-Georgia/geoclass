@@ -131,11 +131,6 @@ class _LayoutSetupPageState extends State<LayoutSetupPage> {
                   ),
                 ),
               ),
-              if (_area == 'georgia')
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(s['layout_occupied'], style: theme.textTheme.bodySmall),
-                ),
             ],
           ),
         ),
