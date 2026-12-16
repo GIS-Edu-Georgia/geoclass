@@ -521,14 +521,20 @@ ui.Image colourArt(PuzzleBoard board, {Color background = const Color(0xFFE9EEF2
 }
 
 /// The picture from the live map tiles. Tiles that don't load stay grey; with none at all this fails.
-Future<ui.Image> mapArt(PuzzleBoard board, {http.Client? client, MapCachingProvider? cache}) async {
+/// [wait] is for one tile; a server that never answers is given up on after the first few.
+Future<ui.Image> mapArt(
+  PuzzleBoard board, {
+  http.Client? client,
+  MapCachingProvider? cache,
+  Duration wait = const Duration(seconds: 10),
+}) async {
   final source = baseSources[board.spec.base == 'topo' ? BaseMap.topo : BaseMap.osm]!;
   final zoom = board.zoom;
   final x0 = (board.origin.dx / 256).floor(), y0 = (board.origin.dy / 256).floor();
   final x1 = ((board.origin.dx + board.size.width) / 256).floor();
   final y1 = ((board.origin.dy + board.size.height) / 256).floor();
   final http.Client c = client ?? http.Client();
-  final loader = TileLoader(c, cache: cache);
+  final loader = TileLoader(c, cache: cache, wait: wait);
   final tiles = <(int, int), ui.Image>{};
   try {
     final jobs = [
@@ -566,10 +572,15 @@ class MapArtError implements Exception {
 }
 
 /// The look the teacher chose; the plain-colour picture if the map can't load.
-Future<(ui.Image, bool)> puzzleArt(PuzzleBoard board, {http.Client? client, MapCachingProvider? cache}) async {
+Future<(ui.Image, bool)> puzzleArt(
+  PuzzleBoard board, {
+  http.Client? client,
+  MapCachingProvider? cache,
+  Duration wait = const Duration(seconds: 10),
+}) async {
   if (board.spec.look == 'map') {
     try {
-      return (await mapArt(board, client: client, cache: cache), true);
+      return (await mapArt(board, client: client, cache: cache, wait: wait), true);
     } on MapArtError {
       // Falls through to colours.
     }

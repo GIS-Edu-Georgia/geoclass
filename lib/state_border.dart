@@ -27,8 +27,17 @@ List<List<LatLng>>? _loaded;
 Future<List<List<LatLng>>>? _loading;
 
 /// Georgia's land border, one line for each neighbour. Built by tool/border/build_border.py.
-Future<List<List<LatLng>>> loadStateBorder() =>
-    _loading ??= rootBundle.loadString('assets/ge_border.json').then((json) => _loaded = parseStateBorder(json));
+Future<List<List<LatLng>>> loadStateBorder() => _loading ??= _read();
+
+Future<List<List<LatLng>>> _read() async {
+  try {
+    // Not through the bundle's own cache, which would keep a failure too.
+    return _loaded = parseStateBorder(await rootBundle.loadString('assets/ge_border.json', cache: false));
+  } catch (_) {
+    _loading = null; // The next map tries again.
+    rethrow;
+  }
+}
 
 /// Georgia's state border over the base map, the same in every game. The line is simplified to 100 m, so closer
 /// than [maxZoom] it would part from the line the base map draws itself, and it is left out; further out than
@@ -56,7 +65,11 @@ class _StateBorderLayerState extends State<StateBorderLayer> {
   }
 
   Future<void> _load() async {
-    await loadStateBorder();
+    try {
+      await loadStateBorder();
+    } on Object {
+      return; // The map works without the line.
+    }
     if (mounted) setState(() {});
   }
 

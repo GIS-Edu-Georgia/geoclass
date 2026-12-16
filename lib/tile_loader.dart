@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/retry.dart';
 
 /// Single map tiles for a picture drawn outside a map view, by the same rules as the map view.
 ///
@@ -14,10 +15,19 @@ import 'package:http/http.dart' as http;
 class TileLoader {
   final http.Client client;
   final MapCachingProvider cache;
-  TileLoader(this.client, {MapCachingProvider? cache})
+
+  /// How long one answer may take; half of it when there is an old copy to use instead.
+  final Duration wait;
+  TileLoader(this.client, {MapCachingProvider? cache, this.wait = const Duration(seconds: 10)})
     : cache = cache ?? BuiltInMapCachingProvider.getOrCreateInstance();
 
   static const _agent = kIsWeb ? <String, String>{} : {'User-Agent': 'GeoClass (ge.qgis.geoclass)'};
+
+  /// A server that keeps silent must not hold up the game: after this many requests in a row without an answer, or
+  /// three waits in all, only the copies are used.
+  static const _silences = 6;
+  int _silent = 0;
+  final _clock = Stopwatch()..start();
 
   /// Null when there is neither an answer nor a copy.
   Future<ui.Image?> load(String url) async {
@@ -43,8 +53,14 @@ class TileLoader {
   }
 
   Future<ui.Image?> _ask(String url, {String? etag, ui.Image? unchanged}) async {
+    final left = wait * 3 - _clock.elapsed;
+    if (_silent >= _silences || left <= Duration.zero) return null;
+    final limit = unchanged == null ? wait : wait ~/ 2;
     try {
-      final res = await client.get(Uri.parse(url), headers: {..._agent, 'If-None-Match': ?etag});
+      final res = await client
+          .get(Uri.parse(url), headers: {..._agent, 'If-None-Match': ?etag})
+          .timeout(limit < left ? limit : left);
+      _silent = 0;
       if (res.statusCode == 304 && unchanged != null) {
         _keep(url, res.headers, null);
         return unchanged;
@@ -53,6 +69,9 @@ class TileLoader {
       final image = await _decode(res.bodyBytes);
       _keep(url, res.headers, res.bodyBytes);
       return image;
+    } on TimeoutException {
+      _silent++;
+      return null;
     } on Exception {
       return null;
     }
@@ -78,3 +97,46 @@ class TileLoader {
     }
   }
 }
+
+/// Lets a map view use its old copy of a tile when the server can't be reached. flutter_map asks about an old copy
+/// with If-None-Match or If-Modified-Since, and shows nothing when no answer comes. Here that counts as "not changed",
+/// with the copy still old, so the next time it is checked again. Requests without a copy pass through as they are.
+class OldCopyClient extends http.BaseClient {
+  final http.Client inner;
+  final Duration wait;
+  OldCopyClient(this.inner, {this.wait = const Duration(seconds: 5)});
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final etag = request.headers['If-None-Match'], modified = request.headers['If-Modified-Since'];
+    if (etag == null && modified == null) return inner.send(request);
+    try {
+      final res = await inner.send(request).then(http.Response.fromStream).timeout(wait);
+      if (res.statusCode < 500 && res.statusCode != 429) {
+        return http.StreamedResponse(
+          Stream.value(res.bodyBytes),
+          res.statusCode,
+          contentLength: res.bodyBytes.length,
+          request: request,
+          headers: res.headers,
+        );
+      }
+    } on http.RequestAbortedException {
+      rethrow; // The map has moved on.
+    } on Exception {
+      // No answer: the copy stays.
+    }
+    return http.StreamedResponse(
+      const Stream.empty(),
+      304,
+      request: request,
+      headers: {'cache-control': 'max-age=0', 'age': '0', 'etag': ?etag, 'last-modified': ?modified},
+    );
+  }
+
+  @override
+  void close() => inner.close();
+}
+
+/// One for all map views, kept for the whole run of the app.
+final http.Client mapTileClient = OldCopyClient(RetryClient(http.Client()));

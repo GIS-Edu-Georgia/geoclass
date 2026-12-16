@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/puzzle.dart';
@@ -164,5 +166,80 @@ void main() {
     expect(asked.map((r) => r.url).toSet(), hasLength(first));
     expect((await puzzleArt(board, client: client, cache: cache)).$2, isTrue);
     expect(asked, hasLength(first));
+  });
+
+  test('a server that never answers: the puzzle goes on in plain colours, an old copy is used', () async {
+    final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
+    final board = buildBoard(units, const PuzzleSpec(kind: 'regions', look: 'map', seed: 1));
+    const wait = Duration(milliseconds: 200);
+    final mute = MockClient((r) {
+      asked.add(r);
+      return Completer<http.Response>().future;
+    });
+    final clock = Stopwatch()..start();
+    expect((await puzzleArt(board, client: mute, cache: _MemoryCache(), wait: wait)).$2, isFalse);
+    expect(clock.elapsed, lessThan(wait * 10));
+    expect(asked, hasLength(6)); // not the whole board
+
+    final cache = _MemoryCache();
+    await TileLoader(server((_) => http.Response.bytes(png, 200, headers: _fresh)), cache: cache).load(_url);
+    cache.age(_url);
+    expect((await TileLoader(mute, cache: cache, wait: wait).load(_url))!.width, 8);
+  });
+
+  test('a slow server that does answer is waited for', () async {
+    final slow = MockClient((r) async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      return http.Response.bytes(png, 200, headers: _fresh);
+    });
+    expect(await TileLoader(slow, cache: _MemoryCache(), wait: const Duration(seconds: 1)).load(_url), isNotNull);
+  });
+
+  test('a map view shows its old copy when the server fails, and asks again the next time', () async {
+    final cache = _MemoryCache();
+    await TileLoader(server((_) => http.Response.bytes(png, 200, headers: _fresh)), cache: cache).load(_url);
+    cache.age(_url);
+    http.Client? now;
+    final client = OldCopyClient(
+      MockClient(
+        (r) async => http.Response.fromStream(await now!.send(http.Request('GET', r.url)..headers.addAll(r.headers))),
+      ),
+      wait: const Duration(milliseconds: 200),
+    );
+    // The tile as the map view loads it: its width, or null when the view would stay empty.
+    Future<int?> shown(String url) {
+      imageCache
+        ..clear()
+        ..clearLiveImages();
+      final done = Completer<int?>();
+      NetworkTileProvider(httpClient: client, cachingProvider: cache)
+          .getImageWithCancelLoadingSupport(
+            const TileCoordinates(79, 47, 7),
+            TileLayer(urlTemplate: url, userAgentPackageName: 'test'),
+            Completer<void>().future,
+          )
+          .resolve(ImageConfiguration.empty)
+          .addListener(
+            ImageStreamListener((image, _) => done.complete(image.image.width), onError: (_, _) => done.complete(null)),
+          );
+      return done.future;
+    }
+
+    for (final failing in [
+      MockClient((_) async => throw http.ClientException('offline')),
+      MockClient((_) => Completer<http.Response>().future),
+      MockClient((_) async => http.Response('', 500)),
+    ]) {
+      now = failing;
+      expect(await shown(_url), 8);
+      expect(cache.tiles[_url]!.metadata.isStale, isTrue);
+      expect(cache.tiles[_url]!.metadata.etag, '"a"');
+    }
+    now = MockClient((_) async => throw http.ClientException('offline'));
+    expect(await shown('$_url?other'), isNull);
+    final bigger = await _png(16);
+    now = server((_) => http.Response.bytes(bigger, 200, headers: _fresh));
+    expect(await shown(_url), 16);
+    expect(asked.last.headers['If-None-Match'], '"a"');
   });
 }

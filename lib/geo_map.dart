@@ -6,6 +6,7 @@ import 'coords.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
 import 'state_border.dart';
+import 'tile_loader.dart';
 
 enum BaseMap { osm, topo, none }
 
@@ -40,6 +41,7 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
       child: TileLayer(
         urlTemplate: source.url,
         userAgentPackageName: 'ge.qgis.geoclass',
+        tileProvider: NetworkTileProvider(httpClient: mapTileClient),
         maxNativeZoom: source.maxNativeZoom,
         maxZoom: 20,
       ),
