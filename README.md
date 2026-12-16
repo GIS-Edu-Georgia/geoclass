@@ -31,7 +31,7 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 ## Games
 
-Every game runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live.
+Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live.
 
 | Game | What students do | What it practises |
 |---|---|---|
@@ -44,6 +44,7 @@ Every game runs as a session: the teacher creates it, shows the QR code, and stu
 | Colour plates | Find the region, country or continent hidden in a plate of coloured dots; the class answers aloud | Recognising shapes; why map colours matter for people who see colour differently |
 | Map puzzle | Put Georgia together from its regions or municipalities | The shapes and positions of regions and municipalities |
 | Map layout | Colour the units by a legend, place title, north arrow, legend, scale and grid, print on A4 | The parts of a map, scale, grids and care with detail |
+| Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
 
 All games teach working alone on a small problem and talking the results over with the class.
 
@@ -221,6 +222,20 @@ The teacher chooses the area; the colours are dealt at random and can be dealt a
 
 The scale bar and the numeric scale (1 : n on A4) are worked out from the map's Web Mercator scale at its middle latitude, so they hold for a print at 100 %. The PDF is the sheet drawn at about 200 dpi, made on the device with the [`pdf`](https://pub.dev/packages/pdf) package (Apache 2.0); `image` is kept below 4.6 because `pdf` 3.12 needs `archive` below 4.1. The outlines are those of the puzzle (`assets/ge_units.json`), and every sheet carries the OSM credit.
 
+## Map duel
+
+For two or more students at a projector or a board, on one device and without a session. It is in the teacher's list of games beside the others, and opens right away: there is nothing to name and no QR code. Nothing is sent or stored, the names included. A place lights up on a map without labels, the map flies to it so that its neighbours show too, and the student whose turn it is names it aloud. The teacher judges: right is a point; a pass costs 3 seconds and shows the name; after either the turn goes to the next student and a new place. Wrong guesses cost nothing but time. Only the clock of the student whose turn it is runs, and it stands still while the map moves or a name is shown. Whoever runs out of time is out; the last one left wins. A wrong press of the teacher can be turned round. Keys: space for right, right arrow for pass, P for pause.
+
+The right answers are on the teacher's phone, not on the screen the class looks at: the game has a six-digit code, and *Right answers for the teacher* on the game's first page turns it into the same places in the same order, numbered as on the big screen. The code holds the map and the seed of the order, so the two devices need no connection. The page is behind the teacher's key like the rest of the teacher's side.
+
+The teacher chooses the map (the world, a continent, the regions or the municipalities of Georgia), the time, and whether countries under 25,000 km² are asked. The rules are in `lib/duel/duel.dart`.
+
+The world is `assets/world.json`: Natural Earth 1:10m in its Ukrainian point of view, the one of its versions that follows international recognition: Georgia whole, Crimea in Ukraine, Transnistria in Moldova, one Cyprus, one Somalia. Its borders are as the source has them, with coordinates only rounded to 0.001°. The Golan Heights and Abyei are in no country there, so they are drawn as plain land. The states asked are those the source itself classifies as countries by ISO 3166 (194: the UN members and the Vatican); the other shapes are drawn but not asked. To rebuild it:
+
+```bash
+node tool/build_world.mjs ne_10m_admin_0_countries_ukr.geojson ne_50m_admin_0_countries.geojson
+```
+
 ## Privacy and GDPR
 
 GeoClass asks students for no name or contact; answers are linked only by a random code made on the device. What it keeps, why and for how long is in the privacy policy, `web/privacy/index.html`, written for the GDPR and the Law of Georgia on Personal Data Protection.
@@ -313,8 +328,8 @@ node tool/build_places.mjs cities15000.txt GE.txt
 ## Data and credits
 
 - Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), SRTM; map style: © [OpenTopoMap](https://opentopomap.org/about) (CC-BY-SA). Credits shown in the app are in `lib/map_credit.dart`. Base map addresses are in `lib/geo_map.dart`.
-- Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`).
-- State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates and the thematic map don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
+- Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`) and the map duel (`assets/world.json`).
+- State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).
 - Font: Roboto, reduced to Latin, Greek, Cyrillic and punctuation (Apache 2.0, `assets/fonts/Roboto_LICENSE.txt`).

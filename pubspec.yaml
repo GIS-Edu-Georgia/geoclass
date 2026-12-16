@@ -84,6 +84,7 @@ flutter:
     - assets/plates.json
     - assets/ge_units.json
     - assets/ge_border.json
+    - assets/world.json
     - assets/lottie/playing_cat.json
     - assets/presentation/template_ka.pptx
     - assets/presentation/template_en.pptx

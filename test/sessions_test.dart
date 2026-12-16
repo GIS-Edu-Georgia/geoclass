@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/duel/duel_setup_page.dart';
 import 'package:geoclass/games/registry.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/models.dart';
@@ -206,6 +207,24 @@ void main() {
         final text = t.renderObject<RenderParagraph>(find.descendant(of: box, matching: find.byType(RichText)));
         expect(text.didExceedMaxLines, isFalse);
       }
+    });
+
+    testWidgets('the map duel is beside the other games and opens at once, without a session', (t) async {
+      final results = await open(t);
+      final last = t.getRect(find.byKey(Key('create_game_${pickableGames().last}')));
+      final duel = t.getRect(find.byKey(const Key('create_game_duel')));
+      expect(duel.size, last.size);
+      expect(
+        find.descendant(of: find.byKey(const Key('create_game_duel')), matching: find.text(s['game_duel'])),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const Key('create_game_duel')));
+      await t.pumpAndSettle();
+      expect(find.byType(DuelSetupPage), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('create_game_duel')), findsOneWidget);
+      expect(results, isEmpty);
     });
 
     testWidgets('cancel returns nothing', (t) async {

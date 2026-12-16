@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../duel/duel_setup_page.dart';
 import '../games/registry.dart';
 import '../l10n.dart';
 import 'session_filters.dart';
@@ -34,6 +35,15 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   bool get _ready => _game != null && validSessionName(_name.text);
 
   void _pick(String game) {
+    if (screenGames.contains(game)) {
+      // Nothing to name and nothing to create: straight to the game.
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DuelSetupPage(s: s, lang: s.lang),
+        ),
+      );
+      return;
+    }
     setState(() => _game = game);
     // On a narrow screen the naming part is under the grid: bring it into view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -59,6 +69,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   Widget _gameGrid() {
     final scheme = Theme.of(context).colorScheme;
     // On a phone two tiles side by side cut the longer Georgian titles in the middle of a word: one column there.
+    final games = [...pickableGames(), ...screenGames];
     final oneColumn = MediaQuery.sizeOf(context).width < 520;
     return GridView.builder(
       shrinkWrap: true,
@@ -69,9 +80,9 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
-      itemCount: pickableGames().length,
+      itemCount: games.length,
       itemBuilder: (context, i) {
-        final g = pickableGames()[i];
+        final g = games[i];
         final selected = g == _game;
         return Material(
           color: selected ? scheme.primaryContainer.withValues(alpha: 0.5) : Colors.transparent,
