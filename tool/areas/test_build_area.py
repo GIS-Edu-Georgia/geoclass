@@ -92,9 +92,15 @@ class Tiles(unittest.TestCase):
             [f'/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif'],
         )
 
-    def test_the_three_areas_need_only_tiles_that_exist_at_30_m(self):
+    def test_srtm_areas_read_their_own_tiles(self):
+        self.assertEqual(
+            ba.tile_paths([44.7, 41.65, 44.9, 41.78], None, 'srtm'),
+            ['/vsicurl/https://opentopography.s3.sdsc.edu/raster/SRTM_GL1/SRTM_GL1_srtm/N41E044.tif'],
+        )
+
+    def test_the_copernicus_areas_need_only_tiles_that_exist_at_30_m(self):
         # Checked on AWS 2026-11-12: N41 E043–E046 are missing at 30 m, everything N42–N43 E040–E046 is there.
-        for area in ba.load_areas():
+        for area in (a for a in ba.load_areas() if 'dem' not in a):
             for name in ba.tiles_for(ba.grid_bbox(ba.utm_bounds(area['bbox']))):
                 self.assertNotRegex(name, r'_N41_00_E04[3-6]_', area['id'])
 
@@ -237,6 +243,14 @@ class Build(unittest.TestCase):
         self.assertTrue(meta['attribution'].startswith('produced using Copernicus WorldDEM-30'))
         self.assertEqual(meta['ka'], 'ტესტი')
 
+    def test_an_srtm_area_names_nasa_not_copernicus(self):
+        # GDAL goes by the content, so a small GeoTIFF can stand in for the real .hgt.
+        os.rename(make_tile(self.src, 42, 44), os.path.join(self.src, 'N42E044.hgt'))
+        meta, _ = self.build(dict(self.area, dem='srtm'))
+        self.assertEqual(meta['credit'], 'NASA SRTM')
+        self.assertIn('SRTMGL1', meta['attribution'])
+        self.assertNotIn('Copernicus', json.dumps(meta))
+
     def test_same_input_gives_the_same_bytes(self):
         make_tile(self.src, 42, 44)
         _, folder = self.build()
@@ -267,6 +281,7 @@ class Definitions(unittest.TestCase):
         for a in areas:
             self.assertRegex(a['id'], r'^[a-z0-9-]+$')
             self.assertIsInstance(a['version'], int)
+            self.assertIn(a.get('dem', 'copernicus'), ba.DEMS)
             self.assertTrue(a['ka'] and a['en'])
             west, south, east, north = a['bbox']
             self.assertTrue(40 <= west < east <= 47 and 41 <= south < north <= 44, a['id'])

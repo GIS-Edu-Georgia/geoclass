@@ -49,6 +49,9 @@ class AreaMeta {
   final double min, max;
   final String attribution, source, surface;
 
+  /// The short name of the source, for the map's corner.
+  final String credit;
+
   const AreaMeta({
     required this.id,
     required this.version,
@@ -68,6 +71,7 @@ class AreaMeta {
     required this.attribution,
     required this.source,
     required this.surface,
+    required this.credit,
   });
 
   /// Reads and checks area.json. Throws [FormatException] for anything this app can't use.
@@ -109,6 +113,8 @@ class AreaMeta {
       attribution: j['attribution'] as String,
       source: j['source'] as String,
       surface: j['surface'] as String? ?? '',
+      // The first packages don't say: all of them are Copernicus.
+      credit: j['credit'] as String? ?? 'Copernicus WorldDEM-30',
     );
   }
 

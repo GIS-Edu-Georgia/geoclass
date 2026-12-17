@@ -4,9 +4,10 @@
     python3 tool/areas/build_area.py [area ids...] [--out build/areas] [--source DIR]
 
 Areas are listed in tool/areas/areas.json: id, version, names and a WGS84 box [west, south, east, north].
-Heights come from the Copernicus DEM GLO-30 (2021 release on AWS Open Data). GDAL reads only the part
-of each tile that the area needs, straight from the public bucket. --source points at a folder of the same
-tiles instead (used by the tests).
+Heights come from the Copernicus DEM GLO-30 (2021 release on AWS Open Data), or, for an area with
+"dem": "srtm", from NASA's SRTM Global 1 arc second: the open GLO-30 has no tiles for N41 E043-E046.
+GDAL reads only the part of each tile that the area needs, straight from the public bucket. --source points
+at a folder of the same tiles instead: the Copernicus names, or N41E044.hgt for SRTM.
 
 Each area gets <out>/<id>/<version>/:
     area.json   size, position, scale, height range, source and the required attribution
@@ -49,6 +50,31 @@ ATTRIBUTION = (
 )
 LICENCE = 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'
 
+SRTM = '/vsicurl/https://opentopography.s3.sdsc.edu/raster/SRTM_GL1/SRTM_GL1_srtm'
+
+# What each package says about its heights. "credit" is the short name on the map, "attribution" the full notice.
+DEMS = {
+    'copernicus': {
+        'credit': 'Copernicus WorldDEM-30',
+        'source': SOURCE,
+        'surface': 'DSM: buildings and forest are included',
+        'datum': 'EGM2008 heights, WGS84 positions',
+        'attribution': ATTRIBUTION,
+        'licence': LICENCE,
+    },
+    'srtm': {
+        'credit': 'NASA SRTM',
+        'source': 'NASA SRTM Global 1 arc second, version 3 (SRTMGL1), measured in February 2000',
+        'surface': 'DSM: buildings and forest are partly included',
+        'datum': 'EGM96 heights, WGS84 positions',
+        'attribution': (
+            'NASA JPL (2013). NASA Shuttle Radar Topography Mission Global 1 arc second. '
+            'NASA EOSDIS Land Processes DAAC. https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003'
+        ),
+        'licence': 'https://lpdaac.usgs.gov/data/data-citation-and-policies/',
+    },
+}
+
 
 def tile_name(lat, lon):
     """The 1° tile whose south-west corner is (lat, lon)."""
@@ -57,18 +83,27 @@ def tile_name(lat, lon):
     return f'Copernicus_DSM_COG_10_{ns}_00_{ew}_00_DEM'
 
 
-def tiles_for(bbox):
+def srtm_name(lat, lon):
+    return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{'E' if lon >= 0 else 'W'}{abs(lon):03d}"
+
+
+def tiles_for(bbox, name=tile_name):
     west, south, east, north = bbox
     # A box ending exactly on a whole degree doesn't need the next tile.
     lats = range(math.floor(south), math.ceil(north))
     lons = range(math.floor(west), math.ceil(east))
-    return [tile_name(lat, lon) for lat in lats for lon in lons]
+    return [name(lat, lon) for lat in lats for lon in lons]
 
 
-def tile_paths(bbox, source):
+def tile_paths(bbox, source, dem='copernicus'):
+    if dem == 'srtm':
+        names = tiles_for(bbox, srtm_name)
+        paths = [f'{SRTM}/{n}.tif' if source is None else os.path.join(source, f'{n}.hgt') for n in names]
+    else:
+        names = tiles_for(bbox)
+        paths = [f'{AWS}/{n}/{n}.tif' if source is None else os.path.join(source, f'{n}.tif') for n in names]
     if source is None:
-        return [f'{AWS}/{name}/{name}.tif' for name in tiles_for(bbox)]
-    paths = [os.path.join(source, f'{name}.tif') for name in tiles_for(bbox)]
+        return paths
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
         raise SystemExit(f'missing tiles: {", ".join(missing)}')
@@ -162,9 +197,11 @@ def decode(steps):
 
 
 def build(area, out_dir, source=None):
+    dem = area.get('dem', 'copernicus')
+    about = DEMS[dem]
     bounds = utm_bounds(area['bbox'])
     # Tiles for the grid, not the box: snapping out to 30 m can cross into the next tile.
-    paths = tile_paths(grid_bbox(bounds), source)
+    paths = tile_paths(grid_bbox(bounds), source, dem)
     steps = encode(warp(paths, bounds))
     raw = steps.tobytes()
     height, width = steps.shape
@@ -195,11 +232,7 @@ def build(area, out_dir, source=None):
         },
         'min': round(float(valid.min()) * SCALE, 1),
         'max': round(float(valid.max()) * SCALE, 1),
-        'source': SOURCE,
-        'surface': 'DSM: buildings and forest are included',
-        'datum': 'EGM2008 heights, WGS84 positions',
-        'attribution': ATTRIBUTION,
-        'licence': LICENCE,
+        **about,
     }
     with open(os.path.join(folder, 'area.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -222,7 +255,7 @@ def write_catalog(out_dir):
                     meta = json.load(f)
                 areas.append({k: meta[k] for k in ('id', 'version', 'ka', 'en', 'bbox', 'min', 'max')})
                 break
-    catalog = {'areas': areas, 'attribution': ATTRIBUTION}
+    catalog = {'areas': areas, 'attribution': ATTRIBUTION}  # each area's own notice is in its area.json
     with open(os.path.join(out_dir, 'catalog.json'), 'w', encoding='utf-8') as f:
         json.dump(catalog, f, ensure_ascii=False, indent=2)
         f.write('\n')
@@ -238,7 +271,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ids', nargs='*', help='areas to build (default: all)')
     parser.add_argument('--out', default=os.path.join(HERE, '..', '..', 'build', 'areas'))
-    parser.add_argument('--source', help='folder of Copernicus tiles to read instead of AWS')
+    parser.add_argument('--source', help='folder of tiles to read instead of the public buckets')
     args = parser.parse_args(argv)
     areas = load_areas()
     known = {a['id']: a for a in areas}

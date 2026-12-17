@@ -16,7 +16,7 @@ import 'hillshade.dart';
 import 'slope.dart';
 
 /// The map every terrain game works on: the base map, the area's shaded relief, its outline, the height
-/// where the map is touched, and the Copernicus notice. Games add their own layers on top ([layers]) and
+/// where the map is touched, and the notice of the height data's source. Games add their own layers on top ([layers]) and
 /// get each touch with its height ([onTap]).
 class MapWorkspace extends StatefulWidget {
   final ElevationGrid grid;
@@ -116,10 +116,14 @@ class _MapWorkspaceState extends State<MapWorkspace> {
     if (size == _size) return;
     _size = size;
     if (!_ready || _moved || size.isEmpty) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_moved) _fit();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fitAfterMap());
   }
+
+  /// After the frame's callbacks: among them the map tells its tiles about the new size, with the old zoom.
+  /// Fitting before that leaves the base map empty until the user moves it.
+  void _fitAfterMap() => scheduleMicrotask(() {
+    if (mounted && !_moved) _fit();
+  });
 
   void _tap(LatLng p) {
     if (_showLayers) {
@@ -201,7 +205,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
             cameraConstraint: CameraConstraint.containCenter(bounds: _bounds),
             onMapReady: () {
               _ready = true;
-              _fit();
+              _fitAfterMap();
             },
             onPositionChanged: (_, hasGesture) {
               if (hasGesture) _moved = true;
@@ -265,7 +269,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                               builder: (context) => Text(
                                 [
                                   ...?baseSources[_base]?.credits.map((c) => c.text),
-                                  s['terrain_credit'],
+                                  s.f('terrain_credit', [m.credit]),
                                   if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit.text,
                                 ].join(' · '),
                                 style: const TextStyle(fontSize: 12, color: Colors.black87),

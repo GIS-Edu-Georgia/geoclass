@@ -19,5 +19,21 @@
     "ka": "მესტია",
     "en": "Mestia",
     "bbox": [42.6, 43.0, 42.82, 43.12]
+  },
+  {
+    "id": "tbilisi",
+    "version": 1,
+    "ka": "თბილისი და მთაწმინდა",
+    "en": "Tbilisi and Mtatsminda",
+    "bbox": [44.7, 41.65, 44.9, 41.78],
+    "dem": "srtm"
+  },
+  {
+    "id": "borjomi",
+    "version": 1,
+    "ka": "ბორჯომის ხეობა",
+    "en": "Borjomi gorge",
+    "bbox": [43.3, 41.78, 43.5, 41.92],
+    "dem": "srtm"
   }
 ]

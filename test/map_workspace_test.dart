@@ -97,6 +97,32 @@ void main() {
     expect(map.camera.zoom, greaterThan(small));
   });
 
+  testWidgets('the base map is told the fitted position last, on opening and on a new size', (tester) async {
+    // The tiles follow the map's events: an older zoom arriving last leaves the base map empty.
+    mockTileCache(tester);
+    final map = MapController();
+    MapCamera? told;
+    final events = map.mapEventStream.listen((e) => told = e.camera);
+    addTearDown(events.cancel);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(400, 300));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapWorkspace(grid: grid, s: s, controller: map),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(told?.zoom, map.camera.zoom);
+    final small = map.camera.zoom;
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(map.camera.zoom, greaterThan(small));
+    expect(told?.zoom, map.camera.zoom);
+  });
+
   testWidgets('the source box gives the full Copernicus notice', (tester) async {
     mockTileCache(tester);
     await tester.pumpWidget(
@@ -111,6 +137,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(grid.meta.attribution), findsOneWidget);
     expect(find.text(s['terrain_surface_note']), findsOneWidget);
+  });
+
+  testWidgets('an area with SRTM heights credits NASA and not Copernicus', (tester) async {
+    mockTileCache(tester);
+    final srtm = ElevationGrid.fromBytes(
+      AreaMeta.fromJson({...metaJson, 'credit': 'NASA SRTM', 'source': 'SRTMGL1', 'attribution': 'NASA JPL (2013)'}),
+      bytes,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapWorkspace(grid: srtm, s: s),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('NASA SRTM'), findsOneWidget);
+    expect(find.textContaining('Copernicus'), findsNothing);
   });
 
   testWidgets('an area that cannot be loaded says why, and loads on retry', (tester) async {
