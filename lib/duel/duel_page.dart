@@ -438,18 +438,27 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
   }
 
   /// The way back from a wrong press. Its place is kept, so nothing jumps.
+  /// Where one line would come out too small to read, there are two.
   Widget _mistake() => SizedBox(
     height: 40,
     child: _duel.last == null
         ? null
-        : TextButton.icon(
-            key: const Key('duel_rejudge'),
-            onPressed: _rejudge,
-            icon: const Icon(Icons.undo, size: 18),
-            label: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(s[_duel.last!.correct ? 'duel_to_pass' : 'duel_to_correct']),
-            ),
+        : LayoutBuilder(
+            builder: (context, box) {
+              final text = s[_duel.last!.correct ? 'duel_to_pass' : 'duel_to_correct'], narrow = box.maxWidth < 300;
+              return TextButton.icon(
+                key: const Key('duel_rejudge'),
+                style: narrow ? TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)) : null,
+                onPressed: _rejudge,
+                icon: const Icon(Icons.undo, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: narrow
+                      ? Text(text.replaceFirst(': ', ':\n'), style: const TextStyle(fontSize: 13, height: 1.2))
+                      : Text(text),
+                ),
+              );
+            },
           ),
   );
 

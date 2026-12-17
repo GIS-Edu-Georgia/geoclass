@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/api.dart';
@@ -212,6 +213,8 @@ void main() {
           addTearDown(tester.view.reset);
           final s = S(lang);
           final map = DuelMap.of('ge_regions', world, units);
+          // On a phone this label has two lines.
+          String way(String key) => name == 'phone' ? s[key].replaceFirst(': ', ':\n') : s[key];
           await tester.pumpWidget(
             MaterialApp(
               home: DuelPage(
@@ -255,10 +258,10 @@ void main() {
           // By the keyboard: the second player passes.
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
           await tester.pump();
-          expect(find.text(s['duel_to_correct']), findsOneWidget);
+          expect(find.text(way('duel_to_correct')), findsOneWidget);
           await tester.tap(find.byKey(const Key('duel_rejudge')));
           await tester.pump();
-          expect(find.text(s['duel_to_pass']), findsOneWidget);
+          expect(find.text(way('duel_to_pass')), findsOneWidget);
           await wait(4000);
           await tester.tap(find.byKey(const Key('duel_pause')));
           await tester.pump();
@@ -456,6 +459,58 @@ void main() {
       expect(find.byType(TeacherKeyPage), findsOneWidget);
       expect(find.byType(DuelRemotePage), findsNothing);
     });
+
+    for (final (name, size) in [
+      ('phone', const Size(360, 740)),
+      ('phone on its side', const Size(800, 360)),
+      ('projector', const Size(1280, 720)),
+    ]) {
+      testWidgets('the way back from a wrong press is large enough to read on a $name', (tester) async {
+        // The test font is twice as wide as the real one, so the app's own are needed here.
+        for (final font in ['Roboto', 'NotoSansGeorgian']) {
+          await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf'))).load();
+        }
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        for (final lang in ['ka', 'en']) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(fontFamily: 'Roboto', fontFamilyFallback: const ['NotoSansGeorgian']),
+              home: DuelPage(
+                key: ValueKey(lang),
+                s: S(lang),
+                lang: lang,
+                names: const ['ანა', 'ლუკა'],
+                seconds: 120,
+                map: DuelMap.of('ge_regions', world, units),
+                api: Api(client: MockClient((_) async => fail('Nothing is sent without the phone'))),
+              ),
+            ),
+          );
+          Future<void> wait() async {
+            for (var i = 0; i < 100; i++) {
+              await tester.pump(const Duration(milliseconds: 50));
+            }
+          }
+
+          await tester.tap(find.byKey(const Key('duel_start')));
+          await wait();
+          for (final press in ['duel_correct', 'duel_pass']) {
+            await tester.tap(find.byKey(Key(press)));
+            await wait();
+            final text = find.descendant(
+              of: find.byKey(const Key('duel_rejudge')),
+              matching: find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().length > 5),
+            );
+            final box = tester.renderObject<RenderParagraph>(text);
+            final scale = tester.getRect(text).height / box.size.height;
+            expect(box.text.style!.fontSize! * scale, greaterThanOrEqualTo(11.5), reason: '$lang, $press');
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
 
     testWidgets('many players fit on a narrow phone', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
