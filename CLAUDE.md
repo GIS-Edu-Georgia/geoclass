@@ -10,9 +10,11 @@ Classroom geography games: Flutter app (`lib/`), Cloudflare Worker with D1 and R
 
 ## SEO: current decision (2026-12-10)
 
-- **Phase 3 is paused.** No per-game SEO pages, teacher guide or other new SEO pages until the 18 games are finished and the owner says to start. This avoids doing the pages twice.
+- **Phase 3 is paused.** No per-game SEO pages or other new SEO pages until the 18 games are finished and the owner says to start. This avoids doing the pages twice.
 - **Do not change or delete the existing SEO setup** listed in `docs/SEO_PROGRESS.md` (section 7). Above all, keep `web/googlee9bf269743e956ca.html` and the `"/google*"` entry in `worker/wrangler.jsonc`: without them the site loses its Google Search Console verification.
 - The only expected edit: when a game is added, removed or renamed, update the game list on both About pages and the `lastmod` dates in `web/sitemap.xml`.
+
+- Exception (owner, 2026-12-17): the teacher guide, `web/guide/index.html` (Georgian), was written ahead of the rest. Keep its button names the same as the app's.
 
 ## Checks
 

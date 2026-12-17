@@ -46,6 +46,7 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • თემატური რუკა — მასწავლებლის მონაცემებით შეარჩიე კლასები და ფერები.
 > • რუკის გაფორმება — გააფორმე საქართველოს რუკა A4-ზე: სათაური, ლეგენდა, ჩრდილოეთის ისარი, მასშტაბი, ბადე და PDF.
 > • რუკის ფაზლი — ააწყე საქართველოს რეგიონები ან მუნიციპალიტეტები.
+> • რუკის დუელი — ორი ან მეტი მოსწავლე დიდ ეკრანთან ასახელებს რუკაზე ანთებულ ქვეყანას, რეგიონს ან მუნიციპალიტეტს, თითოეული თავის დროში.
 > • ფერების წრეები — ნებაყოფლობითი თამაში: ფერადი წერტილებიდან ამოიცანი რეგიონი, კონტინენტი ან ქვეყანა. პასუხს მოსწავლეები ერთად, ხმამაღლა ამბობენ და არაფერი იგზავნება.
 >
 > მოსწავლეს არ სჭირდება ანგარიში, სახელი ან ელფოსტა, და აპი ტელეფონის მდებარეობას არ იყენებს. სესიები პასუხებიანად 6 თვეში იშლება. აპს აქვს ქართული და ინგლისური ენა, ღია და მუქი თემა. კოდი ღიაა: github.com/GIS-Edu-Georgia/geoclass
@@ -78,6 +79,7 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • Thematic map — choose classes and colours for the teacher's data.
 > • Map layout — lay out a map of Georgia on A4: title, legend, north arrow, scale bar, grid, PDF.
 > • Map puzzle — put Georgia's regions or municipalities together.
+> • Map duel — two or more students at one big screen name the country, region or municipality lit on the map, each against their own clock.
 > • Colour plates — a voluntary game: spot a region, continent or country in coloured dots. Students say the answer aloud together, and nothing is sent.
 >
 > Students need no account, name or email, and the app does not use the phone's location. Sessions and their answers are deleted after six months. Georgian and English, light and dark themes. Open source: github.com/GIS-Edu-Georgia/geoclass
