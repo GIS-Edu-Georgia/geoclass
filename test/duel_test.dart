@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -5,13 +6,19 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/api.dart';
 import 'package:geoclass/duel/duel.dart';
-import 'package:geoclass/duel/duel_answers_page.dart';
 import 'package:geoclass/duel/duel_map.dart';
 import 'package:geoclass/duel/duel_page.dart';
+import 'package:geoclass/duel/duel_remote_page.dart';
 import 'package:geoclass/duel/duel_setup_page.dart';
 import 'package:geoclass/l10n.dart';
+import 'package:geoclass/home_page.dart';
+import 'package:geoclass/main.dart';
 import 'package:geoclass/puzzle.dart';
+import 'package:geoclass/settings.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +29,7 @@ void main() {
 
   group('rules', () {
     Duel duel(int players, {int seconds = 45, int places = 10}) =>
-        Duel([for (var i = 0; i < players; i++) 'P$i'], seconds, DuelDeck(1, places));
+        Duel([for (var i = 0; i < players; i++) 'P$i'], seconds, DuelDeck(places, Random(1)));
 
     test('only the clock of the player whose turn it is runs', () {
       final d = duel(2)..tick(5000);
@@ -84,7 +91,7 @@ void main() {
 
     test('every place comes once before any comes back, and none twice running', () {
       for (var seed = 0; seed < 40; seed++) {
-        final d = Duel(['a', 'b'], 60, DuelDeck(seed, 5));
+        final d = Duel(['a', 'b'], 60, DuelDeck(5, Random(seed)));
         final seen = <int>[];
         for (var i = 0; i < 25; i++) {
           seen.add(d.item);
@@ -97,79 +104,6 @@ void main() {
           expect(seen[i], isNot(seen[i - 1]));
         }
       }
-    });
-  });
-
-  group('answer code', () {
-    test('a code gives back its map and order; one wrong digit gives nothing', () {
-      for (final m in [...duelWorldMaps, ...duelGeorgiaMaps]) {
-        for (final small in [false, true]) {
-          final code = DuelCode.random(m, small, Random(m.length));
-          final text = code.toString();
-          expect(text, hasLength(6));
-          final back = DuelCode.parse(code.spaced)!;
-          expect((back.map, back.small, back.seed), (m, small, code.seed));
-          for (var i = 0; i < 6; i++) {
-            for (var d = 0; d < 10; d++) {
-              if (text[i] == '$d') continue;
-              expect(DuelCode.parse(text.replaceRange(i, i + 1, '$d')), isNull);
-            }
-          }
-        }
-      }
-      for (final bad in ['', '12345', 'abcdef', '1234567', '000000']) {
-        expect(DuelCode.parse(bad), isNull);
-      }
-    });
-
-    test('the order is the same on every device, forever', () {
-      List<int> first(int seed) {
-        final d = DuelDeck(seed, 145);
-        return [
-          for (var i = 0; i < 5; i++) [d.item, d.next()].first as int,
-        ];
-      }
-
-      // If this fails, phones and screens of different versions would show different answers.
-      expect(first(0), [36, 47, 96, 15, 45]);
-      expect(first(1234), [45, 113, 64, 12, 112]);
-      expect({for (var s = 0; s < 300; s++) first(s).first}.length, greaterThan(90));
-    });
-
-    testWidgets('the phone shows the name the big screen asks, number by number', (tester) async {
-      tester.view.physicalSize = const Size(360, 740);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.runAsync(() => Future.wait([loadDuelWorld(), loadGeoUnits()]));
-      const code = DuelCode('ge_municipalities', false, 77);
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: DuelAnswersPage(s: S('ka'), lang: 'ka'),
-        ),
-      );
-      await tester.enterText(find.byKey(const Key('duel_code_field')), '123456');
-      await tester.tap(find.byKey(const Key('duel_code_open')));
-      await tester.pump();
-      expect(find.text(const S('ka')['duel_code_wrong']), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('duel_code_field')), code.spaced);
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const Key('duel_code_open')));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
-      await tester.pump();
-      final asked = DuelMap.of(code.map, world, units).asked;
-      final duel = Duel(['a', 'b'], 60, DuelDeck(code.seed, asked.length));
-      for (var i = 0; i < 80; i++) {
-        expect(tester.widget<Text>(find.byKey(const Key('duel_answer'))).data, asked[duel.item].ka);
-        expect(tester.widget<Text>(find.byKey(const Key('duel_answer_number'))).data, '№ ${duel.deck.number}');
-        duel.judge(true);
-        await tester.tap(find.byKey(const Key('duel_answer_next')));
-        await tester.pump();
-      }
-      await tester.tap(find.byKey(const Key('duel_answer_back')));
-      await tester.pump();
-      expect(find.text('№ 80'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   });
 
@@ -286,7 +220,7 @@ void main() {
                 names: const ['ანა', 'ლუკა'],
                 seconds: 30,
                 map: map,
-                code: const DuelCode('ge_regions', false, 2),
+                api: Api(client: MockClient((_) async => fail('Nothing is sent without the phone'))),
               ),
             ),
           );
@@ -340,13 +274,188 @@ void main() {
           await tester.pump();
           expect(find.byKey(const Key('duel_start')), findsOneWidget);
           expect(clock(0), '30');
-          // The order goes on, so the phone's numbers still fit.
-          await tester.tap(find.byKey(const Key('duel_start')));
-          await wait(1400);
-          expect(tester.widget<Text>(find.byKey(const Key('duel_turn'))).data, contains(' 4 '));
         });
       }
     }
+
+    testWidgets('without a phone: the answer on the big screen, then right or wrong', (tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const s = S('ka');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DuelPage(
+            s: s,
+            lang: 'ka',
+            names: const ['ანა', 'ლუკა'],
+            seconds: 30,
+            map: DuelMap.of('ge_regions', world, units),
+            api: Api(client: MockClient((_) async => fail('Nothing is sent without the phone'))),
+          ),
+        ),
+      );
+      Future<void> wait(int ms) async {
+        for (var i = 0; i < ms; i += 50) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      String textOf(String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
+      String lit() => tester.widget<DuelMapView>(find.byType(DuelMapView)).lit!.ka!;
+      await wait(100);
+      await tester.tap(find.byKey(const Key('duel_start')));
+      await wait(2500);
+      final first = lit();
+      expect(find.text(first), findsNothing);
+      await tester.tap(find.byKey(const Key('duel_show')));
+      await tester.pump();
+      expect(find.text(first), findsOneWidget);
+      expect(find.text(s['duel_wrong']), findsOneWidget);
+      // The clock stands for as long as the teacher needs.
+      final held = textOf('duel_clock_0');
+      await wait(5000);
+      expect(textOf('duel_clock_0'), held);
+      expect(textOf('duel_score_0'), '0');
+      await tester.tap(find.byKey(const Key('duel_correct')));
+      await wait(2300);
+      expect(textOf('duel_score_0'), '1');
+      // By the keyboard, and wrong this time.
+      final second = lit();
+      expect(second, isNot(first));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(find.text(second), findsOneWidget);
+      final before = int.parse(textOf('duel_clock_1'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await wait(2300);
+      expect(textOf('duel_score_1'), '0');
+      expect(int.parse(textOf('duel_clock_1')), before - 3);
+      expect(lit(), isNot(second));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the phone shows the answer and judges; the big screen follows', (tester) async {
+      tester.view.physicalSize = const Size(1500, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final server = _Room();
+      final api = Api(teacherKey: 'k', client: MockClient(server.answer));
+      const s = S('ka');
+      final screen = GlobalKey(), phone = GlobalKey();
+      Widget both(String? room) => MaterialApp(
+        home: Row(
+          children: [
+            SizedBox(
+              width: 1100,
+              child: Navigator(
+                key: screen,
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => DuelPage(
+                    s: s,
+                    lang: 'ka',
+                    names: const ['ანა', 'ლუკა'],
+                    seconds: 30,
+                    map: DuelMap.of('ge_regions', world, units),
+                    api: api,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 360,
+              child: room == null ? null : DuelRemotePage(key: phone, s: s, lang: 'ka', api: api, room: room),
+            ),
+          ],
+        ),
+      );
+      Future<void> wait(int ms) async {
+        for (var i = 0; i < ms; i += 50) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      String textOf(String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
+      String lit() => tester.widget<DuelMapView>(find.byType(DuelMapView)).lit!.ka!;
+      Future<void> press(String what) async {
+        await tester.tap(find.byKey(Key('remote_$what')));
+        await wait(150);
+      }
+
+      await tester.pumpWidget(both(null));
+      await wait(100);
+      expect(server.room, isNull);
+      await tester.tap(find.byKey(const Key('duel_phone_first')));
+      await wait(500);
+      expect(find.byKey(const Key('duel_qr')), findsOneWidget);
+      expect(server.room, hasLength(22));
+      expect(duelRoom('https://geoclass.qgis.ge/duel#/duel/${server.room}'), server.room);
+
+      // The phone comes: the code goes away by itself.
+      await tester.pumpWidget(both(server.room));
+      await wait(600);
+      expect(find.byKey(const Key('duel_qr')), findsNothing);
+      expect(find.byKey(const Key('duel_phone_on')), findsOneWidget);
+
+      await press('start');
+      await wait(1500);
+      final first = lit();
+      expect(textOf('remote_answer'), first);
+      // On the phone only.
+      expect(find.text(first), findsOneWidget);
+      await press('right');
+      expect(textOf('duel_score_0'), '1');
+      await wait(2500);
+      final second = lit();
+      expect(second, isNot(first));
+      expect(textOf('remote_answer'), second);
+      await press('pass');
+      expect(int.parse(textOf('duel_clock_1')), lessThanOrEqualTo(27));
+      await press('undo');
+      expect(textOf('duel_score_1'), '1');
+      await wait(3500);
+      await press('pause');
+      final held = textOf('duel_clock_0');
+      await wait(2000);
+      expect(textOf('duel_clock_0'), held);
+      await press('resume');
+
+      // A press for a place that is gone judges nothing.
+      final scores = (textOf('duel_score_0'), textOf('duel_score_1'));
+      server.leave('phone', {'do': 'right', 'n': 1});
+      await wait(200);
+      expect((textOf('duel_score_0'), textOf('duel_score_1')), scores);
+
+      // The server forgets everything: both say it again.
+      server.restart();
+      await wait(2600);
+      expect(server.values['screen'], isNotNull);
+      expect(textOf('remote_answer'), lit());
+
+      expect(server.sent, isNot(contains('ანა')));
+      expect(server.sent, isNot(contains('ლუკა')));
+
+      // The big screen's clocks run out; a new game is started from the phone.
+      await wait(70000);
+      expect(find.byKey(const Key('duel_result')), findsOneWidget);
+      await press('again');
+      expect(find.byKey(const Key('duel_start')), findsOneWidget);
+      expect(find.byKey(const Key('remote_start')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 20));
+    });
+
+    testWidgets('a phone without the key gets the sign-in, not the answers', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DuelRemoteRoute(settings: Settings(), room: 'a' * 22),
+        ),
+      );
+      expect(find.byType(TeacherKeyPage), findsOneWidget);
+      expect(find.byType(DuelRemotePage), findsNothing);
+    });
 
     testWidgets('many players fit on a narrow phone', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -360,7 +469,7 @@ void main() {
             names: [for (var i = 0; i < duelMaxPlayers; i++) 'ძალიან გრძელი სახელი ნომერი $i'],
             seconds: 45,
             map: DuelMap.of('world', world, units),
-            code: const DuelCode('world', false, 1),
+            api: Api(),
           ),
         ),
       );
@@ -375,8 +484,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        const MaterialApp(
-          home: DuelSetupPage(s: S('ka'), lang: 'ka'),
+        MaterialApp(
+          home: DuelSetupPage(s: const S('ka'), lang: 'ka', api: Api()),
         ),
       );
       expect(find.byType(TextField), findsNWidgets(2));
@@ -412,4 +521,65 @@ void main() {
     }
     expect(jsonDecode(text), isA<List<dynamic>>());
   });
+}
+
+/// worker/src/duel.ts in small.
+class _Room {
+  String? room;
+  final values = <String, Map<String, dynamic>>{};
+  final _revs = <String, String>{};
+  final _waiting = <String, List<Completer<void>>>{'screen': [], 'phone': []};
+  String sent = '';
+  int _n = 0;
+
+  static String _other(String side) => side == 'screen' ? 'phone' : 'screen';
+
+  void leave(String side, Map<String, dynamic> value) {
+    values[side] = value;
+    _revs[side] = 'r${++_n}';
+    _wake(_other(side));
+  }
+
+  void _wake(String side) {
+    for (final w in [..._waiting[side]!]) {
+      w.complete();
+    }
+    _waiting[side]!.clear();
+  }
+
+  void restart() {
+    values.clear();
+    _revs.clear();
+    _wake('screen');
+    _wake('phone');
+  }
+
+  Future<http.Response> answer(http.Request request) async {
+    final [_, _, name, side] = request.url.pathSegments;
+    room ??= name;
+    expect(name, room);
+    if (request.method == 'POST') {
+      sent += request.body;
+      leave(side, jsonDecode(request.body) as Map<String, dynamic>);
+      return http.Response('{"ok":true}', 200);
+    }
+    final from = _other(side);
+    if (_revs[from] == request.url.queryParameters['seen']) {
+      final w = Completer<void>();
+      _waiting[side]!.add(w);
+      await Future.any([w.future, Future<void>.delayed(const Duration(seconds: 8))]);
+      _waiting[side]!.remove(w);
+    }
+    return http.Response.bytes(
+      utf8.encode(
+        jsonEncode({
+          'rev': _revs[from],
+          'value': values[from],
+          'mine': values.containsKey(side),
+          'peer': values.containsKey(from) || _waiting[from]!.isNotEmpty,
+        }),
+      ),
+      200,
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../duel/duel_setup_page.dart';
 import '../games/registry.dart';
 import '../l10n.dart';
@@ -13,7 +14,10 @@ class CreateSessionPage extends StatefulWidget {
 
   /// How many sessions of each game the teacher has, for the numbered name.
   final Map<String, int> counts;
-  const CreateSessionPage({super.key, required this.s, this.counts = const {}});
+
+  /// The teacher's, for the games that open right here.
+  final Api api;
+  const CreateSessionPage({super.key, required this.s, required this.api, this.counts = const {}});
   @override
   State<CreateSessionPage> createState() => _CreateSessionPageState();
 }
@@ -39,7 +43,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       // Nothing to name and nothing to create: straight to the game.
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DuelSetupPage(s: s, lang: s.lang),
+          builder: (_) => DuelSetupPage(s: s, lang: s.lang, api: widget.api),
         ),
       );
       return;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/api.dart';
 import 'package:geoclass/duel/duel_setup_page.dart';
 import 'package:geoclass/games/registry.dart';
 import 'package:geoclass/l10n.dart';
@@ -125,7 +126,7 @@ void main() {
                   await Navigator.push<(String, String)>(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => CreateSessionPage(s: s, counts: {game: 2}),
+                      builder: (_) => CreateSessionPage(s: s, api: Api(), counts: {game: 2}),
                     ),
                   ),
                 ),

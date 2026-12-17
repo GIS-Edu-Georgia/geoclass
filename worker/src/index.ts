@@ -24,8 +24,11 @@ import { gameModule } from './games/registry';
 import { validateAssignment } from './games/travel';
 import type { GameModule, Place, StoredAnswer } from './games/types';
 import { serveArea } from './areas';
+import { duelRoute } from './duel';
 import { serveTimelapse } from './timelapse';
 import { servePhoto, templatesRoute } from './templates';
+
+export { DuelRoom } from './duel';
 
 const MAX_RESPONSES_PER_SESSION = 2000;
 const MAX_BODY_BYTES = 8 * 1024;
@@ -1400,6 +1403,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       if (method === 'DELETE') return resetResponses(env, id, actor);
     }
   }
+  if (resource === 'duel' && parts.length === 3) return duelRoute(env, request, url, parts, actor.id, json, readBody);
   if (resource === 'templates') return templatesRoute(env, request, url, parts, actor, json, readBody);
   if (resource === 'responses' && id && !child) {
     if (method === 'PATCH') return updateResponse(env, request, id, actor);
@@ -1418,6 +1422,15 @@ async function serveVerification(env: Env, url: URL): Promise<Response> {
   return new Response(await file.text(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
 
+// The map duel's QR code for the teacher's phone leads here: the app itself, but not at "/", which an installed
+// Android app takes over (android/app/src/main/AndroidManifest.xml) without the teacher's key or this page.
+async function serveDuel(env: Env): Promise<Response> {
+  const page = await env.ASSETS.fetch(new Request('https://assets.local/'));
+  const headers = new Headers(page.headers);
+  headers.set('X-Robots-Tag', 'noindex');
+  return new Response(page.body, { status: page.status, headers });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -1426,6 +1439,7 @@ export default {
       if (url.pathname.startsWith('/areas/')) return await serveArea(request, env, url);
       if (url.pathname.startsWith('/photos/')) return await servePhoto(request, env, url);
       if (url.pathname.startsWith('/timelapse/')) return await serveTimelapse(request, env, url);
+      if (url.pathname === '/duel') return await serveDuel(env);
       if (SEARCH_VERIFICATION.test(url.pathname)) return await serveVerification(env, url);
       return await route(request, env, url);
     } catch (e) {

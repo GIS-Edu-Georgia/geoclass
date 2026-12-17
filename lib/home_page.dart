@@ -126,7 +126,7 @@ class _ModePage extends StatelessWidget {
                   icon: Icons.school_outlined,
                   title: s['mode_teacher'],
                   hint: s['mode_teacher_hint'],
-                  page: (_) => _KeyPage(settings: settings),
+                  page: (_) => TeacherKeyPage(settings: settings),
                 ),
               ],
             ),
@@ -174,14 +174,15 @@ void _showSiteQr(BuildContext context, S s) {
   );
 }
 
-class _KeyPage extends StatefulWidget {
+/// The teacher signs in with the key, once.
+class TeacherKeyPage extends StatefulWidget {
   final Settings settings;
-  const _KeyPage({required this.settings});
+  const TeacherKeyPage({super.key, required this.settings});
   @override
-  State<_KeyPage> createState() => _KeyPageState();
+  State<TeacherKeyPage> createState() => _TeacherKeyPageState();
 }
 
-class _KeyPageState extends State<_KeyPage> {
+class _TeacherKeyPageState extends State<TeacherKeyPage> {
   final _ctl = TextEditingController();
   String? _error;
   bool _busy = false;
@@ -409,7 +410,7 @@ class _SessionListState extends State<_SessionList> {
       if (x.teacherName == null) counts[x.game] = (counts[x.game] ?? 0) + 1;
     }
     final picked = await Navigator.of(context).push<(String, String)>(
-      MaterialPageRoute(builder: (_) => CreateSessionPage(s: s, counts: counts)),
+      MaterialPageRoute(builder: (_) => CreateSessionPage(api: _api, s: s, counts: counts)),
     );
     if (picked == null || !mounted) return;
     final (game, name) = picked;

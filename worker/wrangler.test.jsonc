@@ -3,6 +3,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-08-22",
   "r2_buckets": [{ "binding": "AREAS", "bucket_name": "geoclass-areas-test" }],
+  "durable_objects": { "bindings": [{ "name": "DUEL", "class_name": "DuelRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuelRoom"] }],
   "d1_databases": [
     { "binding": "DB", "database_name": "geoclass", "database_id": "00000000-0000-0000-0000-000000000000" }
   ]

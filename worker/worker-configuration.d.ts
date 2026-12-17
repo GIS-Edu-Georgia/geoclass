@@ -6,12 +6,14 @@ interface __BaseEnv_Env {
 	DB: D1Database;
 	SUBMIT_LIMIT: RateLimit;
 	ASSETS: Fetcher;
+	DUEL: DurableObjectNamespace<import("./src/index").DuelRoom>;
 	TEACHER_KEY_HASH: string;
 	TEACHER_KEY_HINT: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
 		mainModule: typeof import("./src/index");
+		durableNamespaces: "DuelRoom";
 	}
 	interface Env extends __BaseEnv_Env {}
 }

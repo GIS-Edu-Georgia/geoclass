@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import 'duel.dart';
-import 'duel_answers_page.dart';
 import 'duel_page.dart';
 
-/// The teacher sets the duel: who plays, how long each clock runs and on which map. Nothing is sent or stored.
+/// The teacher sets the duel: who plays, how long each clock runs and on which map. Nothing of this is sent or stored.
 class DuelSetupPage extends StatefulWidget {
   final S s;
   final String lang;
-  const DuelSetupPage({super.key, required this.s, required this.lang});
+  final Api api;
+  const DuelSetupPage({super.key, required this.s, required this.lang, required this.api});
   @override
   State<DuelSetupPage> createState() => _DuelSetupPageState();
 }
@@ -35,8 +36,7 @@ class _DuelSetupPageState extends State<DuelSetupPage> {
   Future<void> _play() async {
     setState(() => _opening = true);
     try {
-      final code = DuelCode.random(_map, _small && !duelGeorgiaMaps.contains(_map));
-      final map = await DuelMap.load(code.map, small: code.small);
+      final map = await DuelMap.load(_map, small: _small);
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -48,7 +48,7 @@ class _DuelSetupPageState extends State<DuelSetupPage> {
             ],
             seconds: _seconds,
             map: map,
-            code: code,
+            api: widget.api,
           ),
         ),
       );
@@ -109,23 +109,6 @@ class _DuelSetupPageState extends State<DuelSetupPage> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(s['duel_how'], style: text.bodyMedium),
-              const SizedBox(height: 16),
-              Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  key: const Key('duel_answers'),
-                  leading: const Icon(Icons.phone_android),
-                  title: Text(s['duel_answers']),
-                  subtitle: Text(s['duel_answers_hint']),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => DuelAnswersPage(s: s, lang: widget.lang),
-                    ),
-                  ),
-                ),
-              ),
               _title(s['duel_players']),
               for (final (i, c) in _names.indexed)
                 Padding(

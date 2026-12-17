@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'duel/duel_remote_page.dart';
 import 'home_page.dart';
 import 'settings.dart';
 import 'student_page.dart';
@@ -34,6 +35,10 @@ String? routePath(String? routeName) {
 String? joinToken(String? routeName) =>
     RegExp(r'^/(?:#/)?join/([A-Za-z0-9_-]+)$').firstMatch(routePath(routeName) ?? '')?.group(1);
 
+/// The teacher's phone for the map duel: `/duel#/duel/<room>` (lib/duel/duel_link.dart).
+String? duelRoom(String? routeName) =>
+    RegExp(r'^(?:/duel#)?/(?:#/)?duel/([A-Za-z0-9_-]{22})$').firstMatch(routePath(routeName) ?? '')?.group(1);
+
 /// The terrain areas preview: `#/areas`.
 bool isAreasRoute(String? routeName) => RegExp(r'^/(?:#/)?areas/?$').hasMatch(routePath(routeName) ?? '');
 
@@ -42,11 +47,13 @@ class App extends StatelessWidget {
   const App({super.key, required this.settings});
 
   Route<void> _route(String? name) {
-    final token = joinToken(name);
+    final token = joinToken(name), room = duelRoom(name);
     return MaterialPageRoute(
       settings: RouteSettings(name: name),
       builder: (_) => token != null
           ? StudentPage(settings: settings, token: token)
+          : room != null
+              ? DuelRemoteRoute(settings: settings, room: room)
           : isAreasRoute(name)
               ? AreasPage(s: settings.s)
               : HomePage(settings: settings),

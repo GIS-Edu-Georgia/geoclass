@@ -234,84 +234,24 @@ class DuelJudged {
   const DuelJudged(this.player, this.item, this.correct, this.taken);
 }
 
-/// A game as a six-digit code on the big screen. Typed on the teacher's phone, it gives the same places in the same
-/// order, so the phone shows the right answers with no connection between the two.
-class DuelCode {
-  final String map;
-  final bool small;
-  final int seed;
-  const DuelCode(this.map, this.small, this.seed);
-
-  static const _maps = [...duelWorldMaps, ...duelGeorgiaMaps];
-  static int get _kinds => _maps.length * 2;
-
-  /// Five digits carry the game; seeds run so far that they always fill five.
-  static int get _first => (10000 / _kinds).ceil();
-  static int get _seeds => 99999 ~/ _kinds - _first;
-
-  factory DuelCode.random(String map, bool small, [Random? random]) =>
-      DuelCode(map, small, (random ?? Random()).nextInt(_seeds));
-
-  /// One wrong digit always gives another check digit: the weights have no factor in common with ten.
-  static int _check(String five) {
-    const weights = [3, 7, 9, 1, 3];
-    var sum = 0;
-    for (var i = 0; i < 5; i++) {
-      sum += weights[i] * int.parse(five[i]);
-    }
-    return sum % 10;
-  }
-
-  @override
-  String toString() {
-    final five = '${(seed + _first) * _kinds + _maps.indexOf(map) * 2 + (small ? 1 : 0)}';
-    return '$five${_check(five)}';
-  }
-
-  /// For the screen, in two groups.
-  String get spaced => toString().replaceRange(3, 3, ' ');
-
-  /// Null if it is no code, or has a wrong digit.
-  static DuelCode? parse(String text) {
-    final digits = text.replaceAll(RegExp(r'\s'), '');
-    if (!RegExp(r'^[1-9]\d{5}$').hasMatch(digits)) return null;
-    final five = digits.substring(0, 5);
-    if (_check(five) != int.parse(digits[5])) return null;
-    final n = int.parse(five), seed = n ~/ _kinds - _first;
-    if (seed < 0 || seed >= _seeds) return null;
-    return DuelCode(_maps[n % _kinds ~/ 2], n.isOdd, seed);
-  }
-}
-
-/// The order of the places: every place once before any comes back, and never the same twice running. The same for
-/// the same seed on every device, so its random numbers are its own (Dart promises no such thing of [Random]).
+/// The order of the places: every place once before any comes back, and never the same twice running.
 class DuelDeck {
   final int places;
+  final Random _random;
   final _order = <int>[];
-  int _state;
 
   /// The place asked now, an index into the asked places, and the how-manieth it is, from 1.
   late int item;
   int number = 0;
 
-  DuelDeck(int seed, this.places) : assert(places >= 2), _state = seed + 1 {
-    // Seeds next to each other start alike.
-    for (var i = 0; i < 10; i++) {
-      _below(2);
-    }
+  DuelDeck(this.places, [Random? random]) : assert(places >= 2), _random = random ?? Random() {
     next();
   }
-
-  int _below(int n) => (_state = _state * 48271 % 2147483647) % n;
 
   void next() {
     if (_order.isEmpty) {
       _order.addAll([for (var i = 0; i < places; i++) i]);
-      for (var i = places - 1; i > 0; i--) {
-        final j = _below(i + 1), a = _order[i];
-        _order[i] = _order[j];
-        _order[j] = a;
-      }
+      _order.shuffle(_random);
       if (number > 0 && _order.last == item) _order.insert(0, _order.removeLast());
     }
     item = _order.removeLast();

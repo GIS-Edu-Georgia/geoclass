@@ -10,10 +10,13 @@
     "directory": "../build/web",
     // The Worker reads card pictures through this to serve them under ids that don't give away the pairs.
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/areas/*", "/photos/*", "/timelapse/*", "/google*"]
+    "run_worker_first": ["/api/*", "/areas/*", "/photos/*", "/timelapse/*", "/google*", "/duel"]
   },
   // Elevation packages for the terrain games (tool/areas/build_area.py), served at /areas/*.
   "r2_buckets": [{ "binding": "AREAS", "bucket_name": "geoclass-areas" }],
+  // The map duel's big screen and the teacher's phone meet here, in memory only (src/duel.ts).
+  "durable_objects": { "bindings": [{ "name": "DUEL", "class_name": "DuelRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuelRoom"] }],
   "d1_databases": [
     {
       "binding": "DB",

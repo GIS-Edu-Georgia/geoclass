@@ -5,32 +5,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../api.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import 'duel.dart';
+import 'duel_link.dart';
 import 'duel_map.dart';
+import 'duel_phone_dialog.dart';
 
 /// Natural Earth draws the countries; OpenStreetMap the units of Georgia.
 List<Credit> duelCredits(bool georgia) => [if (georgia) osmCredit, plateCredits.last];
 
-/// ready: before the start. fly: the map is on its way. ask: the clock runs. told: the name is on the screen.
-enum _Phase { ready, fly, ask, told, over }
+/// ready: before the start. fly: the map is on its way. ask: the clock runs. shown: the teacher has put the name on
+/// the screen to judge by it, and the clock stands. told: judged, the name is on the screen.
+enum _Phase { ready, fly, ask, shown, told, over }
 
 const _flyMs = 1200;
 
 /// So long after the name is on the screen, the next place's map is drawn, behind it.
 const _readyMs = 150;
-const _toldMs = {true: 1100, false: 2400};
+const _rightMs = 1100, _wrongMs = 2400, _shownMs = 700;
 
-/// The duel on one big screen. The teacher hears the answers and judges them: by the buttons, or by the
-/// keyboard (space: right, right arrow: pass, P: pause).
+/// The duel on one big screen. The teacher hears the answers and judges them: by the buttons, by the keyboard
+/// (space: right, right arrow: pass, A: show the answer, P: pause), or on the phone (duel_remote_page.dart).
 class DuelPage extends StatefulWidget {
   final S s;
   final String lang;
   final List<String> names;
   final int seconds;
   final DuelMap map;
-  final DuelCode code;
+  final Api api;
   const DuelPage({
     super.key,
     required this.s,
@@ -38,15 +42,15 @@ class DuelPage extends StatefulWidget {
     required this.names,
     required this.seconds,
     required this.map,
-    required this.code,
+    required this.api,
   });
   @override
   State<DuelPage> createState() => _DuelPageState();
 }
 
 class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin {
-  /// One order of places for all games played here, so the teacher's phone goes on with it.
-  late final _deck = DuelDeck(widget.code.seed, map.asked.length);
+  /// One order of places for all games played here. Its number tells the places apart for the phone.
+  late final _deck = DuelDeck(map.asked.length);
   late Duel _duel = _newDuel(0);
   late final Ticker _ticker;
   Duration _before = Duration.zero;
@@ -61,6 +65,12 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
 
   /// The place just answered and how: true right, false passed or out of time.
   (int, bool)? _told;
+
+  /// How long the name stays: shorter if it was on the screen before.
+  int _toldMs = 0;
+
+  /// The teacher's phone, from when it is first wanted.
+  DuelLink? _link;
   DuelView? _from, _at;
   double _aspect = 1;
 
@@ -78,7 +88,66 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
   @override
   void dispose() {
     _ticker.dispose();
+    _link?.dispose();
     super.dispose();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _link?.put(_message);
+  }
+
+  /// All that the phone gets. The names of the students stay here.
+  Map<String, dynamic> get _message {
+    final item = switch (_phase) {
+      _Phase.fly || _Phase.ask || _Phase.shown => _duel.item,
+      _Phase.told => _told!.$1,
+      _Phase.ready || _Phase.over => null,
+    };
+    return {
+      'n': _deck.number,
+      'phase': _phase.name,
+      'paused': _paused,
+      if (item != null) ...{'ka': map.asked[item].ka, 'en': map.asked[item].en},
+      if (_phase == _Phase.told) 'ok': _told!.$2,
+      'last': _duel.last?.correct,
+    };
+  }
+
+  /// A press on the phone. One meant for another place comes too late.
+  void _onPhone(Map<String, dynamic> message) {
+    if (!mounted || message['n'] != _deck.number) return;
+    switch (message['do']) {
+      case 'start' when _phase == _Phase.ready:
+        _start();
+      case 'again' when _phase == _Phase.over:
+        _again();
+      case 'right':
+        _judge(true);
+      case 'pass':
+        _judge(false);
+      case 'undo' when _duel.last != null:
+        _rejudge();
+      case 'pause' when !_paused:
+      case 'resume' when _paused:
+        _pause();
+    }
+  }
+
+  /// The QR code for the phone. The clock waits meanwhile.
+  Future<void> _phone() async {
+    final link = _link ??= DuelLink(api: widget.api, room: DuelLink.newRoom(), side: 'screen', onMessage: _onPhone)
+      ..addListener(() => super.setState(() {}))
+      ..put(_message);
+    link.open();
+    final hold = !_paused && _canPause;
+    if (hold) _pause();
+    await showDialog<void>(
+      context: context,
+      builder: (_) => DuelPhoneDialog(s: s, link: link),
+    );
+    if (mounted && hold && _paused) _pause();
   }
 
   void _onTick(Duration now) {
@@ -87,7 +156,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     if (ms <= 0) return;
     _before += now - _before;
     if (_paused) return;
-    if (_phase == _Phase.told && _spent + ms < _toldMs[_told!.$2]! && (_spent < _readyMs) == (_spent + ms < _readyMs)) {
+    if (_phase == _Phase.told && _spent + ms < _toldMs && (_spent < _readyMs) == (_spent + ms < _readyMs)) {
       _spent += ms;
       return;
     }
@@ -107,8 +176,8 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
           if (_duel.tick(ms)) _tell(item, false);
         case _Phase.told:
           _spent += ms;
-          if (_spent >= _toldMs[_told!.$2]!) _leave();
-        case _Phase.ready || _Phase.over:
+          if (_spent >= _toldMs) _leave();
+        case _Phase.ready || _Phase.shown || _Phase.over:
           break;
       }
     });
@@ -122,6 +191,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
   void _tell(int item, bool correct) {
     _at = _target(item);
     _told = (item, correct);
+    _toldMs = _phase == _Phase.shown ? _shownMs : (correct ? _rightMs : _wrongMs);
     _go(_Phase.told);
   }
 
@@ -143,8 +213,15 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     _go(_Phase.fly);
   });
 
+  bool get _canJudge => (_phase == _Phase.ask || _phase == _Phase.shown) && !_paused;
+
+  /// The teacher without a phone: the name for everyone, and the judgement after it.
+  void _show() {
+    if (_phase == _Phase.ask && !_paused) setState(() => _go(_Phase.shown));
+  }
+
   void _judge(bool correct) {
-    if (_phase != _Phase.ask || _paused) return;
+    if (!_canJudge) return;
     final item = _duel.item;
     setState(() {
       _duel.judge(correct);
@@ -178,8 +255,10 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     _go(_Phase.ready);
   });
 
+  bool get _canPause => const [_Phase.fly, _Phase.ask, _Phase.told].contains(_phase);
+
   void _pause() {
-    if (_phase != _Phase.ready && _phase != _Phase.over) setState(() => _paused = !_paused);
+    if (_canPause) setState(() => _paused = !_paused);
   }
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
@@ -191,8 +270,10 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
       _judge(true);
     } else if (key == LogicalKeyboardKey.arrowRight) {
       _judge(false);
-    } else if (e.physicalKey == PhysicalKeyboardKey.keyP) {
+    } else if (e.physicalKey == PhysicalKeyboardKey.keyA) {
       // The key itself, so it works with the Georgian layout too.
+      _show();
+    } else if (e.physicalKey == PhysicalKeyboardKey.keyP) {
       _pause();
     } else {
       return KeyEventResult.ignored;
@@ -205,7 +286,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
   DuelView get _view => switch (_phase) {
     _Phase.ready => DuelView.fit(map.whole, _aspect),
     _Phase.fly => DuelView.between(_from!, _target(_duel.item), min(1, _spent / _flyMs)),
-    _Phase.ask => _target(_duel.item),
+    _Phase.ask || _Phase.shown => _target(_duel.item),
     _Phase.told || _Phase.over => _at ?? DuelView.fit(map.whole, _aspect),
   };
 
@@ -218,7 +299,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
 
   DuelShape? get _lit => switch (_phase) {
     _Phase.ready => null,
-    _Phase.fly || _Phase.ask => map.asked[_duel.item],
+    _Phase.fly || _Phase.ask || _Phase.shown => map.asked[_duel.item],
     _Phase.told || _Phase.over => _told == null ? null : map.asked[_told!.$1],
   };
 
@@ -285,36 +366,36 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// The answer, once judged; until then whose turn it is.
+  /// The answer, once judged or asked for; until then whose turn it is.
   Widget _banner() {
     final theme = Theme.of(context);
-    final told = _told;
-    final show = told != null && (_phase == _Phase.told);
+    final told = _phase == _Phase.told ? _told : null;
+    final name = told != null ? told.$1 : (_phase == _Phase.shown ? _duel.item : null);
     return SizedBox(
       height: 44,
       child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: show
+          child: name != null
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      told.$2 ? Icons.check_circle : Icons.cancel,
-                      color: told.$2 ? Colors.green : theme.colorScheme.error,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 8),
+                    if (told != null) ...[
+                      Icon(
+                        told.$2 ? Icons.check_circle : Icons.cancel,
+                        color: told.$2 ? Colors.green : theme.colorScheme.error,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Text(
-                      map.asked[told.$1].name(widget.lang)!,
+                      map.asked[name].name(widget.lang)!,
                       style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
                 )
               : Text(
-                  _paused
-                      ? '№ ${_deck.number} · ${s['duel_paused']}'
-                      : s.f('duel_turn', [_deck.number, _duel.players[_duel.turn].name]),
+                  _paused ? s['duel_paused'] : s.f('duel_turn', [_duel.players[_duel.turn].name]),
                   key: const Key('duel_turn'),
                   style: theme.textTheme.titleLarge,
                 ),
@@ -324,7 +405,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
   }
 
   Widget _buttons() {
-    final can = _phase == _Phase.ask && !_paused;
+    final can = _canJudge, shown = _phase == _Phase.shown;
     Widget label(String key) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: FittedBox(
@@ -348,8 +429,8 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
           child: FilledButton.tonalIcon(
             key: const Key('duel_pass'),
             onPressed: can ? () => _judge(false) : null,
-            icon: const Icon(Icons.skip_next),
-            label: label('duel_pass'),
+            icon: Icon(shown ? Icons.close : Icons.skip_next),
+            label: label(shown ? 'duel_wrong' : 'duel_pass'),
           ),
         ),
       ],
@@ -372,17 +453,29 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
           ),
   );
 
+  /// The answer for everyone, for a teacher without the phone; beside it the way back.
+  Widget _answer() => Row(
+    children: [
+      Expanded(
+        child: OutlinedButton.icon(
+          key: const Key('duel_show'),
+          onPressed: _phase == _Phase.ask && !_paused ? _show : null,
+          icon: const Icon(Icons.visibility_outlined, size: 20),
+          label: FittedBox(fit: BoxFit.scaleDown, child: Text(s['duel_show'])),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(child: _mistake()),
+    ],
+  );
+
+  bool get _connected => _link?.peer ?? false;
+
   Widget _panel(bool wide) {
     final middle = _phase == _Phase.ready
         ? Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                s.f('duel_code_is', [widget.code.spaced]),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
               FilledButton.icon(
                 key: const Key('duel_start'),
                 onPressed: _start,
@@ -392,9 +485,32 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
                   child: Text(s['duel_start'], style: const TextStyle(fontSize: 20)),
                 ),
               ),
+              const SizedBox(height: 8),
+              if (_connected)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.check_circle, color: Colors.green),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(s['duel_phone_on'], key: const Key('duel_phone_on'))),
+                  ],
+                )
+              else ...[
+                OutlinedButton.icon(
+                  key: const Key('duel_phone_first'),
+                  onPressed: _phone,
+                  icon: const Icon(Icons.phone_android),
+                  label: Text(s['duel_phone']),
+                ),
+                const SizedBox(height: 4),
+                Text(s['duel_phone_or'], textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+              ],
             ],
           )
-        : Column(mainAxisSize: MainAxisSize.min, children: [_banner(), _buttons(), _mistake()]);
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [_banner(), _buttons(), const SizedBox(height: 4), _answer()],
+          );
     final count = _duel.players.length;
     if (count == 2 && wide) {
       return Row(
@@ -498,14 +614,20 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
         toolbarHeight: 44,
         title: Text(s['game_duel']),
         actions: [
-          // Also during the game: the phone may come late. The code says nothing without the teacher's key.
-          Text(widget.code.spaced, key: const Key('duel_code'), style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(width: 4),
+          IconButton(
+            key: const Key('duel_phone'),
+            tooltip: s[_connected ? 'duel_phone_on' : 'duel_phone'],
+            icon: Icon(
+              _connected ? Icons.phonelink_ring : Icons.phone_android,
+              color: _connected ? Colors.green : null,
+            ),
+            onPressed: _phone,
+          ),
           IconButton(
             key: const Key('duel_pause'),
             tooltip: s[_paused ? 'duel_resume' : 'duel_pause'],
             icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
-            onPressed: _phase == _Phase.ready || _phase == _Phase.over ? null : _pause,
+            onPressed: _canPause ? _pause : null,
           ),
         ],
       ),
