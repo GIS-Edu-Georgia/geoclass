@@ -320,6 +320,15 @@ npx wrangler deploy
 
 Run the `flutter build` line from the repository root. The migrations in `worker/migrations` (0001 to 0009 add one game each, 0010 the sign-in limit, 0011 teacher accounts); before applying a new one to the live database, keep a copy with `npx wrangler d1 export geoclass --remote --output <file>.sql`. Native apps use `https://geoclass.qgis.ge` unless built with `--dart-define=API_BASE=<url>`.
 
+### Resource page
+
+Settings → Resources (owner only) shows today's use against Cloudflare's free daily limits, storage, 30 days of requests and today's classes (`GET /api/usage`, `worker/src/usage.ts`; numbers are kept for 5 minutes). Classes and storage need nothing more. Request and row counts come from Cloudflare's analytics and need two optional secrets: an account API token with only **Account Analytics: Read**, and the account id.
+
+```bash
+npx wrangler secret put CF_ANALYTICS_TOKEN
+npx wrangler secret put CF_ACCOUNT_ID
+```
+
 ## Rebuilding the place data
 
 `assets/places.txt` comes from [GeoNames](https://www.geonames.org/) dumps `cities15000` and `GE`:

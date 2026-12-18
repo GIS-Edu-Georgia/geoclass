@@ -13,6 +13,7 @@ import 'l10n.dart';
 import 'map_data_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
+import 'usage_page.dart';
 
 class SettingsPage extends StatefulWidget {
   final Settings settings;
@@ -132,7 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   if (widget.teacherTools && _me != null) ...[
                     _title(s['account']),
-                    if (_owner)
+                    if (_owner) ...[
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.group),
@@ -141,8 +142,17 @@ class _SettingsPageState extends State<SettingsPage> {
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(builder: (_) => TeachersPage(settings: settings)),
                         ),
-                      )
-                    else
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.speed),
+                        title: Text(s['usage']),
+                        subtitle: Text(s['usage_hint']),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => UsagePage(settings: settings)),
+                        ),
+                      ),
+                    ] else
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.person),

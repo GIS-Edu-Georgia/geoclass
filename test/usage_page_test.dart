@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/settings.dart';
+import 'package:geoclass/usage_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _limits = {
+  'workerRequests': 100000,
+  'd1RowsRead': 5000000,
+  'd1RowsWritten': 100000,
+  'doRequests': 100000,
+  'dbBytes': 500000000,
+  'r2Bytes': 10000000000,
+};
+
+Map<String, dynamic> _data({String analytics = 'ok', int requests = 2340}) => {
+  'generatedAt': 1797588000,
+  'resetsAt': 1797638400,
+  'limits': _limits,
+  'analytics': analytics,
+  'problems': analytics == 'partial'
+      ? [
+          {'dataset': 'd1', 'message': 'x'},
+        ]
+      : [],
+  'today': analytics == 'not_set'
+      ? {'date': '2026-12-18'}
+      : {
+          'date': '2026-12-18',
+          'workerRequests': requests,
+          'workerErrors': 3,
+          'd1RowsRead': 3179,
+          'd1RowsWritten': 52,
+          'doRequests': 40,
+        },
+  'days': analytics == 'not_set'
+      ? []
+      : [
+          for (var i = 1; i <= 30; i++) {'date': '2026-12-${'$i'.padLeft(2, '0')}', 'workerRequests': i * 100},
+        ],
+  'classes': {'sessions': 4, 'students': 87, 'answers': 412},
+  'storage': {'dbBytes': 348160, 'r2Bytes': 29400000, 'r2Objects': 182},
+  'cached': false,
+};
+
+Future<Settings> _settings(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({'lang': 'ka'});
+  final settings = Settings();
+  await tester.runAsync(settings.load);
+  return settings;
+}
+
+void main() {
+  test('numbers and sizes read the way the page shows them', () {
+    expect(groupDigits(2340), '2 340');
+    expect(groupDigits(5000000), '5 000 000');
+    expect(groupDigits(52), '52');
+    expect(sizeOf(348160), '348 KB');
+    expect(sizeOf(29400000), '29.4 MB');
+    expect(sizeOf(10000000000), '10 GB');
+    expect(const UsageMeter('x', 50000, 100000).share, 0.5);
+    expect(const UsageMeter('x', null, 100000).share, isNull);
+    expect(const UsageMeter('x', 300000, 100000).share, 1);
+  });
+
+  testWidgets('shows today against the limits, storage, the chart and classes', (tester) async {
+    final settings = await _settings(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(settings: settings, load: (_) async => _data()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ყველაფერი რიგზეა'), findsOneWidget);
+    expect(find.text('2 340 / 100 000 · 2%'), findsOneWidget);
+    expect(find.text('3 179 / 5 000 000 · <1%'), findsOneWidget);
+    expect(find.text('სერვერის შეცდომები დღეს: 3'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('412'), 200);
+    expect(find.text('348 KB / 500 MB · <1%'), findsOneWidget);
+    expect(find.text('მაქს. 3 000 დღეში'), findsOneWidget);
+    expect(find.text('87'), findsOneWidget);
+  });
+
+  testWidgets('says when the analytics token is missing, and still shows the rest', (tester) async {
+    final settings = await _settings(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(
+          settings: settings,
+          load: (_) async => _data(analytics: 'not_set'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ანალიტიკის გასაღები ჯერ არ არის'), findsOneWidget);
+    expect(find.text('— / 100 000'), findsNWidgets(3));
+    expect(find.text('348 KB / 500 MB · <1%'), findsOneWidget);
+  });
+
+  testWidgets('turns amber past half a limit and red past 80%, and refreshes fresh', (tester) async {
+    final settings = await _settings(tester);
+    var requests = 60000;
+    final asked = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(
+          settings: settings,
+          load: (fresh) async {
+            asked.add(fresh);
+            return _data(requests: requests);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ლიმიტის ნახევარს გადასცდა'), findsOneWidget);
+    requests = 85000;
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect(find.text('ლიმიტთან ახლოსაა'), findsOneWidget);
+    expect(asked, [false, true]);
+  });
+
+  testWidgets('names the counters it could not read', (tester) async {
+    final settings = await _settings(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(
+          settings: settings,
+          load: (_) async => _data(analytics: 'partial'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ზოგი მთვლელი ვერ წავიკითხე: d1'), findsOneWidget);
+  });
+}

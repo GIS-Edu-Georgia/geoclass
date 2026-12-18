@@ -125,6 +125,9 @@ class Api {
 
   Future<void> updateTeacher(String id, Map<String, dynamic> changes) => _send('PATCH', 'teachers/$id', changes);
 
+  /// The owner's resource page: this account's Cloudflare usage against the free limits (worker/src/usage.ts).
+  Future<Map<String, dynamic>> usage({bool fresh = false}) => _send('GET', fresh ? 'usage?fresh=1' : 'usage');
+
   Future<List<SessionInfo>> sessions() async {
     final data = await _send('GET', 'sessions');
     return [for (final s in data['sessions'] as List) SessionInfo.fromJson(s as Map<String, dynamic>)];

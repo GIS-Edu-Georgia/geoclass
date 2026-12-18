@@ -27,6 +27,7 @@ import { serveArea } from './areas';
 import { duelRoute } from './duel';
 import { serveTimelapse } from './timelapse';
 import { servePhoto, templatesRoute } from './templates';
+import { usage } from './usage';
 
 export { DuelRoom } from './duel';
 
@@ -1369,6 +1370,10 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
 
   if (key === 'GET me') {
     return json({ ok: true, role: actor.admin ? 'owner' : 'teacher', name: actor.name, expiresAt: actor.expiresAt });
+  }
+  if (key === 'GET usage') {
+    requireOwner(actor);
+    return json(await usage(env, url.searchParams.get('fresh') === '1'));
   }
   if (key === 'GET backup') return backup(env, url, actor);
   if (key === 'POST restore') return restore(env, request, actor);
