@@ -94,6 +94,81 @@ void main() {
     expect(find.text('ka-e'), findsOneWidget);
   });
 
+  testWidgets('no total while an answer still waits for the connection', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    SubmissionQueue.forgetRunning();
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var online = false;
+    final api = Api(
+      client: MockClient((req) async {
+        if (!online) throw http.ClientException('offline');
+        return http.Response(jsonEncode({'ok': true, 'duplicate': false, 'score': 83}), 201);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OrderPlay(
+            ctx: PlayContext(
+              s: s,
+              lang: 'ka',
+              token: 'token-wait',
+              settings: {
+                'map': 'world',
+                'direction': 'ns',
+                'questions': [
+                  {
+                    'items': [item('a'), item('b'), item('c'), item('d')],
+                  },
+                ],
+              },
+              now: 0,
+              resetAt: 0,
+              api: api,
+              onStopped: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order_send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order_next')));
+    await tester.pumpAndSettle();
+    // A zero here would read as the score.
+    expect(find.text(s['order_done_waiting']), findsOneWidget);
+    expect(find.text(s.f('order_done', [0])), findsNothing);
+    expect(find.text(s['emergency_queued']), findsOneWidget);
+
+    online = true;
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(find.text(s.f('order_done', [83])), findsOneWidget);
+    expect(find.text(s['emergency_queued']), findsNothing);
+  });
+
+  test('names on the answer map keep off the numbers and each other', () {
+    // Four regions as they lie on a phone, 396 × 338.
+    const points = [Offset(212, 128), Offset(153, 164), Offset(285, 184), Offset(102, 206)];
+    const sizes = [Size(134, 16), Size(106, 16), Size(54, 16), Size(124, 16)];
+    const area = Size(396, 338);
+    final labels = placeLabels(points, sizes, area);
+    for (final (i, l) in labels.indexed) {
+      expect(l.size, sizes[i]);
+      expect((Offset.zero & area).intersect(l), l, reason: 'name $i runs off the map');
+      for (final p in points) {
+        expect(l.overlaps(badgeRect(p)), isFalse, reason: 'name $i covers a number');
+      }
+      for (final other in labels.skip(i + 1)) {
+        expect(l.overlaps(other), isFalse, reason: 'name $i covers another');
+      }
+    }
+    // With room all round, a name stays under its place.
+    expect(placeLabels(const [Offset(200, 150)], const [Size(60, 16)], area).single.center, const Offset(200, 164));
+  });
+
   testWidgets('an answer the server refuses opens the question again instead of waiting forever', (tester) async {
     SharedPreferences.setMockInitialValues({});
     SubmissionQueue.forgetRunning();

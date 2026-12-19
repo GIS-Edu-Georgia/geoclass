@@ -246,7 +246,12 @@ class _OrderPlayState extends State<OrderPlay> {
           padding: const EdgeInsets.all(20),
           children: [
             if (done) ...[
-              Text(s.f('order_done', [total]), key: const Key('order_done'), style: text.headlineSmall),
+              // No total while an answer waits to be sent: a zero would read as its score.
+              Text(
+                _sent.isEmpty ? s.f('order_done', [total]) : s['order_done_waiting'],
+                key: const Key('order_done'),
+                style: text.headlineSmall,
+              ),
               if (_sent.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['emergency_queued'])),
             ] else ...[

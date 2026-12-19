@@ -180,6 +180,49 @@ class _OrderAnswerViewState extends State<OrderAnswerView> {
   }
 }
 
+/// The numbered circle above the place at [at], its white rim included.
+Rect badgeRect(Offset at) => Rect.fromCircle(center: at.translate(0, -18), radius: 14);
+
+/// Where the names go on the answer map: under the place if that is free, else beside or above it, off the numbers
+/// and off each other. Where nothing is free, the spot that covers least.
+List<Rect> placeLabels(List<Offset> points, List<Size> sizes, Size area) {
+  double shared(Rect a, Rect b) => a.overlaps(b) ? a.intersect(b).width * a.intersect(b).height : 0;
+  final taken = [
+    for (final p in points) ...[badgeRect(p), Rect.fromCircle(center: p, radius: 4)],
+  ];
+  final placed = <Rect>[];
+  for (final (i, p) in points.indexed) {
+    final size = sizes[i];
+    final side = size.width / 2 + 16;
+    Rect? best;
+    var least = double.infinity;
+    for (final by in [
+      const Offset(0, 14),
+      Offset(side, 0),
+      Offset(-side, 0),
+      Offset(side, -18),
+      Offset(-side, -18),
+      Offset(0, -34 - size.height / 2),
+      const Offset(0, 30),
+    ]) {
+      var spot = Rect.fromCenter(center: p + by, width: size.width, height: size.height);
+      // Pushed back in where it would run off the map.
+      spot = spot.translate(
+        max(0, -spot.left) - max(0, spot.right - area.width),
+        max(0, -spot.top) - max(0, spot.bottom - area.height),
+      );
+      final covers = [...taken, ...placed].fold(0.0, (sum, r) => sum + shared(spot, r));
+      if (covers < least) {
+        least = covers;
+        best = spot;
+      }
+      if (covers == 0) break;
+    }
+    placed.add(best!);
+  }
+  return placed;
+}
+
 class _AnswerPainter extends CustomPainter {
   final DuelMap map;
   final List<OrderPlace> items;
@@ -257,13 +300,22 @@ class _AnswerPainter extends CustomPainter {
       }
     }
 
+    final at = [for (final p in points) toScreen(p)];
+    final labels = [
+      for (final p in items)
+        switch ((marks?[p.id], right.indexOf(p.id) + 1)) {
+          (final int mark, final pos) when mark != pos => '${p.name(s.lang)} · ${markText(mark)}',
+          _ => p.name(s.lang),
+        },
+    ];
+    final names = [for (final l in labels) _painter(l, 12, color: Colors.black)];
+    final spots = placeLabels(at, [for (final n in names) n.size], size);
     for (final (i, p) in items.indexed) {
-      final at = toScreen(points[i]);
       final pos = right.indexOf(p.id) + 1;
       final mark = marks?[p.id];
       final colour = mark == null ? _neutral : (mark == pos ? orderRight : orderWrong);
-      canvas.drawCircle(at, 4, Paint()..color = Colors.black);
-      final badge = at.translate(0, -18);
+      canvas.drawCircle(at[i], 4, Paint()..color = Colors.black);
+      final badge = at[i].translate(0, -18);
       canvas.drawCircle(badge, 13, Paint()..color = colour);
       canvas.drawCircle(
         badge,
@@ -273,46 +325,38 @@ class _AnswerPainter extends CustomPainter {
           ..color = Colors.white
           ..strokeWidth = 2,
       );
-      _text(canvas, '$pos', badge, 15, Colors.white, bold: true);
-      final label = mark == null || mark == pos ? p.name(s.lang) : '${p.name(s.lang)} · ${markText(mark)}';
-      _text(canvas, label, at.translate(0, 14), 12, Colors.black, halo: true);
+      final number = _painter('$pos', 15, color: Colors.white, weight: FontWeight.bold);
+      number.paint(canvas, badge - number.size.center(Offset.zero));
+    }
+    for (final (i, name) in names.indexed) {
+      final halo = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = Colors.white;
+      _painter(labels[i], 12, foreground: halo).paint(canvas, spots[i].topLeft);
+      name.paint(canvas, spots[i].topLeft);
     }
   }
 
-  void _text(
-    Canvas canvas,
+  TextPainter _painter(
     String text,
-    Offset centre,
-    double size,
-    Color colour, {
-    bool bold = false,
-    bool halo = false,
-  }) {
-    TextPainter painter(Paint? fg) => TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          fontFamily: canvasFont,
-          fontSize: size,
-          fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-          color: fg == null ? colour : null,
-          foreground: fg,
-        ),
+    double size, {
+    Color? color,
+    Paint? foreground,
+    FontWeight weight = FontWeight.w600,
+  }) => TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: canvasFont,
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        foreground: foreground,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    if (halo) {
-      final h = painter(
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..color = Colors.white,
-      );
-      h.paint(canvas, centre - Offset(h.width / 2, h.height / 2));
-    }
-    final t = painter(null);
-    t.paint(canvas, centre - Offset(t.width / 2, t.height / 2));
-  }
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   @override
   bool shouldRepaint(_AnswerPainter old) =>
