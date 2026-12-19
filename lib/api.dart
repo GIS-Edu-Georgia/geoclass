@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'connection.dart';
 import 'models.dart';
 import 'nicknames.dart';
 
@@ -48,8 +49,10 @@ class Api {
         await _client.send(request).timeout(const Duration(seconds: 15)),
       );
     } on TimeoutException {
+      Connection.lost();
       throw NoConnection();
     } on http.ClientException {
+      Connection.lost();
       throw NoConnection();
     }
 
@@ -57,8 +60,13 @@ class Api {
     try {
       data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     } on FormatException {
-      if (response.statusCode < 400) throw ApiError(response.statusCode, 'internal');
+      // Not the server's JSON: a Wi-Fi sign-in page or a proxy answered instead.
+      if (response.statusCode < 400) {
+        Connection.lost();
+        throw NoConnection();
+      }
     }
+    Connection.reached();
     if (response.statusCode >= 400) {
       throw ApiError(response.statusCode, data['error'] as String? ?? 'internal');
     }
@@ -80,16 +88,23 @@ class Api {
           )
           .timeout(const Duration(seconds: 60));
     } on TimeoutException {
+      Connection.lost();
       throw NoConnection();
     } on http.ClientException {
+      Connection.lost();
       throw NoConnection();
     }
     Map<String, dynamic> data = const {};
     try {
       data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     } on FormatException {
-      if (response.statusCode < 400) throw ApiError(response.statusCode, 'internal');
+      // Not the server's JSON: a Wi-Fi sign-in page or a proxy answered instead.
+      if (response.statusCode < 400) {
+        Connection.lost();
+        throw NoConnection();
+      }
     }
+    Connection.reached();
     if (response.statusCode >= 400) throw ApiError(response.statusCode, data['error'] as String? ?? 'internal');
     return data;
   }

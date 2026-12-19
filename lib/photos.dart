@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'connection.dart';
 import 'l10n.dart';
 
 /// One picture in web/aerial/index.json.
@@ -37,10 +38,15 @@ Future<List<Photo>> loadPhotos() async {
   try {
     response = await http.get(Uri.parse('$publicUrl/aerial/index.json')).timeout(const Duration(seconds: 15));
   } on Exception {
+    Connection.lost();
     throw NoConnection();
   }
-  if (response.statusCode == 404) return const [];
+  if (response.statusCode == 404) {
+    Connection.reached();
+    return const [];
+  }
   if (response.statusCode != 200) throw NoConnection();
+  Connection.reached();
   return parsePhotos(utf8.decode(response.bodyBytes));
 }
 

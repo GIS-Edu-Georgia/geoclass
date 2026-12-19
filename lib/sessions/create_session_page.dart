@@ -70,7 +70,21 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
               child: ListTile(
                 leading: Icon(big ? Icons.tv : Icons.smartphone),
                 title: Text(s[big ? 'order_mode_screen' : 'order_mode_phones']),
-                subtitle: Text(s[big ? 'order_mode_screen_hint' : 'order_mode_phones_hint']),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s[big ? 'order_mode_screen_hint' : 'order_mode_phones_hint']),
+                    const SizedBox(height: 4),
+                    // Which way works without internet (Settings → Online and offline).
+                    Row(
+                      children: [
+                        Icon(big ? Icons.wifi_off : Icons.wifi, size: 16),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text(s[big ? 'mode_offline' : 'mode_online'])),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

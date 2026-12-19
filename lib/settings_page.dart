@@ -11,6 +11,7 @@ import 'citation.dart';
 import 'files.dart';
 import 'l10n.dart';
 import 'map_data_page.dart';
+import 'offline_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
 import 'usage_page.dart';
@@ -130,6 +131,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                     selected: {settings.theme},
                     onSelectionChanged: (v) => settings.setTheme(v.first),
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.wifi_off),
+                    title: Text(s['offline_title']),
+                    subtitle: Text(s['offline_hint']),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => OfflinePage(s: s)),
+                    ),
                   ),
                   if (widget.teacherTools && _me != null) ...[
                     _title(s['account']),

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'connection.dart';
 import 'l10n.dart';
 
 const minPairs = 2;
@@ -54,10 +55,15 @@ Future<List<CardPair>> loadCardPairs() async {
   try {
     response = await http.get(Uri.parse('$publicUrl/cards/index.json')).timeout(const Duration(seconds: 15));
   } on Exception {
+    Connection.lost();
     throw NoConnection();
   }
-  if (response.statusCode == 404) return const [];
+  if (response.statusCode == 404) {
+    Connection.reached();
+    return const [];
+  }
   if (response.statusCode != 200) throw NoConnection();
+  Connection.reached();
   return parseCardPairs(utf8.decode(response.bodyBytes));
 }
 

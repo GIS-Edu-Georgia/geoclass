@@ -39,6 +39,9 @@ dependencies:
   http: ^1.6.0
   # Checks a terrain grid's sha256 against its area.json (lib/terrain). Already in the build through http.
   crypto: ^3.0.6
+  # The app's folder for the terrain areas kept on the phone (lib/terrain/area_store_io.dart). Already in the build
+  # through flutter_map's tile cache.
+  path_provider: ^2.1.6
   shared_preferences: ^2.5.6
   qr_flutter: ^4.1.0
   url_launcher: ^6.3.3

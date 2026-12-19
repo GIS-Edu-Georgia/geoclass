@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'connection.dart';
 import 'duel/duel_remote_page.dart';
 import 'home_page.dart';
 import 'settings.dart';
@@ -70,6 +71,8 @@ class App extends StatelessWidget {
           themeMode: settings.theme,
           theme: _theme(Brightness.light),
           darkTheme: _theme(Brightness.dark),
+          // Under every screen while the server can't be reached (lib/connection.dart).
+          builder: (context, child) => ConnectionBar(s: settings.s, child: child!),
           onGenerateInitialRoutes: (name) => [_route(name)],
           onGenerateRoute: (r) => _route(r.name),
         ),

@@ -1,0 +1,117 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'api.dart' show publicUrl;
+import 'l10n.dart';
+
+/// Whether the server answered the last request (lib/api.dart, lib/terrain/dem_loader.dart). Any answer counts,
+/// an error too; only no answer at all (no network, a timeout) is a lost connection.
+class Connection {
+  static final online = ValueNotifier<bool>(true);
+  static void reached() => online.value = true;
+  static void lost() => online.value = false;
+}
+
+/// Asks the server's health check whether it can be reached.
+Future<bool> serverReachable() async {
+  try {
+    final res = await http.get(Uri.parse('$publicUrl/api/health')).timeout(const Duration(seconds: 8));
+    return res.statusCode < 500;
+  } on Object {
+    return false;
+  }
+}
+
+/// Under every screen while the server can't be reached: says so, asks to connect, and checks again every 10
+/// seconds and on the button.
+class ConnectionBar extends StatefulWidget {
+  final S s;
+  final Widget child;
+
+  /// Stands in for [serverReachable] in tests.
+  final Future<bool> Function()? check;
+  const ConnectionBar({super.key, required this.s, required this.child, this.check});
+
+  @override
+  State<ConnectionBar> createState() => _ConnectionBarState();
+}
+
+class _ConnectionBarState extends State<ConnectionBar> {
+  Timer? _timer;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Connection.online.addListener(_changed);
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    Connection.online.removeListener(_changed);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (Connection.online.value) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(const Duration(seconds: 10), (_) => _check());
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _check() async {
+    if (_checking) return;
+    _checking = true;
+    if (mounted) setState(() {});
+    final ok = await (widget.check ?? serverReachable)();
+    _checking = false;
+    if (ok) {
+      Connection.reached();
+    } else if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Expanded(child: widget.child),
+        if (!Connection.online.value)
+          Material(
+            key: const Key('connection_bar'),
+            color: scheme.errorContainer,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.wifi_off, color: scheme.onErrorContainer),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(s['connection_lost'], style: TextStyle(color: scheme.onErrorContainer)),
+                    ),
+                    TextButton(
+                      key: const Key('connection_retry'),
+                      onPressed: _checking ? null : _check,
+                      child: Text(s['retry']),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

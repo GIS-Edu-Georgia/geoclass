@@ -175,6 +175,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('order_mode_phones')), findsOneWidget);
     expect(find.byKey(const Key('order_mode_screen')), findsOneWidget);
+    // Which way works without internet.
+    expect(
+      find.descendant(of: find.byKey(const Key('order_mode_screen')), matching: find.text(s['mode_offline'])),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('order_mode_phones')), matching: find.text(s['mode_online'])),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('order_mode_phones')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('order_mode_phones')), findsNothing);

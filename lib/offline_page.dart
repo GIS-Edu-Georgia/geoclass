@@ -1,0 +1,187 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+
+import 'l10n.dart';
+import 'terrain/dem_loader.dart';
+import 'terrain/elevation.dart';
+
+/// Settings → Online and offline: what works without internet, what needs it once, what always needs it; and the
+/// terrain areas kept on this phone, with a button that saves them all (docs/superpowers/specs/2026-12-19-offline-design.md).
+class OfflinePage extends StatefulWidget {
+  final S s;
+  final DemLoader? loader;
+
+  /// Stands in for kIsWeb in tests.
+  final bool? web;
+  const OfflinePage({super.key, required this.s, this.loader, this.web});
+
+  @override
+  State<OfflinePage> createState() => _OfflinePageState();
+}
+
+class _OfflinePageState extends State<OfflinePage> {
+  late final DemLoader _loader = widget.loader ?? DemLoader();
+  List<AreaSummary>? _areas;
+  Set<String> _saved = const {};
+  String? _error;
+
+  /// Areas done while saving them all; null when not saving.
+  int? _done;
+  bool _savedAll = false;
+
+  S get s => widget.s;
+  bool get _web => widget.web ?? kIsWeb;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_web) _loadAreas();
+  }
+
+  Future<void> _loadAreas() async {
+    try {
+      final areas = await _loader.catalog();
+      final saved = await _loader.saved(areas);
+      if (mounted) {
+        setState(() {
+          _areas = areas;
+          _saved = saved;
+        });
+      }
+    } on DemError catch (e) {
+      if (mounted) setState(() => _error = e.key);
+    }
+  }
+
+  Future<void> _saveAll() async {
+    final areas = _areas;
+    if (areas == null) return;
+    setState(() {
+      _error = null;
+      _savedAll = false;
+      _done = 0;
+    });
+    try {
+      await _loader.saveAll(areas, onProgress: (n) => mounted ? setState(() => _done = n) : null);
+      _savedAll = true;
+    } on DemError catch (e) {
+      _error = e.key;
+    }
+    final saved = await _loader.saved(areas);
+    if (mounted) {
+      setState(() {
+        _saved = saved;
+        _done = null;
+      });
+    }
+  }
+
+  Widget _list(String title, IconData icon, Color colour, List<String> keys) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: colour),
+              const SizedBox(width: 8),
+              Expanded(child: Text(s[title], style: text.titleMedium)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final k in keys) Padding(padding: const EdgeInsets.only(left: 32, top: 4), child: Text('• ${s[k]}')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final areas = _areas;
+    return Scaffold(
+      appBar: AppBar(title: Text(s['offline_title'])),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _list('offline_works', Icons.wifi_off, Colors.green, [
+                'offline_works_screen',
+                'offline_works_duel',
+                'offline_works_mode',
+                'offline_works_queue',
+                'offline_works_app',
+              ]),
+              _list('offline_once', Icons.download_for_offline_outlined, Colors.orange, [
+                'offline_once_areas',
+                'offline_once_tiles',
+                'offline_once_session',
+              ]),
+              _list('offline_always', Icons.wifi, scheme.error, [
+                'offline_always_teacher',
+                'offline_always_score',
+                'offline_always_photos',
+              ]),
+              const Divider(),
+              Text(s['offline_areas'], style: text.titleMedium),
+              const SizedBox(height: 8),
+              if (_web)
+                Text(s['offline_areas_web'])
+              else ...[
+                Text(s['offline_areas_hint']),
+                const SizedBox(height: 8),
+                if (areas == null && _error == null) const Center(child: CircularProgressIndicator()),
+                if (areas != null)
+                  for (final a in areas)
+                    ListTile(
+                      key: Key('offline_area_${a.id}'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: Icon(
+                        _saved.contains('${a.id}/${a.version}') ? Icons.offline_pin : Icons.cloud_outlined,
+                        color: _saved.contains('${a.id}/${a.version}') ? Colors.green : null,
+                      ),
+                      title: Text(a.name(s.lang)),
+                      subtitle: _saved.contains('${a.id}/${a.version}') ? Text(s['offline_area_saved']) : null,
+                    ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+                  ),
+                if (_savedAll && _done == null)
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s['offline_saved_all'])),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      key: const Key('offline_save_all'),
+                      onPressed: areas == null || _done != null ? null : _saveAll,
+                      icon: const Icon(Icons.download),
+                      label: Text(s['offline_save_all']),
+                    ),
+                    const SizedBox(width: 12),
+                    if (_done != null && areas != null) Text('$_done / ${areas.length}'),
+                    if (areas == null && _error != null)
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _error = null);
+                          _loadAreas();
+                        },
+                        child: Text(s['retry']),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
