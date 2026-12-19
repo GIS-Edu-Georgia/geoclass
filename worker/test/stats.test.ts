@@ -162,4 +162,13 @@ describe('usage statistics', () => {
     expect((await call('DELETE', `sessions/${edge}`)).status).toBe(200);
     expect((await stats('?days=30')).totals.sessions).toBe(live);
   });
+
+  it('finds a period\'s sessions by an index, not by reading them all', async () => {
+    const plan = await env.DB.prepare(
+      "EXPLAIN QUERY PLAN SELECT id FROM sessions s WHERE s.created_at >= ? AND s.id NOT IN (SELECT id FROM counted_sessions)",
+    )
+      .bind(0)
+      .all<{ detail: string }>();
+    expect(plan.results.map((r) => r.detail).join(' | ')).toMatch(/sessions_created/);
+  });
 });

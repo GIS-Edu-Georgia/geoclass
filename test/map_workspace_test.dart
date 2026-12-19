@@ -87,7 +87,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byKey(const Key('map_3d')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    // The model's spinner turns while it is built elsewhere: pump the page in rather than wait for stillness.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     final page = tester.widget<Relief3DPage>(find.byType(Relief3DPage));
     expect(page.grid, same(grid));
     expect(page.layers, contains(marker));
@@ -107,7 +109,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byKey(const Key('map_3d')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    // The model's spinner turns while it is built elsewhere: pump the page in rather than wait for stillness.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(tester.widget<Relief3DPage>(find.byType(Relief3DPage)).heights, isFalse);
   });
 

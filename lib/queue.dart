@@ -114,6 +114,9 @@ class SubmissionQueue {
 
   Future<int> pending() => _locked(() async => (await _read()).length);
 
+  /// The answers still waiting to be sent.
+  Future<List<Map<String, dynamic>>> waiting() => _locked(_read);
+
   /// Keeps an answer for sending. The same submission id twice is kept once.
   Future<void> add(Map<String, dynamic> submission) => _locked(() async {
     final items = await _read();

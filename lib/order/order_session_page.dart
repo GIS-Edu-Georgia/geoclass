@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -54,6 +55,15 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
   List<OrderRow> _rows = const [];
   Map<String, OrderPlace>? _places;
 
+  /// The same answers for an open answer page, which follows them as they come.
+  final _live = ValueNotifier<List<OrderRow>>(const []);
+
+  @override
+  void dispose() {
+    _live.dispose();
+    super.dispose();
+  }
+
   Map<String, dynamic> get _st => session.settings;
   String get _map => _st['map'] as String? ?? 'world';
   String get _direction => _st['direction'] as String? ?? 'ns';
@@ -76,6 +86,7 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
   @override
   void onRows(List<Map<String, dynamic>> rows) {
     _rows = [for (final r in rows) ?OrderRow.of(r)];
+    _live.value = _rows;
   }
 
   @override
@@ -118,10 +129,8 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
       MaterialPageRoute<void>(
         builder: (_) => _AnswerPage(
           title: s.f('order_question', [round + 1]),
-          rows: [
-            for (final r in _rows)
-              if (r.round == round) r,
-          ],
+          rows: _live,
+          round: round,
           items: items,
           map: _map,
           direction: _direction,
@@ -203,13 +212,15 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
 /// The answer of one question for the projector: list and map, the class's order on it, or one student's.
 class _AnswerPage extends StatefulWidget {
   final String title, map, direction, lang;
-  final List<OrderRow> rows;
+  final ValueListenable<List<OrderRow>> rows;
+  final int round;
   final List<OrderPlace> items;
   final S s;
   final Future<DuelMap> Function()? loadMap;
   const _AnswerPage({
     required this.title,
     required this.rows,
+    required this.round,
     required this.items,
     required this.map,
     required this.direction,
@@ -226,12 +237,22 @@ class _AnswerPageState extends State<_AnswerPage> {
   String? _student;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.rows,
+    builder: (context, all, _) => _page(context, [
+      for (final r in all)
+        if (r.round == widget.round) r,
+    ]),
+  );
+
+  Widget _page(BuildContext context, List<OrderRow> rows) {
     final s = widget.s;
-    final one = _student == null ? null : widget.rows.where((r) => r.participantId == _student).firstOrNull;
+    final one = _student == null ? null : rows.where((r) => r.participantId == _student).firstOrNull;
+    // A student whose answer is gone (hidden) is let go: if it comes back, the class view stays.
+    if (one == null) _student = null;
     final marks = one != null
         ? positionsOf(one.order)
-        : (widget.rows.isEmpty ? null : classPositions([for (final r in widget.rows) r.order]));
+        : (rows.isEmpty ? null : classPositions([for (final r in rows) r.order]));
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Center(
@@ -242,15 +263,16 @@ class _AnswerPageState extends State<_AnswerPage> {
             children: [
               Text(s['order_task_${widget.direction}'], style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
-              if (widget.rows.isEmpty)
+              if (rows.isEmpty)
                 Text(s['order_nobody'])
               else
                 DropdownButton<String?>(
                   key: const Key('order_who'),
-                  value: _student,
+                  // A student whose answer was deleted meanwhile: back to the class.
+                  value: one?.participantId,
                   items: [
                     DropdownMenuItem(value: null, child: Text(s['order_class'])),
-                    for (final r in widget.rows)
+                    for (final r in rows)
                       DropdownMenuItem(
                         value: r.participantId,
                         child: Text('${nickname(r.participantId, widget.lang)} · ${r.score}'),

@@ -45,6 +45,22 @@ ReliefMesh reliefMesh(ElevationGrid g, {int maxSide = 180}) {
       points.add(fromUtm(g.meta.zone, u.x, u.y));
     }
   }
+  // Empty cells counted from the top-left corner, so any block of cells is counted at once: a block between mesh
+  // points with an empty cell inside (not only at a corner) is left open rather than bridged.
+  final w1 = g.width + 1;
+  final empties = Int32List(w1 * (g.height + 1));
+  for (var y = 0; y < g.height; y++) {
+    for (var x = 0; x < g.width; x++) {
+      empties[(y + 1) * w1 + x + 1] =
+          (g.cellHeight(y, x) == null ? 1 : 0) +
+          empties[y * w1 + x + 1] +
+          empties[(y + 1) * w1 + x] -
+          empties[y * w1 + x];
+    }
+  }
+  int emptyIn(int r0, int c0, int r1, int c1) =>
+      empties[(r1 + 1) * w1 + c1 + 1] - empties[r0 * w1 + c1 + 1] - empties[(r1 + 1) * w1 + c0] + empties[r0 * w1 + c0];
+
   final tri = <int>[];
   void add(int a, int b, int c) {
     if (!heights[a].isNaN && !heights[b].isNaN && !heights[c].isNaN) tri.addAll([a, b, c]);
@@ -53,10 +69,18 @@ ReliefMesh reliefMesh(ElevationGrid g, {int maxSide = 180}) {
   for (var r = 0; r + 1 < rows.length; r++) {
     for (var c = 0; c + 1 < cols.length; c++) {
       final a = r * cols.length + c, b = a + 1, d = a + cols.length, e = d + 1;
+      final corners =
+          (heights[a].isNaN ? 1 : 0) +
+          (heights[b].isNaN ? 1 : 0) +
+          (heights[d].isNaN ? 1 : 0) +
+          (heights[e].isNaN ? 1 : 0);
+      if (emptyIn(rows[r], cols[c], rows[r + 1], cols[c + 1]) > corners) continue;
       add(a, d, b);
       add(b, d, e);
     }
   }
+  // The painter's indices are 16-bit.
+  assert(heights.length <= 65536, 'mesh too large for 16-bit indices');
   return ReliefMesh(rows, cols, heights, Int32List.fromList(tri), points);
 }
 
@@ -92,7 +116,10 @@ ProjectedMesh project(ReliefMesh m, ReliefView v, Size size, ElevationGrid g) {
   final mid = (g.meta.min + g.meta.max) / 2;
   final a = v.azimuth * pi / 180, t = v.tilt * pi / 180;
   final ca = cos(a), sa = sin(a), ct = cos(t), st = sin(t);
-  const camera = 3.0;
+  // The eye stays well beyond the tallest point, however steep the area and the exaggeration, so nothing passes
+  // behind it and turns over; ordinary areas keep the distance of 3.
+  final tallest = max((g.meta.max - mid).abs(), (g.meta.min - mid).abs()) * v.exaggeration * unit;
+  final camera = max(3.0, (sqrt1_2 + tallest) * 2.5);
   // A phone held upright has height to spare: the width sets the size.
   final s = min(size.width * 0.95, size.height * 0.85) * v.zoom;
   final cx = size.width / 2, cy = size.height / 2;

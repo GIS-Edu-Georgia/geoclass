@@ -81,14 +81,15 @@ export function statsDays(raw: string | null): number | null {
 export async function stats(env: Env, days: number | null, games: string[], now = Math.floor(Date.now() / 1000)) {
   const since = days === null ? 0 : now - days * 86400;
   const sinceDay = new Date(since * 1000).toISOString().slice(0, 10);
+  // Both parts start at the same midnight (UTC): the live sessions by the time they were made, which an index
+  // finds, the totals by their day.
   const [live, kept, teachers] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `SELECT day, teacher, game, COUNT(*) AS sessions, SUM(students) AS students, SUM(answers) AS answers, MAX(created_at) AS last
        FROM (SELECT ${DAY} AS day, coalesce(s.teacher_id, '') AS teacher, s.game, s.created_at, ${PER_SESSION}
-             FROM sessions s WHERE ${NOT_COUNTED})
-       WHERE day >= ?
+             FROM sessions s WHERE s.created_at >= ? AND ${NOT_COUNTED})
        GROUP BY day, teacher, game`,
-    ).bind(days === null ? '' : sinceDay),
+    ).bind(days === null ? Number.MIN_SAFE_INTEGER : Date.parse(`${sinceDay}T00:00:00Z`) / 1000),
     env.DB.prepare(
       `SELECT day, teacher, game, sessions, students, answers, unixepoch(day) AS last FROM usage_totals WHERE day >= ?`,
     ).bind(days === null ? '' : sinceDay),

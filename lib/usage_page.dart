@@ -67,6 +67,14 @@ class UsagePage extends StatefulWidget {
 }
 
 class _UsagePageState extends State<UsagePage> {
+  final _statsRefresh = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _statsRefresh.dispose();
+    super.dispose();
+  }
+
   Map<String, dynamic>? _data;
   String? _error;
   bool _busy = false;
@@ -104,10 +112,19 @@ class _UsagePageState extends State<UsagePage> {
         appBar: AppBar(
           title: Text(s['usage']),
           actions: [
-            IconButton(
-              tooltip: s['refresh'],
-              icon: const Icon(Icons.refresh),
-              onPressed: _busy ? null : () => _load(true),
+            // Refreshes the tab in view.
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: s['refresh'],
+                icon: const Icon(Icons.refresh),
+                onPressed: () {
+                  if (DefaultTabController.of(context).index == 1) {
+                    _statsRefresh.value++;
+                  } else if (!_busy) {
+                    _load(true);
+                  }
+                },
+              ),
             ),
           ],
           bottom: TabBar(
@@ -123,6 +140,7 @@ class _UsagePageState extends State<UsagePage> {
               _body(context),
               StatsView(
                 s: s,
+                refresh: _statsRefresh,
                 load: widget.loadStats ?? (days) => Api(teacherKey: widget.settings.teacherKey).stats(days: days),
               ),
             ],

@@ -8,6 +8,7 @@ import 'package:geoclass/api.dart';
 import 'package:geoclass/duel/duel.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/models.dart';
+import 'package:geoclass/nicknames.dart';
 import 'package:geoclass/order/order.dart';
 import 'package:geoclass/order/order_answer.dart';
 import 'package:geoclass/order/order_screen_page.dart';
@@ -101,6 +102,32 @@ void main() {
     await tester.tap(find.textContaining(' · 83').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('order_mark_wrong')), findsNWidgets(2));
+
+    // A student answers while the answer is open: it shows without going back.
+    rows.add(row('par-0000-cccc', 0, right0, 100));
+    await http.runWithClient(() async {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 100));
+    }, () => client);
+    expect(find.textContaining(nickname('par-0000-cccc', 'ka')), findsNothing);
+    await tester.tap(find.byKey(const Key('order_who')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(nickname('par-0000-cccc', 'ka')).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('${nickname('par-0000-cccc', 'ka')} · 100'), findsWidgets);
+    expect(tester.widget<OrderAnswerView>(find.byType(OrderAnswerView)).who, nickname('par-0000-cccc', 'ka'));
+
+    // Their answer goes (hidden): the class again; when it comes back, still the class.
+    Future<void> poll() => http.runWithClient(() async {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 100));
+    }, () => client);
+    final theirs = rows.removeLast();
+    await poll();
+    expect(tester.widget<OrderAnswerView>(find.byType(OrderAnswerView)).who, isNull);
+    rows.add(theirs);
+    await poll();
+    expect(tester.widget<OrderAnswerView>(find.byType(OrderAnswerView)).who, isNull);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

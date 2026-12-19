@@ -94,6 +94,57 @@ void main() {
     expect(find.text('ka-e'), findsOneWidget);
   });
 
+  testWidgets('an answer the server refuses opens the question again instead of waiting forever', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    SubmissionQueue.forgetRunning();
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var refuse = true;
+    final api = Api(
+      client: MockClient(
+        (req) async => refuse
+            ? http.Response(jsonEncode({'error': 'bad_answer'}), 400)
+            : http.Response(jsonEncode({'ok': true, 'duplicate': false, 'score': 100}), 201),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OrderPlay(
+            ctx: PlayContext(
+              s: s,
+              lang: 'ka',
+              token: 'token-order-refused',
+              settings: {
+                'map': 'world',
+                'direction': 'ns',
+                'questions': [
+                  {
+                    'items': [item('a'), item('b'), item('c'), item('d')],
+                  },
+                ],
+              },
+              now: 0,
+              resetAt: 0,
+              api: api,
+              onStopped: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order_send')));
+    await tester.pumpAndSettle();
+    expect(find.text(s['bad_answer']), findsOneWidget);
+    expect(find.text(s['emergency_queued']), findsNothing);
+    // The same question can be sent again.
+    refuse = false;
+    await tester.tap(find.byKey(const Key('order_send')));
+    await tester.pumpAndSettle();
+    expect(find.text(s.f('order_score', [100])), findsOneWidget);
+  });
+
   group('answer view', () {
     final places = orderPlacesOf('world', world, units, worldPlaces);
     final q = pickQuestions(places, 'world', 'ns', 4, 1, Random(1)).single;

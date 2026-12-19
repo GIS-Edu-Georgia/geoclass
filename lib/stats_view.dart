@@ -11,7 +11,10 @@ class StatsView extends StatefulWidget {
 
   /// The statistics for the last [days] days, or for all time when null.
   final Future<Map<String, dynamic>> Function(int? days) load;
-  const StatsView({super.key, required this.s, required this.load});
+
+  /// Each change asks the server again (the page's refresh button).
+  final Listenable? refresh;
+  const StatsView({super.key, required this.s, required this.load, this.refresh});
 
   @override
   State<StatsView> createState() => _StatsViewState();
@@ -32,7 +35,14 @@ class _StatsViewState extends State<StatsView> with AutomaticKeepAliveClientMixi
   @override
   void initState() {
     super.initState();
+    widget.refresh?.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.refresh?.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

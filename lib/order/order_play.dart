@@ -134,7 +134,18 @@ class _OrderPlayState extends State<OrderPlay> {
       widget.ctx.onStopped(refused!.replaceFirst('session_', ''));
       return;
     }
-    if (refused != null) setState(() => _error = s[refused]);
+    if (refused != null) {
+      // A round whose answer the server refused for good is no longer waiting: it opens again.
+      final waiting = {for (final i in await _queue.waiting()) (i['round'] as num?)?.toInt()};
+      if (!mounted) return;
+      setState(() {
+        _error = s[refused];
+        _sent.removeWhere((r) => !waiting.contains(r) && !_scores.containsKey(r));
+        // Back to the reopened question only from one that is done, not from one being arranged.
+        if (_at >= _questions.length || _scores.containsKey(_at) || _sent.contains(_at)) _at = _firstOpen();
+      });
+      await _save();
+    }
     if (pending > 0) _retry = Timer(const Duration(seconds: 15), _send);
   }
 

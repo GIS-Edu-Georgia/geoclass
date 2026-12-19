@@ -161,4 +161,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(settings.s['stats_none']), findsOneWidget);
   });
+
+  testWidgets('refresh on the statistics tab reloads the statistics, not the resources', (tester) async {
+    final settings = await _settings(tester);
+    var resources = 0, stats = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(
+          settings: settings,
+          load: (_) async {
+            resources++;
+            return _data();
+          },
+          loadStats: (days) async {
+            stats++;
+            return {
+              'days': days,
+              'totals': {'sessions': 0, 'students': 0, 'answers': 0},
+              'teachers': <Map<String, dynamic>>[],
+              'games': <Map<String, dynamic>>[],
+              'weeks': <Map<String, dynamic>>[],
+            };
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('usage_tab_stats')));
+    await tester.pumpAndSettle();
+    expect((resources, stats), (1, 1));
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect((resources, stats), (1, 2));
+    // Back on the first tab it refreshes the resources, and the statistics stay as they were.
+    await tester.tap(find.byKey(const Key('usage_tab_resources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pumpAndSettle();
+    expect((resources, stats), (2, 2));
+  });
 }

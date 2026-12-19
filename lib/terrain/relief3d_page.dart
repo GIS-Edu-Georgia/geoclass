@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -44,7 +45,22 @@ class Relief3DPage extends StatefulWidget {
 class Relief3DPageState extends State<Relief3DPage> {
   static const _start = ReliefView();
   ReliefView view = _start;
-  late final ReliefMesh _mesh = reliefMesh(widget.grid);
+
+  /// Built away from the main thread on opening (on the web, where there is one thread, right away).
+  ReliefMesh? _mesh;
+  bool _failed = false;
+
+  /// For tests: builds the model in place of the isolate.
+  @visibleForTesting
+  static (ReliefMesh, Uint8List, Float32List) Function((ElevationGrid, bool, double))? debugBuild;
+  late final Future<void> _prepared = _prepare();
+
+  /// Ready when the mesh and the picture from the grid are.
+  @visibleForTesting
+  Future<void> get prepared => _prepared;
+
+  @visibleForTesting
+  ui.Image? get texture => _texture;
 
   /// The picture on the model and where each mesh point lies in it, in its pixels.
   ui.Image? _texture;
@@ -70,7 +86,7 @@ class Relief3DPageState extends State<Relief3DPage> {
   @override
   void initState() {
     super.initState();
-    _fallback();
+    _prepared;
     WidgetsBinding.instance.addPostFrameCallback((_) => _captureWhenReady());
   }
 
@@ -80,6 +96,7 @@ class Relief3DPageState extends State<Relief3DPage> {
     for (final t in _timers) {
       t.cancel();
     }
+    _texture?.dispose();
     super.dispose();
   }
 
@@ -97,6 +114,7 @@ class Relief3DPageState extends State<Relief3DPage> {
         if (widget.reliefOpacity > 0) precacheImage(_shade, context),
         if (widget.slope != null) precacheImage(widget.slope!, context),
       ]);
+      await _prepared;
     } catch (_) {
       return;
     }
@@ -108,36 +126,42 @@ class Relief3DPageState extends State<Relief3DPage> {
     _timers.add(Timer(const Duration(milliseconds: 1500), _capture));
   }
 
-  /// Height colours under the shaded relief, straight from the grid: shown until the capture is ready, or for good if
-  /// it fails.
-  void _fallback() {
-    final tint = widget.heights ? heightTintPixels(grid) : plainLandPixels(grid);
-    if (widget.reliefOpacity > 0) {
-      final shade = hillshade(grid);
-      final o = widget.reliefOpacity;
-      for (var i = 0; i < shade.length; i++) {
-        if (shade[i] == 0) continue;
-        final f = 1 - o + o * shade[i] / 255;
-        for (var ch = 0; ch < 3; ch++) {
-          tint[i * 4 + ch] = (tint[i * 4 + ch] * f).round();
-        }
-      }
+  /// The mesh, and height colours under the shaded relief straight from the grid: the picture shown until the
+  /// capture is ready, or for good if it fails.
+  Future<void> _prepare() async {
+    final input = (grid, widget.heights, widget.reliefOpacity);
+    final ReliefMesh mesh;
+    final Uint8List pixels;
+    final Float32List points;
+    try {
+      final build = debugBuild;
+      (mesh, pixels, points) = build != null ? build(input) : await compute(_meshAndPicture, input);
+    } catch (_) {
+      if (!_disposed) setState(() => _failed = true);
+      return;
     }
-    final points = Float32List(_mesh.rows.length * _mesh.cols.length * 2);
-    for (var r = 0; r < _mesh.rows.length; r++) {
-      for (var c = 0; c < _mesh.cols.length; c++) {
-        final i = (r * _mesh.cols.length + c) * 2;
-        points[i] = _mesh.cols[c] + 0.5;
-        points[i + 1] = _mesh.rows[r] + 0.5;
+    if (_disposed) return;
+    setState(() => _mesh = mesh);
+    final done = Completer<void>();
+    ui.decodeImageFromPixels(pixels, grid.width, grid.height, ui.PixelFormat.rgba8888, (image) {
+      if (_disposed || _texture != null) {
+        image.dispose();
+      } else {
+        _setTexture(image, points);
       }
-    }
-    ui.decodeImageFromPixels(tint, grid.width, grid.height, ui.PixelFormat.rgba8888, (image) {
-      if (_disposed || _texture != null) return;
-      setState(() {
-        _texture = image;
-        _texturePoints = points;
-      });
+      done.complete();
     });
+    await done.future;
+  }
+
+  /// Shows [image] on the model and frees the one it replaces.
+  void _setTexture(ui.Image image, Float32List points) {
+    final old = _texture;
+    setState(() {
+      _texture = image;
+      _texturePoints = points;
+    });
+    old?.dispose();
   }
 
   /// The hidden flat map with the game's layers, as a picture, and each mesh point's place in it.
@@ -145,20 +169,21 @@ class Relief3DPageState extends State<Relief3DPage> {
     if (_disposed) return;
     try {
       final boundary = _captureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) return;
+      final mesh = _mesh;
+      if (boundary == null || mesh == null) return;
       final camera = _captureMap.camera;
-      final points = Float32List(_mesh.points.length * 2);
-      for (var i = 0; i < _mesh.points.length; i++) {
-        final o = camera.getOffsetFromOrigin(_mesh.points[i]);
+      final points = Float32List(mesh.points.length * 2);
+      for (var i = 0; i < mesh.points.length; i++) {
+        final o = camera.getOffsetFromOrigin(mesh.points[i]);
         points[i * 2] = o.dx;
         points[i * 2 + 1] = o.dy;
       }
       final image = await boundary.toImage();
-      if (_disposed) return;
-      setState(() {
-        _texture = image;
-        _texturePoints = points;
-      });
+      if (_disposed) {
+        image.dispose();
+        return;
+      }
+      _setTexture(image, points);
     } catch (_) {
       // The picture from the grid stays.
     }
@@ -240,18 +265,20 @@ class Relief3DPageState extends State<Relief3DPage> {
                   }
                 }),
                 child: LayoutBuilder(
-                  builder: (context, box) => CustomPaint(
-                    key: const Key('relief3d_view'),
-                    size: box.biggest,
-                    painter: _ReliefPainter(
-                      _mesh,
-                      view,
-                      grid,
-                      _texture,
-                      _texturePoints,
-                      scheme.surfaceContainerHighest,
-                    ),
-                  ),
+                  builder: (context, box) => _mesh == null
+                      ? Center(child: _failed ? Text(s['relief3d_failed']) : const CircularProgressIndicator())
+                      : CustomPaint(
+                          key: const Key('relief3d_view'),
+                          size: box.biggest,
+                          painter: _ReliefPainter(
+                            _mesh!,
+                            view,
+                            grid,
+                            _texture,
+                            _texturePoints,
+                            scheme.surfaceContainerHighest,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -332,6 +359,33 @@ class Relief3DPageState extends State<Relief3DPage> {
       ),
     );
   }
+}
+
+/// The mesh, the picture from the grid and where each mesh point lies in it: run by [compute], away from the main
+/// thread where there is more than one.
+(ReliefMesh, Uint8List, Float32List) _meshAndPicture((ElevationGrid, bool, double) input) {
+  final (grid, heights, opacity) = input;
+  final mesh = reliefMesh(grid);
+  final tint = heights ? heightTintPixels(grid) : plainLandPixels(grid);
+  if (opacity > 0) {
+    final shade = hillshade(grid);
+    for (var i = 0; i < shade.length; i++) {
+      if (shade[i] == 0) continue;
+      final f = 1 - opacity + opacity * shade[i] / 255;
+      for (var ch = 0; ch < 3; ch++) {
+        tint[i * 4 + ch] = (tint[i * 4 + ch] * f).round();
+      }
+    }
+  }
+  final points = Float32List(mesh.rows.length * mesh.cols.length * 2);
+  for (var r = 0; r < mesh.rows.length; r++) {
+    for (var c = 0; c < mesh.cols.length; c++) {
+      final i = (r * mesh.cols.length + c) * 2;
+      points[i] = mesh.cols[c] + 0.5;
+      points[i + 1] = mesh.rows[r] + 0.5;
+    }
+  }
+  return (mesh, tint, points);
 }
 
 class _ReliefPainter extends CustomPainter {
