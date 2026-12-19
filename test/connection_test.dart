@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/api.dart';
 import 'package:geoclass/connection.dart';
@@ -161,4 +162,33 @@ void main() {
     Connection.reached();
     await tester.pump();
   });
+
+  for (final lang in ['ka', 'en']) {
+    testWidgets('on a phone the bar stays small: it must not cover the game ($lang)', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final s = S(lang);
+      // The app's own fonts: the test font is far wider.
+      await tester.runAsync(() async {
+        for (final font in ['Roboto', 'NotoSansGeorgian']) {
+          await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf'))).load();
+        }
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: 'Roboto', fontFamilyFallback: const ['NotoSansGeorgian']),
+          builder: (context, child) => ConnectionBar(s: s, check: () async => false, child: child!),
+          home: const Scaffold(body: Text('page')),
+        ),
+      );
+      Connection.lost();
+      await tester.pump();
+      expect(s['connection_lost_short'], isNot('connection_lost_short'));
+      expect(find.text(s['connection_lost_short']), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('connection_bar'))).height, lessThanOrEqualTo(96));
+      Connection.reached();
+      await tester.pump();
+    });
+  }
 }

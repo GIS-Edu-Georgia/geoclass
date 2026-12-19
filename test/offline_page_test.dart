@@ -244,4 +244,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('MB'), findsOneWidget);
   });
+
+  testWidgets('on a phone the buttons stay above the navigation bar and within the screen while saving', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.reset);
+    final gate = Completer<void>();
+    final slow = DemLoader(
+      base: 'https://x.test',
+      store: _MemoryStore(),
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('.gz')) await gate.future;
+        return serve(req);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfflinePage(s: s, loader: slow),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> toTheEnd() async {
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+
+    await toTheEnd();
+    final save = find.byKey(const Key('offline_save_all'));
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(800 - 48));
+    await tester.tap(save);
+    await tester.pump();
+    await toTheEnd();
+    expect(tester.takeException(), isNull);
+    final stop = tester.getRect(find.byKey(const Key('offline_stop')));
+    expect(stop.right, lessThanOrEqualTo(360));
+    expect(stop.bottom, lessThanOrEqualTo(800 - 48));
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
 }

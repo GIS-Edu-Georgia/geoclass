@@ -83,6 +83,9 @@ class _ConnectionBarState extends State<ConnectionBar> {
   Widget build(BuildContext context) {
     final s = widget.s;
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    // On a phone the whole message took a quarter of the screen, over the game.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     // With the keyboard open the bar would sit under it, and the page would shrink by both: it waits.
     final show = !Connection.online.value && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(
@@ -105,7 +108,10 @@ class _ConnectionBarState extends State<ConnectionBar> {
                     Icon(Icons.wifi_off, color: scheme.onErrorContainer),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(s['connection_lost'], style: TextStyle(color: scheme.onErrorContainer)),
+                      child: Text(
+                        s[narrow ? 'connection_lost_short' : 'connection_lost'],
+                        style: (narrow ? text.bodySmall : text.bodyMedium)?.copyWith(color: scheme.onErrorContainer),
+                      ),
                     ),
                     TextButton(
                       key: const Key('connection_retry'),
