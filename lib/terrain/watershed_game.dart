@@ -280,73 +280,76 @@ class _WatershedSetupPageState extends State<WatershedSetupPage> {
         ),
       ],
     ),
-    body: FutureBuilder<List<AreaSummary>>(
-      future: _catalog,
-      builder: (context, snap) {
-        if (snap.hasError) {
-          final e = snap.error;
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(s[e is DemError ? e.key : 'dem_bad_data']),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => setState(() {
-                    _catalog = _loader.catalog();
-                  }),
-                  child: Text(s['retry']),
-                ),
-              ],
-            ),
-          );
-        }
-        final areas = snap.data;
-        if (areas == null) return const Center(child: CircularProgressIndicator());
-        final area = _area ??= areas.isEmpty ? null : areas.first;
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
+    body: SafeArea(
+      top: false,
+      child: FutureBuilder<List<AreaSummary>>(
+        future: _catalog,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            final e = snap.error;
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final a in areas)
-                    ChoiceChip(
-                      label: Text(a.name(s.lang)),
-                      selected: a.id == area?.id,
-                      onSelected: (_) => setState(() {
-                        _area = a;
-                        _outlet = null;
-                        _problem = null;
-                        _missed = false;
-                      }),
-                    ),
+                  Text(s[e is DemError ? e.key : 'dem_bad_data']),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => setState(() {
+                      _catalog = _loader.catalog();
+                    }),
+                    child: Text(s['retry']),
+                  ),
                 ],
               ),
-            ),
-            Expanded(
-              child: area == null
-                  ? Center(child: Text(s['dem_not_found']))
-                  : AreaMap(
-                      key: ValueKey('${area.id}/${area.version}'),
-                      loader: _loader,
-                      id: area.id,
-                      version: area.version,
-                      s: s,
-                      builder: (context, grid) => FlowMap(
+            );
+          }
+          final areas = snap.data;
+          if (areas == null) return const Center(child: CircularProgressIndicator());
+          final area = _area ??= areas.isEmpty ? null : areas.first;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final a in areas)
+                      ChoiceChip(
+                        label: Text(a.name(s.lang)),
+                        selected: a.id == area?.id,
+                        onSelected: (_) => setState(() {
+                          _area = a;
+                          _outlet = null;
+                          _problem = null;
+                          _missed = false;
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: area == null
+                    ? Center(child: Text(s['dem_not_found']))
+                    : AreaMap(
+                        key: ValueKey('${area.id}/${area.version}'),
                         loader: _loader,
                         id: area.id,
                         version: area.version,
                         s: s,
-                        builder: (context, flow) => _workspace(grid, flow),
+                        builder: (context, grid) => FlowMap(
+                          loader: _loader,
+                          id: area.id,
+                          version: area.version,
+                          s: s,
+                          builder: (context, flow) => _workspace(grid, flow),
+                        ),
                       ),
-                    ),
-            ),
-          ],
-        );
-      },
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 

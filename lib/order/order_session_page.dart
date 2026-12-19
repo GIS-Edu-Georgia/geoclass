@@ -255,43 +255,46 @@ class _AnswerPageState extends State<_AnswerPage> {
         : (rows.isEmpty ? null : classPositions([for (final r in rows) r.order]));
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(s['order_task_${widget.direction}'], style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              if (rows.isEmpty)
-                Text(s['order_nobody'])
-              else
-                DropdownButton<String?>(
-                  key: const Key('order_who'),
-                  // A student whose answer was deleted meanwhile: back to the class.
-                  value: one?.participantId,
-                  items: [
-                    DropdownMenuItem(value: null, child: Text(s['order_class'])),
-                    for (final r in rows)
-                      DropdownMenuItem(
-                        value: r.participantId,
-                        child: Text('${nickname(r.participantId, widget.lang)} · ${r.score}'),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _student = v),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(s['order_task_${widget.direction}'], style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                if (rows.isEmpty)
+                  Text(s['order_nobody'])
+                else
+                  DropdownButton<String?>(
+                    key: const Key('order_who'),
+                    // A student whose answer was deleted meanwhile: back to the class.
+                    value: one?.participantId,
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(s['order_class'])),
+                      for (final r in rows)
+                        DropdownMenuItem(
+                          value: r.participantId,
+                          child: Text('${nickname(r.participantId, widget.lang)} · ${r.score}'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _student = v),
+                  ),
+                const SizedBox(height: 8),
+                OrderAnswerView(
+                  s: s,
+                  lang: widget.lang,
+                  map: widget.map,
+                  direction: widget.direction,
+                  items: widget.items,
+                  marks: marks,
+                  who: one == null ? null : nickname(one.participantId, widget.lang),
+                  loadMap: widget.loadMap,
                 ),
-              const SizedBox(height: 8),
-              OrderAnswerView(
-                s: s,
-                lang: widget.lang,
-                map: widget.map,
-                direction: widget.direction,
-                items: widget.items,
-                marks: marks,
-                who: one == null ? null : nickname(one.participantId, widget.lang),
-                loadMap: widget.loadMap,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

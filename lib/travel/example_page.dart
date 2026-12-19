@@ -17,15 +17,20 @@ class ExamplePage extends StatelessWidget {
     final lang = s.lang == 'en' ? 'en' : 'ka';
     return Scaffold(
       appBar: AppBar(title: Text(s['example_button'])),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: slides + 1,
-        itemBuilder: (context, i) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: i == 0 ? SizedBox(width: double.infinity, child: _intro(context, lang)) : _slide(context, lang, i),
+      body: SafeArea(
+        top: false,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: slides + 1,
+          itemBuilder: (context, i) => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: i == 0
+                    ? SizedBox(width: double.infinity, child: _intro(context, lang))
+                    : _slide(context, lang, i),
+              ),
             ),
           ),
         ),

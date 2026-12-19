@@ -198,164 +198,171 @@ class Relief3DPageState extends State<Relief3DPage> {
     final capture = _captureSize;
     return Scaffold(
       appBar: AppBar(title: Text(s.f('relief3d_title', [s.lang == 'ka' ? grid.meta.ka : grid.meta.en]))),
-      body: Stack(
-        children: [
-          // Far off screen: painted, so it can be captured, but never seen.
-          Positioned(
-            left: -capture.width - 10000,
-            top: 0,
-            width: capture.width,
-            height: capture.height,
-            child: RepaintBoundary(
-              key: _captureKey,
-              child: FlutterMap(
-                mapController: _captureMap,
-                options: MapOptions(
-                  initialCameraFit: CameraFit.bounds(
-                    bounds: LatLngBounds.fromPoints(outline),
-                    padding: EdgeInsets.zero,
+      body: SafeArea(
+        top: false,
+        child: Stack(
+          children: [
+            // Far off screen: painted, so it can be captured, but never seen.
+            Positioned(
+              left: -capture.width - 10000,
+              top: 0,
+              width: capture.width,
+              height: capture.height,
+              child: RepaintBoundary(
+                key: _captureKey,
+                child: FlutterMap(
+                  mapController: _captureMap,
+                  options: MapOptions(
+                    initialCameraFit: CameraFit.bounds(
+                      bounds: LatLngBounds.fromPoints(outline),
+                      padding: EdgeInsets.zero,
+                    ),
+                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                    backgroundColor: Colors.transparent,
                   ),
-                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-                  backgroundColor: Colors.transparent,
-                ),
-                children: [
-                  OverlayImageLayer(
-                    overlayImages: [
-                      RotatedOverlayImage(
-                        topLeftCorner: outline[3],
-                        bottomLeftCorner: outline[0],
-                        bottomRightCorner: outline[1],
-                        imageProvider: _base,
-                        gaplessPlayback: true,
-                      ),
-                      if (widget.reliefOpacity > 0)
+                  children: [
+                    OverlayImageLayer(
+                      overlayImages: [
                         RotatedOverlayImage(
                           topLeftCorner: outline[3],
                           bottomLeftCorner: outline[0],
                           bottomRightCorner: outline[1],
-                          imageProvider: _shade,
-                          opacity: widget.reliefOpacity,
+                          imageProvider: _base,
                           gaplessPlayback: true,
                         ),
-                    ],
-                  ),
-                  if (widget.slope != null) gridOverlay(outline, widget.slope!),
-                  ...widget.layers,
-                ],
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Listener(
-              onPointerSignal: (e) {
-                if (e is PointerScrollEvent) {
-                  setState(() => view = view.copyWith(zoom: view.zoom * (e.scrollDelta.dy > 0 ? 0.9 : 1.1)));
-                }
-              },
-              child: GestureDetector(
-                onScaleStart: (_) => _scaleStart = view.zoom,
-                onScaleUpdate: (d) => setState(() {
-                  if (d.pointerCount > 1) {
-                    view = view.copyWith(zoom: _scaleStart * d.scale);
-                  } else {
-                    view = view.copyWith(
-                      azimuth: view.azimuth - d.focalPointDelta.dx * 0.4,
-                      tilt: view.tilt + d.focalPointDelta.dy * 0.3,
-                    );
-                  }
-                }),
-                child: LayoutBuilder(
-                  builder: (context, box) => _mesh == null
-                      ? Center(child: _failed ? Text(s['relief3d_failed']) : const CircularProgressIndicator())
-                      : CustomPaint(
-                          key: const Key('relief3d_view'),
-                          size: box.biggest,
-                          painter: _ReliefPainter(
-                            _mesh!,
-                            view,
-                            grid,
-                            _texture,
-                            _texturePoints,
-                            scheme.surfaceContainerHighest,
+                        if (widget.reliefOpacity > 0)
+                          RotatedOverlayImage(
+                            topLeftCorner: outline[3],
+                            bottomLeftCorner: outline[0],
+                            bottomRightCorner: outline[1],
+                            imageProvider: _shade,
+                            opacity: widget.reliefOpacity,
+                            gaplessPlayback: true,
                           ),
-                        ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Column(
-              children: [
-                Material(
-                  shape: const CircleBorder(),
-                  color: scheme.surface.withValues(alpha: 0.85),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Transform.rotate(
-                      key: const Key('relief3d_north'),
-                      angle: -view.azimuth * pi / 180,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.navigation, color: scheme.error),
-                          Text(s['relief3d_north'], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FloatingActionButton.small(
-                  key: const Key('relief3d_reset'),
-                  heroTag: 'relief3d_reset',
-                  tooltip: s['relief3d_reset'],
-                  onPressed: _reset,
-                  child: const Icon(Icons.restart_alt),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 8,
-            right: 8,
-            bottom: 8,
-            child: Material(
-              color: scheme.surface.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.f('relief3d_exaggeration', [view.exaggeration.toStringAsFixed(1)])),
-                    Slider(
-                      key: const Key('relief3d_exaggeration'),
-                      min: ReliefView.minExaggeration,
-                      max: ReliefView.maxExaggeration,
-                      divisions: 8,
-                      value: view.exaggeration,
-                      onChanged: (v) => setState(() => view = view.copyWith(exaggeration: v)),
-                    ),
-                    Wrap(
-                      spacing: 12,
-                      children: [
-                        if (widget.heights) Text(s.f('relief3d_range', [grid.meta.min.round(), grid.meta.max.round()])),
-                        Text(s['relief3d_hint'], style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(grid.meta.credit, style: Theme.of(context).textTheme.bodySmall),
-                    ),
+                    if (widget.slope != null) gridOverlay(outline, widget.slope!),
+                    ...widget.layers,
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned.fill(
+              child: Listener(
+                onPointerSignal: (e) {
+                  if (e is PointerScrollEvent) {
+                    setState(() => view = view.copyWith(zoom: view.zoom * (e.scrollDelta.dy > 0 ? 0.9 : 1.1)));
+                  }
+                },
+                child: GestureDetector(
+                  onScaleStart: (_) => _scaleStart = view.zoom,
+                  onScaleUpdate: (d) => setState(() {
+                    if (d.pointerCount > 1) {
+                      view = view.copyWith(zoom: _scaleStart * d.scale);
+                    } else {
+                      view = view.copyWith(
+                        azimuth: view.azimuth - d.focalPointDelta.dx * 0.4,
+                        tilt: view.tilt + d.focalPointDelta.dy * 0.3,
+                      );
+                    }
+                  }),
+                  child: LayoutBuilder(
+                    builder: (context, box) => _mesh == null
+                        ? Center(child: _failed ? Text(s['relief3d_failed']) : const CircularProgressIndicator())
+                        : CustomPaint(
+                            key: const Key('relief3d_view'),
+                            size: box.biggest,
+                            painter: _ReliefPainter(
+                              _mesh!,
+                              view,
+                              grid,
+                              _texture,
+                              _texturePoints,
+                              scheme.surfaceContainerHighest,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Column(
+                children: [
+                  Material(
+                    shape: const CircleBorder(),
+                    color: scheme.surface.withValues(alpha: 0.85),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Transform.rotate(
+                        key: const Key('relief3d_north'),
+                        angle: -view.azimuth * pi / 180,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.navigation, color: scheme.error),
+                            Text(
+                              s['relief3d_north'],
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FloatingActionButton.small(
+                    key: const Key('relief3d_reset'),
+                    heroTag: 'relief3d_reset',
+                    tooltip: s['relief3d_reset'],
+                    onPressed: _reset,
+                    child: const Icon(Icons.restart_alt),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Material(
+                color: scheme.surface.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.f('relief3d_exaggeration', [view.exaggeration.toStringAsFixed(1)])),
+                      Slider(
+                        key: const Key('relief3d_exaggeration'),
+                        min: ReliefView.minExaggeration,
+                        max: ReliefView.maxExaggeration,
+                        divisions: 8,
+                        value: view.exaggeration,
+                        onChanged: (v) => setState(() => view = view.copyWith(exaggeration: v)),
+                      ),
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          if (widget.heights)
+                            Text(s.f('relief3d_range', [grid.meta.min.round(), grid.meta.max.round()])),
+                          Text(s['relief3d_hint'], style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(grid.meta.credit, style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

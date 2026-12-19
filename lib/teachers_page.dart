@@ -175,47 +175,50 @@ class _TeachersPageState extends State<TeachersPage> {
         icon: const Icon(Icons.person_add),
         label: Text(s['teacher_add']),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: _error != null
-              ? Center(child: Text(_error!))
-              : teachers == null
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  children: [
-                    Text(s['teachers_note'], style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 8),
-                    if (teachers.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Center(child: Text(s['teachers_none'])),
-                      ),
-                    for (final t in teachers)
-                      Card(
-                        child: ListTile(
-                          leading: Icon(t.active ? Icons.person : Icons.person_off),
-                          title: Text(t.name),
-                          subtitle: Text('${_state(t)} · ${s.f('teacher_sessions', [t.sessions])}'),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (v) => switch (v) {
-                              'extend' => _extend(t),
-                              'revoke' => _run(() => _api.updateTeacher(t.id, {'revoked': true})),
-                              _ => _run(() => _api.updateTeacher(t.id, {'revoked': false})),
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(value: 'extend', child: Text(s['teacher_extend'])),
-                              if (t.revokedAt == null)
-                                PopupMenuItem(value: 'revoke', child: Text(s['teacher_revoke']))
-                              else
-                                PopupMenuItem(value: 'restore', child: Text(s['teacher_unrevoke'])),
-                            ],
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: _error != null
+                ? Center(child: Text(_error!))
+                : teachers == null
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    children: [
+                      Text(s['teachers_note'], style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 8),
+                      if (teachers.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Center(child: Text(s['teachers_none'])),
+                        ),
+                      for (final t in teachers)
+                        Card(
+                          child: ListTile(
+                            leading: Icon(t.active ? Icons.person : Icons.person_off),
+                            title: Text(t.name),
+                            subtitle: Text('${_state(t)} · ${s.f('teacher_sessions', [t.sessions])}'),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (v) => switch (v) {
+                                'extend' => _extend(t),
+                                'revoke' => _run(() => _api.updateTeacher(t.id, {'revoked': true})),
+                                _ => _run(() => _api.updateTeacher(t.id, {'revoked': false})),
+                              },
+                              itemBuilder: (_) => [
+                                PopupMenuItem(value: 'extend', child: Text(s['teacher_extend'])),
+                                if (t.revokedAt == null)
+                                  PopupMenuItem(value: 'revoke', child: Text(s['teacher_revoke']))
+                                else
+                                  PopupMenuItem(value: 'restore', child: Text(s['teacher_unrevoke'])),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

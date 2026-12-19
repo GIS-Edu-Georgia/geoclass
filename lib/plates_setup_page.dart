@@ -48,73 +48,76 @@ class _PlatesSetupPageState extends State<PlatesSetupPage> {
     final available = shapes?.where((x) => _groups.contains(x.group)).length ?? 0;
     return Scaffold(
       appBar: AppBar(title: Text(s['plates_title'])),
-      body: shapes == null
-          ? const Center(child: CircularProgressIndicator())
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    _title(s['plates_group']),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final g in plateGroups)
-                          FilterChip(
-                            label: Text('${s['plates_group_$g']} · ${shapes.where((x) => x.group == g).length}'),
-                            selected: _groups.contains(g),
-                            onSelected: (on) => setState(() => on ? _groups.add(g) : _groups.remove(g)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    _title(s['plates_count']),
-                    SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: [for (final c in plateCounts) ButtonSegment(value: c, label: Text('$c'))],
-                      selected: {_count},
-                      onSelectionChanged: (v) => setState(() => _count = v.first),
-                    ),
-                    const SizedBox(height: 20),
-                    _title(s['plates_palette']),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final p in ['mix', for (final p in platePalettes) p.id])
-                          ButtonSegment(
-                            value: p,
-                            label: FittedBox(fit: BoxFit.scaleDown, child: Text(s['plates_palette_$p'])),
-                          ),
-                      ],
-                      selected: {_palette},
-                      onSelectionChanged: (v) => setState(() => _palette = v.first),
-                    ),
-                    const SizedBox(height: 16),
-                    if (_groups.isEmpty)
-                      Text(
-                        s['plates_none'],
-                        style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
-                      )
-                    else if (available < _count)
-                      Text(s.f('plates_only', [available]), style: text.bodySmall),
-                    const SizedBox(height: 8),
-                    Text(s['plates_how'], style: text.bodySmall),
-                    const SizedBox(height: 8),
-                    const MapCredit(plateCredits, alignment: WrapAlignment.start),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _groups.isEmpty
-                          ? null
-                          : () => Navigator.pop(context, makeDeck(shapes, _groups, _count, _palette, Random())),
-                      icon: const Icon(Icons.check),
-                      label: Padding(padding: const EdgeInsets.all(8), child: Text(s['create'])),
-                    ),
-                  ],
+      body: SafeArea(
+        top: false,
+        child: shapes == null
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      _title(s['plates_group']),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final g in plateGroups)
+                            FilterChip(
+                              label: Text('${s['plates_group_$g']} · ${shapes.where((x) => x.group == g).length}'),
+                              selected: _groups.contains(g),
+                              onSelected: (on) => setState(() => on ? _groups.add(g) : _groups.remove(g)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      _title(s['plates_count']),
+                      SegmentedButton<int>(
+                        showSelectedIcon: false,
+                        segments: [for (final c in plateCounts) ButtonSegment(value: c, label: Text('$c'))],
+                        selected: {_count},
+                        onSelectionChanged: (v) => setState(() => _count = v.first),
+                      ),
+                      const SizedBox(height: 20),
+                      _title(s['plates_palette']),
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final p in ['mix', for (final p in platePalettes) p.id])
+                            ButtonSegment(
+                              value: p,
+                              label: FittedBox(fit: BoxFit.scaleDown, child: Text(s['plates_palette_$p'])),
+                            ),
+                        ],
+                        selected: {_palette},
+                        onSelectionChanged: (v) => setState(() => _palette = v.first),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_groups.isEmpty)
+                        Text(
+                          s['plates_none'],
+                          style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
+                        )
+                      else if (available < _count)
+                        Text(s.f('plates_only', [available]), style: text.bodySmall),
+                      const SizedBox(height: 8),
+                      Text(s['plates_how'], style: text.bodySmall),
+                      const SizedBox(height: 8),
+                      const MapCredit(plateCredits, alignment: WrapAlignment.start),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _groups.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, makeDeck(shapes, _groups, _count, _palette, Random())),
+                        icon: const Icon(Icons.check),
+                        label: Padding(padding: const EdgeInsets.all(8), child: Text(s['create'])),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }

@@ -107,56 +107,59 @@ class _StudentModePageState extends State<StudentModePage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s['student_mode_title'])),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                s[scannerAvailable ? 'student_mode_intro' : 'student_mode_intro_web'],
-                style: theme.textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 24),
-              if (scannerAvailable) ...[
-                FilledButton.icon(
-                  key: const Key('student_scan'),
-                  onPressed: _scan,
-                  icon: const Icon(Icons.qr_code_scanner, size: 28),
-                  label: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text(s['scan_qr'], style: const TextStyle(fontSize: 18)),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  s[scannerAvailable ? 'student_mode_intro' : 'student_mode_intro_web'],
+                  style: theme.textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 24),
+                if (scannerAvailable) ...[
+                  FilledButton.icon(
+                    key: const Key('student_scan'),
+                    onPressed: _scan,
+                    icon: const Icon(Icons.qr_code_scanner, size: 28),
+                    label: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(s['scan_qr'], style: const TextStyle(fontSize: 18)),
+                    ),
                   ),
+                  const SizedBox(height: 16),
+                  Text(s['join_steps'], style: theme.textTheme.bodyMedium),
+                ] else
+                  Text(s['join_steps_web'], style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 28),
+                Text(s['join_by_link'], style: theme.textTheme.titleSmall),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('student_link'),
+                  controller: _link,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.go,
+                  decoration: InputDecoration(
+                    labelText: s['join_link_label'],
+                    hintText: s['join_link_hint'],
+                    border: const OutlineInputBorder(),
+                    errorText: _error == null ? null : s[_error!],
+                    errorMaxLines: 3,
+                  ),
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  onSubmitted: (_) => _open(),
                 ),
-                const SizedBox(height: 16),
-                Text(s['join_steps'], style: theme.textTheme.bodyMedium),
-              ] else
-                Text(s['join_steps_web'], style: theme.textTheme.bodyMedium),
-              const SizedBox(height: 28),
-              Text(s['join_by_link'], style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('student_link'),
-                controller: _link,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                textInputAction: TextInputAction.go,
-                decoration: InputDecoration(
-                  labelText: s['join_link_label'],
-                  hintText: s['join_link_hint'],
-                  border: const OutlineInputBorder(),
-                  errorText: _error == null ? null : s[_error!],
-                  errorMaxLines: 3,
-                ),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                onSubmitted: (_) => _open(),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(key: const Key('student_open'), onPressed: _open, child: Text(s['join_open'])),
-            ],
+                const SizedBox(height: 12),
+                OutlinedButton(key: const Key('student_open'), onPressed: _open, child: Text(s['join_open'])),
+              ],
+            ),
           ),
         ),
       ),

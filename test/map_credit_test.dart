@@ -79,6 +79,24 @@ void main() {
     }
   });
 
+  testWidgets('settings end above the navigation bar Android draws over the app', (tester) async {
+    tester.view.physicalSize = const Size(600, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'lang': 'ka'});
+    final settings = Settings();
+    await tester.runAsync(settings.load);
+    await tester.pumpWidget(MaterialApp(home: SettingsPage(settings: settings, teacherTools: false)));
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(tester.getRect(find.byType(GithubCard)).bottom, lessThanOrEqualTo(800 - 48));
+  });
+
   for (final lang in ['ka', 'en']) {
     testWidgets('settings open the page about the map data ($lang)', (tester) async {
       tester.view.physicalSize = const Size(600, 4000);

@@ -100,7 +100,7 @@ class _ModePage extends StatelessWidget {
             ),
           ],
         ),
-        body: Center(
+        body: SafeArea(top: false, child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: ListView(
@@ -131,7 +131,7 @@ class _ModePage extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        )),
       );
 }
 
@@ -229,7 +229,7 @@ class _TeacherKeyPageState extends State<TeacherKeyPage> {
             ),
           ],
         ),
-        body: Center(
+        body: SafeArea(top: false, child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: ListView(
@@ -267,7 +267,7 @@ class _TeacherKeyPageState extends State<TeacherKeyPage> {
               ],
             ),
           ),
-        ),
+        )),
       );
 }
 
@@ -606,7 +606,7 @@ class _SessionListState extends State<_SessionList> {
             : const Icon(Icons.add),
         label: Text(s['new_session']),
       ),
-      body: Center(
+      body: SafeArea(top: false, child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1280),
           child: _error != null && _sessions == null
@@ -622,7 +622,7 @@ class _SessionListState extends State<_SessionList> {
               ? const CircularProgressIndicator()
               : _grid(_sessions!),
         ),
-      ),
+      )),
     );
   }
 }

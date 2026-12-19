@@ -120,92 +120,95 @@ class _CardsSetupPageState extends State<CardsSetupPage> {
           ),
         ],
       ),
-      body: _failed
-          ? Center(
-              child: FilledButton(onPressed: _load, child: Text(s['retry'])),
-            )
-          : pairs == null
-          ? const Center(child: CircularProgressIndicator())
-          : pairs.isEmpty
-          ? _message(s['cards_none'])
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(s['cards_rotation'], style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2)),
-                      segments: [
-                        for (final r in rotations)
-                          ButtonSegment(
-                            value: r,
-                            label: FittedBox(fit: BoxFit.scaleDown, child: Text(s['cards_rot_$r'])),
-                          ),
-                      ],
-                      selected: {_rotation},
-                      onSelectionChanged: (v) => setState(() => _rotation = v.first),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _arrow && _rotation != 'none',
-                      title: Text(s['cards_arrow']),
-                      subtitle: Text(s['cards_arrow_note']),
-                      onChanged: _rotation == 'none' ? null : (v) => setState(() => _arrow = v),
-                    ),
-                    OfflineAnswersSwitch(s: s, value: _offline, onChanged: (v) => setState(() => _offline = v)),
-                    const Divider(),
-                    Row(
-                      children: [
-                        Expanded(child: Text(s.f('setup_chosen', [_chosen.length, pairs.length]))),
-                        OutlinedButton.icon(
-                          onPressed: _pickRandom,
-                          icon: const Icon(Icons.casino),
-                          label: Text(s.f('cards_random', [_randomCount])),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final level in const [1, 2, 3])
-                          if (pairs.any((p) => p.level == level))
-                            ActionChip(
-                              label: Text(s.f('cards_level_pick', [level])),
-                              onPressed: () => _pickLevel(level),
+      body: SafeArea(
+        top: false,
+        child: _failed
+            ? Center(
+                child: FilledButton(onPressed: _load, child: Text(s['retry'])),
+              )
+            : pairs == null
+            ? const Center(child: CircularProgressIndicator())
+            : pairs.isEmpty
+            ? _message(s['cards_none'])
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(s['cards_rotation'], style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2)),
+                        segments: [
+                          for (final r in rotations)
+                            ButtonSegment(
+                              value: r,
+                              label: FittedBox(fit: BoxFit.scaleDown, child: Text(s['cards_rot_$r'])),
                             ),
-                      ],
-                    ),
-                    if (!enough)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          s.f('cards_pick_more', [minPairs]),
-                          style: TextStyle(color: Theme.of(context).colorScheme.error),
-                        ),
+                        ],
+                        selected: {_rotation},
+                        onSelectionChanged: (v) => setState(() => _rotation = v.first),
                       ),
-                    const SizedBox(height: 8),
-                    for (final p in pairs)
-                      CheckboxListTile(
+                      SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        value: _chosen.contains(p.a),
-                        secondary: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [_thumb(p.a), const SizedBox(width: 4), _thumb(p.b)],
-                        ),
-                        title: Text(widget.lang == 'en' && p.en.isNotEmpty ? p.en : p.ka),
-                        subtitle: Text(s.f('cards_level', [p.level])),
-                        onChanged: (v) => _toggle(p, v!),
+                        value: _arrow && _rotation != 'none',
+                        title: Text(s['cards_arrow']),
+                        subtitle: Text(s['cards_arrow_note']),
+                        onChanged: _rotation == 'none' ? null : (v) => setState(() => _arrow = v),
                       ),
-                    const Center(child: CardsCredit()),
-                  ],
+                      OfflineAnswersSwitch(s: s, value: _offline, onChanged: (v) => setState(() => _offline = v)),
+                      const Divider(),
+                      Row(
+                        children: [
+                          Expanded(child: Text(s.f('setup_chosen', [_chosen.length, pairs.length]))),
+                          OutlinedButton.icon(
+                            onPressed: _pickRandom,
+                            icon: const Icon(Icons.casino),
+                            label: Text(s.f('cards_random', [_randomCount])),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final level in const [1, 2, 3])
+                            if (pairs.any((p) => p.level == level))
+                              ActionChip(
+                                label: Text(s.f('cards_level_pick', [level])),
+                                onPressed: () => _pickLevel(level),
+                              ),
+                        ],
+                      ),
+                      if (!enough)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            s.f('cards_pick_more', [minPairs]),
+                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      for (final p in pairs)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _chosen.contains(p.a),
+                          secondary: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [_thumb(p.a), const SizedBox(width: 4), _thumb(p.b)],
+                          ),
+                          title: Text(widget.lang == 'en' && p.en.isNotEmpty ? p.en : p.ka),
+                          subtitle: Text(s.f('cards_level', [p.level])),
+                          onChanged: (v) => _toggle(p, v!),
+                        ),
+                      const Center(child: CardsCredit()),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }

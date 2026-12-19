@@ -476,7 +476,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
           children: [
             _liveMap,
             Positioned(
-              bottom: 40,
+              bottom: 40 + MediaQuery.paddingOf(context).bottom, // above Android's navigation bar
               right: 8,
               child: Card(
                 child: Padding(
@@ -534,7 +534,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
                 NavigationDestination(icon: const Icon(Icons.list), label: s['answers']),
               ],
             ),
-      body: !hasMap
+      body: SafeArea(top: false, child: !hasMap
           ? panel()
           : wide
           ? Row(
@@ -544,7 +544,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
                 SizedBox(width: 380, child: panel()),
               ],
             )
-          : IndexedStack(index: _tab, children: [_liveMap, panel()]),
+          : IndexedStack(index: _tab, children: [_liveMap, panel()])),
     );
   }
 }

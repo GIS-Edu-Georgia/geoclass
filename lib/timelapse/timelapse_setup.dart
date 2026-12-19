@@ -392,77 +392,80 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
             ),
           ],
         ),
-        body: _error != null
-            ? Center(child: Text(_error!))
-            : name == null || data == null || site == null
-            ? const Center(child: CircularProgressIndicator())
-            : LayoutBuilder(
-                builder: (context, box) {
-                  final d = _which == 0 ? _a : _b;
-                  final year = _which == 0 ? data.yearA : data.yearB;
-                  final colour = _which == 0 ? Colors.amber : Colors.cyanAccent;
-                  final controls = ListView(
-                    padding: const EdgeInsets.all(12),
-                    children: [
-                      Text(s['timelapse_editor_hint']),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Text(s['timelapse_year_a']),
-                          const SizedBox(width: 8),
-                          _yearPicker(0, site.frames, data.yearA),
-                          const SizedBox(width: 16),
-                          Text(s['timelapse_year_b']),
-                          const SizedBox(width: 8),
-                          _yearPicker(1, site.frames, data.yearB),
-                        ],
-                      ),
-                      if (data.yearA >= data.yearB)
-                        Text(s['timelapse_unfinished_years'], style: TextStyle(color: scheme.error)),
-                      const SizedBox(height: 12),
-                      SegmentedButton<int>(
-                        key: const Key('timelapse_which'),
-                        segments: [
-                          ButtonSegment(value: 0, label: Text('${s['timelapse_year_a']} ${data.yearA}')),
-                          ButtonSegment(value: 1, label: Text('${s['timelapse_year_b']} ${data.yearB}')),
-                        ],
-                        selected: {_which},
-                        onSelectionChanged: (v) => setState(() => _which = v.first),
-                      ),
-                      const SizedBox(height: 8),
-                      drawTools(s, d, _set),
-                      const SizedBox(height: 8),
-                      Text(
-                        '${s['timelapse_year_a']} ${data.yearA}: ${km2Text(outlineArea(_a.outline))} km² · '
-                        '${s['timelapse_year_b']} ${data.yearB}: ${km2Text(outlineArea(_b.outline))} km²',
-                      ),
-                      Text(s.f('timelapse_change', [changeText(outlineArea(_a.outline), outlineArea(_b.outline))])),
-                      const SizedBox(height: 8),
-                      Text(site.attribution.join(' · '), style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  );
-                  final map = FrameMap(
-                    controller: _map,
-                    site: site,
-                    frame: site.frameOf(year),
-                    onTap: _tap,
-                    layers: [outlineLayer(d.rings, colour), ...draftLayers(d.draft, colour)],
-                  );
-                  return box.maxWidth >= 900
-                      ? Row(
+        body: SafeArea(
+          top: false,
+          child: _error != null
+              ? Center(child: Text(_error!))
+              : name == null || data == null || site == null
+              ? const Center(child: CircularProgressIndicator())
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final d = _which == 0 ? _a : _b;
+                    final year = _which == 0 ? data.yearA : data.yearB;
+                    final colour = _which == 0 ? Colors.amber : Colors.cyanAccent;
+                    final controls = ListView(
+                      padding: const EdgeInsets.all(12),
+                      children: [
+                        Text(s['timelapse_editor_hint']),
+                        const SizedBox(height: 12),
+                        Row(
                           children: [
-                            Expanded(child: map),
-                            SizedBox(width: 360, child: controls),
+                            Text(s['timelapse_year_a']),
+                            const SizedBox(width: 8),
+                            _yearPicker(0, site.frames, data.yearA),
+                            const SizedBox(width: 16),
+                            Text(s['timelapse_year_b']),
+                            const SizedBox(width: 8),
+                            _yearPicker(1, site.frames, data.yearB),
                           ],
-                        )
-                      : Column(
-                          children: [
-                            Expanded(flex: 3, child: map),
-                            Expanded(flex: 2, child: controls),
+                        ),
+                        if (data.yearA >= data.yearB)
+                          Text(s['timelapse_unfinished_years'], style: TextStyle(color: scheme.error)),
+                        const SizedBox(height: 12),
+                        SegmentedButton<int>(
+                          key: const Key('timelapse_which'),
+                          segments: [
+                            ButtonSegment(value: 0, label: Text('${s['timelapse_year_a']} ${data.yearA}')),
+                            ButtonSegment(value: 1, label: Text('${s['timelapse_year_b']} ${data.yearB}')),
                           ],
-                        );
-                },
-              ),
+                          selected: {_which},
+                          onSelectionChanged: (v) => setState(() => _which = v.first),
+                        ),
+                        const SizedBox(height: 8),
+                        drawTools(s, d, _set),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${s['timelapse_year_a']} ${data.yearA}: ${km2Text(outlineArea(_a.outline))} km² · '
+                          '${s['timelapse_year_b']} ${data.yearB}: ${km2Text(outlineArea(_b.outline))} km²',
+                        ),
+                        Text(s.f('timelapse_change', [changeText(outlineArea(_a.outline), outlineArea(_b.outline))])),
+                        const SizedBox(height: 8),
+                        Text(site.attribution.join(' · '), style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    );
+                    final map = FrameMap(
+                      controller: _map,
+                      site: site,
+                      frame: site.frameOf(year),
+                      onTap: _tap,
+                      layers: [outlineLayer(d.rings, colour), ...draftLayers(d.draft, colour)],
+                    );
+                    return box.maxWidth >= 900
+                        ? Row(
+                            children: [
+                              Expanded(child: map),
+                              SizedBox(width: 360, child: controls),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              Expanded(flex: 3, child: map),
+                              Expanded(flex: 2, child: controls),
+                            ],
+                          );
+                  },
+                ),
+        ),
       ),
     );
   }

@@ -146,143 +146,150 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s['puzzle_title'])),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              _title(s['puzzle_kind']),
-              _choice(puzzleKinds, _kind, 'puzzle_kind_', (v) {
-                _kind = v;
-                // A hexagon has no quarter turn: it turns by sixths.
-                if (v == 'hex' && _rotation == 'quarter') _rotation = 'any';
-              }),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(s['puzzle_kind_${_kind}_note'], style: theme.textTheme.bodySmall),
-              ),
-              if (_kind != 'regions') ...[
-                _title(s['puzzle_area']),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(_kind),
-                  initialValue: _area,
-                  isExpanded: true,
-                  decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
-                  items: [for (final a in areas) DropdownMenuItem(value: a, child: Text(areaName(a)))],
-                  onChanged: (v) => setState(() => _area = v ?? 'georgia'),
-                ),
-              ],
-              if (_kind == 'grid') ...[
-                _title(s['puzzle_size']),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final n in puzzleSizes)
-                      ChoiceChip(label: Text('$n'), selected: n == _size, onSelected: (_) => setState(() => _size = n)),
-                  ],
-                ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              children: [
+                _title(s['puzzle_kind']),
+                _choice(puzzleKinds, _kind, 'puzzle_kind_', (v) {
+                  _kind = v;
+                  // A hexagon has no quarter turn: it turns by sixths.
+                  if (v == 'hex' && _rotation == 'quarter') _rotation = 'any';
+                }),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    s.f('puzzle_size_value', [spec.rows, spec.cols, spec.rows * spec.cols]),
-                    style: theme.textTheme.bodySmall,
+                  child: Text(s['puzzle_kind_${_kind}_note'], style: theme.textTheme.bodySmall),
+                ),
+                if (_kind != 'regions') ...[
+                  _title(s['puzzle_area']),
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(_kind),
+                    initialValue: _area,
+                    isExpanded: true,
+                    decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+                    items: [for (final a in areas) DropdownMenuItem(value: a, child: Text(areaName(a)))],
+                    onChanged: (v) => setState(() => _area = v ?? 'georgia'),
                   ),
-                ),
-              ],
-              if (_kind == 'hex') ...[
-                _title(s['puzzle_size']),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final n in puzzleHexSizes)
-                      ChoiceChip(
-                        label: Text('$n'),
-                        selected: n == _hexSize,
-                        onSelected: (_) => setState(() => _hexSize = n),
-                      ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    s.f('puzzle_hex_value', [spec.rows, board.pieces.length]),
-                    style: theme.textTheme.bodySmall,
+                ],
+                if (_kind == 'grid') ...[
+                  _title(s['puzzle_size']),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final n in puzzleSizes)
+                        ChoiceChip(
+                          label: Text('$n'),
+                          selected: n == _size,
+                          onSelected: (_) => setState(() => _size = n),
+                        ),
+                    ],
                   ),
-                ),
-              ],
-              _title(s['puzzle_rotation']),
-              if (_kind == 'hex')
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final v in const ['none', 'any'])
-                      ChoiceChip(
-                        label: Text(s[puzzleRotationLabel(v, hex: true)]),
-                        selected: v == _rotation,
-                        onSelected: (_) => setState(() => _rotation = v),
-                      ),
-                  ],
-                )
-              else
-                _choice(puzzleRotations, _rotation, 'cards_rot_', (v) => _rotation = v),
-              _title(s['puzzle_help']),
-              _choice(puzzleHelps, _help, 'puzzle_help_', (v) => _help = v),
-              if (!spec.cut) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      s.f('puzzle_size_value', [spec.rows, spec.cols, spec.rows * spec.cols]),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+                if (_kind == 'hex') ...[
+                  _title(s['puzzle_size']),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final n in puzzleHexSizes)
+                        ChoiceChip(
+                          label: Text('$n'),
+                          selected: n == _hexSize,
+                          onSelected: (_) => setState(() => _hexSize = n),
+                        ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      s.f('puzzle_hex_value', [spec.rows, board.pieces.length]),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+                _title(s['puzzle_rotation']),
+                if (_kind == 'hex')
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final v in const ['none', 'any'])
+                        ChoiceChip(
+                          label: Text(s[puzzleRotationLabel(v, hex: true)]),
+                          selected: v == _rotation,
+                          onSelected: (_) => setState(() => _rotation = v),
+                        ),
+                    ],
+                  )
+                else
+                  _choice(puzzleRotations, _rotation, 'cards_rot_', (v) => _rotation = v),
+                _title(s['puzzle_help']),
+                _choice(puzzleHelps, _help, 'puzzle_help_', (v) => _help = v),
+                if (!spec.cut) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(s['puzzle_names']),
+                    subtitle: Text(s['puzzle_names_note']),
+                    value: _names,
+                    onChanged: (v) => setState(() => _names = v),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 SwitchListTile(
+                  key: const Key('puzzle_sample'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(s['puzzle_names']),
-                  subtitle: Text(s['puzzle_names_note']),
-                  value: _names,
-                  onChanged: (v) => setState(() => _names = v),
+                  title: Text(s['puzzle_sample']),
+                  subtitle: Text(s['puzzle_sample_note']),
+                  value: _sample,
+                  onChanged: (v) => setState(() => _sample = v),
                 ),
-              ],
-              const SizedBox(height: 8),
-              SwitchListTile(
-                key: const Key('puzzle_sample'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(s['puzzle_sample']),
-                subtitle: Text(s['puzzle_sample_note']),
-                value: _sample,
-                onChanged: (v) => setState(() => _sample = v),
-              ),
-              _title(s['puzzle_look']),
-              _choice(puzzleLooks, _look, 'puzzle_look_', (v) => _look = v),
-              if (_look == 'map') ...[
-                _title(s['puzzle_base']),
-                _choice(puzzleBases, _base, 'puzzle_base_', (v) => _base = v),
-              ],
-              _title(s['puzzle_preview']),
-              Text(s.f('puzzle_pieces', [board.pieces.length]), style: theme.textTheme.bodyMedium),
-              const SizedBox(height: 8),
-              AspectRatio(
-                aspectRatio: board.size.aspectRatio,
-                child: LayoutBuilder(
-                  builder: (context, box) => ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: CustomPaint(
-                      size: box.biggest,
-                      painter: BoardPainter(
-                        board: board,
-                        art: _art,
-                        placed: {for (final p in board.pieces) p.index},
-                        lang: widget.lang,
-                        background: theme.colorScheme.surfaceContainerHighest,
-                        ink: theme.colorScheme.onSurface,
-                        scale: box.maxWidth / board.size.width,
-                        names: _names,
+                _title(s['puzzle_look']),
+                _choice(puzzleLooks, _look, 'puzzle_look_', (v) => _look = v),
+                if (_look == 'map') ...[
+                  _title(s['puzzle_base']),
+                  _choice(puzzleBases, _base, 'puzzle_base_', (v) => _base = v),
+                ],
+                _title(s['puzzle_preview']),
+                Text(s.f('puzzle_pieces', [board.pieces.length]), style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                AspectRatio(
+                  aspectRatio: board.size.aspectRatio,
+                  child: LayoutBuilder(
+                    builder: (context, box) => ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CustomPaint(
+                        size: box.biggest,
+                        painter: BoardPainter(
+                          board: board,
+                          art: _art,
+                          placed: {for (final p in board.pieces) p.index},
+                          lang: widget.lang,
+                          background: theme.colorScheme.surfaceContainerHighest,
+                          ink: theme.colorScheme.onSurface,
+                          scale: box.maxWidth / board.size.width,
+                          names: _names,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              PuzzleCredit(spec: spec, map: _look == 'map'),
-            ],
+                const SizedBox(height: 4),
+                PuzzleCredit(spec: spec, map: _look == 'map'),
+              ],
+            ),
           ),
         ),
       ),

@@ -124,53 +124,56 @@ class _EvidenceSetupPageState extends State<EvidenceSetupPage> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(s['ev_setup_hint']),
-              const SizedBox(height: 12),
-              OfflineAnswersSwitch(s: s, value: _offline, onChanged: (v) => setState(() => _offline = v)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: full ? null : _edit,
-                    icon: const Icon(Icons.add),
-                    label: Text(s['ev_add']),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: full || _index == null ? null : _addRandom,
-                    icon: const Icon(Icons.casino),
-                    label: Text(s['ev_add_random']),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (_tasks.isEmpty) Text(s['setup_empty']),
-              for (final (i, t) in _tasks.indexed)
-                Card(
-                  child: ListTile(
-                    leading: CircleAvatar(child: Text('${i + 1}')),
-                    title: Text(t.title),
-                    subtitle: Text(
-                      '${s['ev_kind_${t.kind}']} · ${t.shown.toUpperCase()} → ${t.ask.toUpperCase()} · ${_questionLetters(s, t)}'
-                      '${t.converter ? '' : ' · ${s['ev_no_converter']}'}'
-                      '${t.offence == null ? '' : '\n${s['ev_offence_${t.offence}']}'}',
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(s['ev_setup_hint']),
+                const SizedBox(height: 12),
+                OfflineAnswersSwitch(s: s, value: _offline, onChanged: (v) => setState(() => _offline = v)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: full ? null : _edit,
+                      icon: const Icon(Icons.add),
+                      label: Text(s['ev_add']),
                     ),
-                    onTap: () => _edit(i),
-                    trailing: IconButton(
-                      tooltip: s['delete'],
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => setState(() => _tasks = [..._tasks]..removeAt(i)),
+                    OutlinedButton.icon(
+                      onPressed: full || _index == null ? null : _addRandom,
+                      icon: const Icon(Icons.casino),
+                      label: Text(s['ev_add_random']),
                     ),
-                  ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: 12),
+                if (_tasks.isEmpty) Text(s['setup_empty']),
+                for (final (i, t) in _tasks.indexed)
+                  Card(
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text('${i + 1}')),
+                      title: Text(t.title),
+                      subtitle: Text(
+                        '${s['ev_kind_${t.kind}']} · ${t.shown.toUpperCase()} → ${t.ask.toUpperCase()} · ${_questionLetters(s, t)}'
+                        '${t.converter ? '' : ' · ${s['ev_no_converter']}'}'
+                        '${t.offence == null ? '' : '\n${s['ev_offence_${t.offence}']}'}',
+                      ),
+                      onTap: () => _edit(i),
+                      trailing: IconButton(
+                        tooltip: s['delete'],
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => setState(() => _tasks = [..._tasks]..removeAt(i)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -300,150 +303,153 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(s['ev_kind'], style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final k in evidenceKinds)
-                    ButtonSegment(
-                      value: k,
-                      icon: Icon(k == 'receipt' ? Icons.receipt_long : Icons.videocam),
-                      label: Text(s['ev_kind_$k']),
-                    ),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (v) => setState(() => _kind = v.first),
-              ),
-              if (_kind == 'receipt') ...[
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  key: const Key('ev_offence'),
-                  initialValue: _offence,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: s['ev_receipt_offence'], border: const OutlineInputBorder()),
-                  items: [
-                    for (final MapEntry(key: o, value: (_, icon)) in evidenceOffences.entries)
-                      DropdownMenuItem(
-                        value: o,
-                        child: Row(
-                          children: [
-                            Icon(icon, size: 20),
-                            const SizedBox(width: 10),
-                            Expanded(child: Text(s['ev_offence_$o'], overflow: TextOverflow.ellipsis)),
-                          ],
-                        ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(s['ev_kind'], style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final k in evidenceKinds)
+                      ButtonSegment(
+                        value: k,
+                        icon: Icon(k == 'receipt' ? Icons.receipt_long : Icons.videocam),
+                        label: Text(s['ev_kind_$k']),
                       ),
                   ],
-                  onChanged: (v) => setState(() => _offence = v!),
+                  selected: {_kind},
+                  onSelectionChanged: (v) => setState(() => _kind = v.first),
                 ),
-              ],
-              const SizedBox(height: 16),
-              Text(s['ev_point'], style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _coordCtl,
-                decoration: InputDecoration(
-                  labelText: s['setup_add_label'],
-                  hintText: '41.69380, 44.80150',
-                  errorText: _coordError,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: _typed,
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 260,
-                  child: FlutterMap(
-                    mapController: _map,
-                    options: MapOptions(
-                      initialCenter: _point ?? const LatLng(42.2, 43.5),
-                      initialZoom: _point == null ? 6.5 : 13,
-                      minZoom: 2,
-                      onTap: (_, p) => _tapped(p),
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      ),
-                    ),
-                    children: [
-                      ...baseLayers(BaseMap.osm, 1),
-                      MarkerLayer(
-                        markers: [
-                          if (_point != null)
-                            Marker(
-                              point: _point!,
-                              width: 40,
-                              height: 40,
-                              alignment: Alignment.topCenter,
-                              child: Icon(Icons.location_pin, size: 40, color: theme.colorScheme.error),
-                            ),
-                        ],
-                      ),
-                      ...mapFurniture(BaseMap.osm),
+                if (_kind == 'receipt') ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    key: const Key('ev_offence'),
+                    initialValue: _offence,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: s['ev_receipt_offence'], border: const OutlineInputBorder()),
+                    items: [
+                      for (final MapEntry(key: o, value: (_, icon)) in evidenceOffences.entries)
+                        DropdownMenuItem(
+                          value: o,
+                          child: Row(
+                            children: [
+                              Icon(icon, size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(s['ev_offence_$o'], overflow: TextOverflow.ellipsis)),
+                            ],
+                          ),
+                        ),
                     ],
+                    onChanged: (v) => setState(() => _offence = v!),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              _formats(s['ev_shown'], _shown, (v) => setState(() => _shown = v)),
-              const SizedBox(height: 12),
-              _formats(s['ev_ask'], _ask, (v) => setState(() => _ask = v)),
-              const SizedBox(height: 12),
-              Text(s['ev_questions'], style: theme.textTheme.titleSmall),
-              for (final q in evidenceQuestions)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _questions.contains(q),
-                  title: Text(s['ev_setup_q_$q']),
-                  onChanged: (v) =>
-                      setState(() => _questions = v! ? ({..._questions, q}) : ({..._questions}..remove(q))),
-                ),
-              if (_questions.contains('name')) ...[
-                const SizedBox(height: 4),
+                ],
+                const SizedBox(height: 16),
+                Text(s['ev_point'], style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
                 TextField(
-                  controller: _namesCtl,
-                  minLines: 2,
-                  maxLines: 6,
-                  onChanged: (_) => setState(() {}),
+                  controller: _coordCtl,
                   decoration: InputDecoration(
-                    labelText: s['ev_names'],
-                    helperText: s['ev_names_hint'],
-                    helperMaxLines: 3,
+                    labelText: s['setup_add_label'],
+                    hintText: '41.69380, 44.80150',
+                    errorText: _coordError,
                     border: const OutlineInputBorder(),
                   ),
+                  onChanged: _typed,
                 ),
-              ],
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _converter,
-                title: Text(s['ev_converter_on']),
-                onChanged: (v) => setState(() => _converter = v),
-              ),
-              if (problem != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(problem, style: TextStyle(color: theme.colorScheme.error)),
-                ),
-              if (task != null) ...[
                 const SizedBox(height: 8),
-                Text(s['ev_preview'], style: theme.textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: _kind == 'receipt' ? 420 : 300),
-                    child: EvidencePicture(s: s, task: task),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 260,
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: _point ?? const LatLng(42.2, 43.5),
+                        initialZoom: _point == null ? 6.5 : 13,
+                        minZoom: 2,
+                        onTap: (_, p) => _tapped(p),
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                        ),
+                      ),
+                      children: [
+                        ...baseLayers(BaseMap.osm, 1),
+                        MarkerLayer(
+                          markers: [
+                            if (_point != null)
+                              Marker(
+                                point: _point!,
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.topCenter,
+                                child: Icon(Icons.location_pin, size: 40, color: theme.colorScheme.error),
+                              ),
+                          ],
+                        ),
+                        ...mapFurniture(BaseMap.osm),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                _formats(s['ev_shown'], _shown, (v) => setState(() => _shown = v)),
+                const SizedBox(height: 12),
+                _formats(s['ev_ask'], _ask, (v) => setState(() => _ask = v)),
+                const SizedBox(height: 12),
+                Text(s['ev_questions'], style: theme.textTheme.titleSmall),
+                for (final q in evidenceQuestions)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _questions.contains(q),
+                    title: Text(s['ev_setup_q_$q']),
+                    onChanged: (v) =>
+                        setState(() => _questions = v! ? ({..._questions, q}) : ({..._questions}..remove(q))),
+                  ),
+                if (_questions.contains('name')) ...[
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: _namesCtl,
+                    minLines: 2,
+                    maxLines: 6,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: s['ev_names'],
+                      helperText: s['ev_names_hint'],
+                      helperMaxLines: 3,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _converter,
+                  title: Text(s['ev_converter_on']),
+                  onChanged: (v) => setState(() => _converter = v),
+                ),
+                if (problem != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(problem, style: TextStyle(color: theme.colorScheme.error)),
+                  ),
+                if (task != null) ...[
+                  const SizedBox(height: 8),
+                  Text(s['ev_preview'], style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: _kind == 'receipt' ? 420 : 300),
+                      child: EvidencePicture(s: s, task: task),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

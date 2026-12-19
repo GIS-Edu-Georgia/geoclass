@@ -157,29 +157,32 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
           ),
         ],
       ),
-      body: all == null
-          ? const Center(child: CircularProgressIndicator())
-          : LayoutBuilder(
-              builder: (context, box) {
-                final form = _form(st);
-                final preview = st == null ? null : _preview(all, st);
-                if (box.maxWidth >= 1000 && preview != null) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        top: false,
+        child: all == null
+            ? const Center(child: CircularProgressIndicator())
+            : LayoutBuilder(
+                builder: (context, box) {
+                  final form = _form(st);
+                  final preview = st == null ? null : _preview(all, st);
+                  if (box.maxWidth >= 1000 && preview != null) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 520, child: form),
+                        Expanded(child: preview),
+                      ],
+                    );
+                  }
+                  return ListView(
                     children: [
-                      SizedBox(width: 520, child: form),
-                      Expanded(child: preview),
+                      form,
+                      if (preview != null) SizedBox(height: 460, child: preview),
                     ],
                   );
-                }
-                return ListView(
-                  children: [
-                    form,
-                    if (preview != null) SizedBox(height: 460, child: preview),
-                  ],
-                );
-              },
-            ),
+                },
+              ),
+      ),
     );
   }
 

@@ -128,7 +128,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
           ),
         ],
       ),
-      body: Center(
+      body: SafeArea(top: false, child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
@@ -236,7 +236,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

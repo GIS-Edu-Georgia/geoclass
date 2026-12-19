@@ -30,7 +30,7 @@ class _AreasPageState extends State<AreasPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(s['terrain_areas'])),
-    body: FutureBuilder<List<AreaSummary>>(
+    body: SafeArea(top: false, child: FutureBuilder<List<AreaSummary>>(
       future: _catalog,
       builder: (context, snap) {
         if (snap.hasError) {
@@ -86,7 +86,7 @@ class _AreasPageState extends State<AreasPage> {
           ],
         );
       },
-    ),
+    )),
   );
 }
 

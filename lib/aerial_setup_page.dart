@@ -86,7 +86,7 @@ class _AerialSetupPageState extends State<AerialSetupPage> {
           ),
         ],
       ),
-      body: _failed
+      body: SafeArea(top: false, child: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(s['retry'])))
           : photos == null
               ? const Center(child: CircularProgressIndicator())
@@ -122,7 +122,7 @@ class _AerialSetupPageState extends State<AerialSetupPage> {
                           ],
                         ),
                       ),
-                    ),
+                    )),
     );
   }
 }

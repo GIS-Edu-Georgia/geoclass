@@ -355,48 +355,51 @@ class _TemplateEditorPageState extends State<TemplateEditorPage> {
                 icon: const Icon(Icons.add_location_alt),
                 label: Text(s['emergency_add_point']),
               ),
-        body: _error != null
-            ? Center(child: Text(_error!))
-            : name == null
-            ? const Center(child: CircularProgressIndicator())
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 700),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                    children: [
-                      Text(s.f('emergency_points_count', [_points.length, maxPoints])),
-                      const SizedBox(height: 8),
-                      for (final (i, p) in _points.indexed)
-                        Card(
-                          child: ListTile(
-                            key: Key('emergency_point_$i'),
-                            leading: CircleAvatar(child: Text('${i + 1}')),
-                            title: Text(p.title.isEmpty ? s['emergency_untitled'] : p.title),
-                            subtitle: Text(
-                              [
-                                formatAs(p.format, p.lat, p.lon),
-                                s['format_${p.format}'],
-                                s.f('emergency_photos_count', [p.photos.length]),
-                                if (p.missing() != null) s['emergency_unfinished_${p.missing()}'],
-                              ].join(' · '),
-                            ),
-                            onTap: () => _editPoint(i),
-                            trailing: IconButton(
-                              tooltip: s['delete'],
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => setState(() {
-                                _dropped.addAll(p.photos.map((x) => x.id));
-                                _points = [..._points]..removeAt(i);
-                                _changed = true;
-                              }),
+        body: SafeArea(
+          top: false,
+          child: _error != null
+              ? Center(child: Text(_error!))
+              : name == null
+              ? const Center(child: CircularProgressIndicator())
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 700),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      children: [
+                        Text(s.f('emergency_points_count', [_points.length, maxPoints])),
+                        const SizedBox(height: 8),
+                        for (final (i, p) in _points.indexed)
+                          Card(
+                            child: ListTile(
+                              key: Key('emergency_point_$i'),
+                              leading: CircleAvatar(child: Text('${i + 1}')),
+                              title: Text(p.title.isEmpty ? s['emergency_untitled'] : p.title),
+                              subtitle: Text(
+                                [
+                                  formatAs(p.format, p.lat, p.lon),
+                                  s['format_${p.format}'],
+                                  s.f('emergency_photos_count', [p.photos.length]),
+                                  if (p.missing() != null) s['emergency_unfinished_${p.missing()}'],
+                                ].join(' · '),
+                              ),
+                              onTap: () => _editPoint(i),
+                              trailing: IconButton(
+                                tooltip: s['delete'],
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => setState(() {
+                                  _dropped.addAll(p.photos.map((x) => x.id));
+                                  _points = [..._points]..removeAt(i);
+                                  _changed = true;
+                                }),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -541,170 +544,176 @@ class _PointEditorPageState extends State<PointEditorPage> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(s['emergency_place_hint']),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 280,
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCenter: at ?? const LatLng(42.2, 43.5),
-                      initialZoom: at == null ? 6.5 : 15,
-                      minZoom: 5,
-                      onTap: (_, p) => _place(p),
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      ),
-                    ),
-                    children: [
-                      ...baseLayers(BaseMap.osm, 1),
-                      if (at != null)
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: at,
-                              width: 36,
-                              height: 36,
-                              alignment: Alignment.topCenter,
-                              child: Icon(Icons.location_on, color: scheme.error, size: 36),
-                            ),
-                          ],
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(s['emergency_place_hint']),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 280,
+                    child: FlutterMap(
+                      options: MapOptions(
+                        initialCenter: at ?? const LatLng(42.2, 43.5),
+                        initialZoom: at == null ? 6.5 : 15,
+                        minZoom: 5,
+                        onTap: (_, p) => _place(p),
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                         ),
-                      ...mapFurniture(BaseMap.osm),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('emergency_point_coords'),
-                controller: _coords,
-                decoration: InputDecoration(
-                  labelText: s['setup_add_label'],
-                  hintText: '41.69380, 44.80150',
-                  errorText: _coordError,
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(tooltip: s['ok'], icon: const Icon(Icons.check), onPressed: _typed),
-                ),
-                onSubmitted: (_) => _typed(),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: const Key('emergency_point_format'),
-                initialValue: _format,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: s['emergency_format_asked'], border: const OutlineInputBorder()),
-                items: [for (final f in emergencyFormats) DropdownMenuItem(value: f, child: Text(s['format_$f']))],
-                onChanged: (v) => setState(() => _format = v ?? _format),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('emergency_point_title'),
-                controller: _title,
-                maxLength: maxTitle,
-                decoration: InputDecoration(labelText: s['emergency_title'], border: const OutlineInputBorder()),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('emergency_point_text'),
-                controller: _text,
-                maxLength: maxText,
-                minLines: 3,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  labelText: s['emergency_scenario'],
-                  helperText: s['emergency_scenario_hint'],
-                  helperMaxLines: 3,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(s['emergency_facts'], style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 8),
-              factsFields(
-                s: s,
-                kind: _kind,
-                people: _people,
-                injured: _injured,
-                landmark: _landmark,
-                onKind: (v) => setState(() => _kind = v),
-                onPeople: (v) => setState(() => _people = v),
-                onInjured: (v) => setState(() => _injured = v),
-                minPeople: 1,
-              ),
-              const SizedBox(height: 16),
-              Text(s.f('emergency_photos', [minPhotos, maxPhotos]), style: Theme.of(context).textTheme.titleSmall),
-              Text(s['emergency_photos_hint'], style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 8),
-              RadioGroup<int>(
-                groupValue: _best,
-                onChanged: (v) => setState(() => _best = v ?? _best),
-                child: Column(
-                  children: [
-                    for (final (i, p) in _photos.indexed)
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 120,
-                                height: 90,
-                                child: Image.network(
-                                  photoUrl(widget.templateId, p.id),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Radio<int>(key: Key('emergency_best_$i'), value: i),
-                                        Expanded(child: Text(s['emergency_best'])),
-                                        IconButton(
-                                          tooltip: s['delete'],
-                                          icon: const Icon(Icons.delete_outline),
-                                          onPressed: () => _removePhoto(i),
-                                        ),
-                                      ],
-                                    ),
-                                    TextField(
-                                      key: Key('emergency_note_$i'),
-                                      controller: _notes[i],
-                                      maxLength: maxNote,
-                                      decoration: InputDecoration(labelText: s['emergency_note'], isDense: true),
-                                    ),
-                                  ],
-                                ),
+                      ),
+                      children: [
+                        ...baseLayers(BaseMap.osm, 1),
+                        if (at != null)
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: at,
+                                width: 36,
+                                height: 36,
+                                alignment: Alignment.topCenter,
+                                child: Icon(Icons.location_on, color: scheme.error, size: 36),
                               ),
                             ],
                           ),
+                        ...mapFurniture(BaseMap.osm),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('emergency_point_coords'),
+                  controller: _coords,
+                  decoration: InputDecoration(
+                    labelText: s['setup_add_label'],
+                    hintText: '41.69380, 44.80150',
+                    errorText: _coordError,
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(tooltip: s['ok'], icon: const Icon(Icons.check), onPressed: _typed),
+                  ),
+                  onSubmitted: (_) => _typed(),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: const Key('emergency_point_format'),
+                  initialValue: _format,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: s['emergency_format_asked'],
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [for (final f in emergencyFormats) DropdownMenuItem(value: f, child: Text(s['format_$f']))],
+                  onChanged: (v) => setState(() => _format = v ?? _format),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const Key('emergency_point_title'),
+                  controller: _title,
+                  maxLength: maxTitle,
+                  decoration: InputDecoration(labelText: s['emergency_title'], border: const OutlineInputBorder()),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('emergency_point_text'),
+                  controller: _text,
+                  maxLength: maxText,
+                  minLines: 3,
+                  maxLines: 6,
+                  decoration: InputDecoration(
+                    labelText: s['emergency_scenario'],
+                    helperText: s['emergency_scenario_hint'],
+                    helperMaxLines: 3,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(s['emergency_facts'], style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                factsFields(
+                  s: s,
+                  kind: _kind,
+                  people: _people,
+                  injured: _injured,
+                  landmark: _landmark,
+                  onKind: (v) => setState(() => _kind = v),
+                  onPeople: (v) => setState(() => _people = v),
+                  onInjured: (v) => setState(() => _injured = v),
+                  minPeople: 1,
+                ),
+                const SizedBox(height: 16),
+                Text(s.f('emergency_photos', [minPhotos, maxPhotos]), style: Theme.of(context).textTheme.titleSmall),
+                Text(s['emergency_photos_hint'], style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                RadioGroup<int>(
+                  groupValue: _best,
+                  onChanged: (v) => setState(() => _best = v ?? _best),
+                  child: Column(
+                    children: [
+                      for (final (i, p) in _photos.indexed)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 120,
+                                  height: 90,
+                                  child: Image.network(
+                                    photoUrl(widget.templateId, p.id),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Radio<int>(key: Key('emergency_best_$i'), value: i),
+                                          Expanded(child: Text(s['emergency_best'])),
+                                          IconButton(
+                                            tooltip: s['delete'],
+                                            icon: const Icon(Icons.delete_outline),
+                                            onPressed: () => _removePhoto(i),
+                                          ),
+                                        ],
+                                      ),
+                                      TextField(
+                                        key: Key('emergency_note_$i'),
+                                        controller: _notes[i],
+                                        maxLength: maxNote,
+                                        decoration: InputDecoration(labelText: s['emergency_note'], isDense: true),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (_photos.length < maxPhotos)
-                OutlinedButton.icon(
-                  key: const Key('emergency_add_photo'),
-                  onPressed: _uploading ? null : _addPhoto,
-                  icon: _uploading
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.add_photo_alternate),
-                  label: Text(s['emergency_add_photo']),
-                ),
-            ],
+                if (_photos.length < maxPhotos)
+                  OutlinedButton.icon(
+                    key: const Key('emergency_add_photo'),
+                    onPressed: _uploading ? null : _addPhoto,
+                    icon: _uploading
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.add_photo_alternate),
+                    label: Text(s['emergency_add_photo']),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
