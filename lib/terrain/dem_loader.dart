@@ -46,8 +46,7 @@ class DemLoader {
   static const _catalogPath = 'areas/catalog.json';
 
   /// The list of areas: from the server when it can be reached, and kept; otherwise (no connection, or a page that
-  /// is not the list, such as a Wi-Fi sign-in page) the kept one. An area the list has in a newer version loses its
-  /// older kept files.
+  /// is not the list, such as a Wi-Fi sign-in page) the kept one. Then the kept files are tidied ([_prune]).
   Future<List<AreaSummary>> catalog() async {
     final Uint8List body;
     final List<AreaSummary> areas;
@@ -60,10 +59,52 @@ class DemLoader {
       return _parseCatalog(kept);
     }
     await _write(_catalogPath, body);
-    for (final a in areas) {
-      await _quietly(() => _store!.keepOnly(a.id, a.version));
-    }
+    await _quietly(() => _prune({for (final a in areas) a.id: a.version}));
     return areas;
+  }
+
+  /// Keeps, of each area in the list, its version, any newer one (the list may be a cached copy) and the newest
+  /// one before it (a session made earlier may use it); removes areas no longer listed and files cut short by a
+  /// write that never finished. Folders the app didn't make are left alone.
+  Future<void> _prune(Map<String, int> latest) async {
+    final store = _store!;
+    for (final name in await store.list('areas')) {
+      if (_leftover(name)) {
+        await store.delete('areas/$name');
+      } else if (_idPattern.hasMatch(name) && !latest.containsKey(name)) {
+        await store.deleteDir('areas/$name');
+      }
+    }
+    for (final MapEntry(key: id, value: current) in latest.entries) {
+      // Only folders named as the app names versions ("01" is not version 1).
+      final versions = [for (final name in await store.list('areas/$id')) ?_versionNamed(name)]..sort();
+      final older = versions.where((v) => v < current);
+      for (final v in versions) {
+        if (v < current && v != older.last) {
+          await store.deleteDir('areas/$id/$v');
+        } else {
+          for (final f in await store.list('areas/$id/$v')) {
+            if (_leftover(f)) await store.delete('areas/$id/$v/$f');
+          }
+        }
+      }
+    }
+  }
+
+  static int? _versionNamed(String name) {
+    final v = int.tryParse(name);
+    return v != null && '$v' == name ? v : null;
+  }
+
+  static final _idPattern = RegExp(r'^[a-z0-9-]{1,40}$');
+
+  /// A `<file>.<microseconds>.part` written more than ten minutes ago: a write that never finished. A newer one
+  /// may be another loader's, still writing.
+  static bool _leftover(String name) {
+    final m = RegExp(r'\.(\d+)\.part$').firstMatch(name);
+    if (m == null) return false;
+    final at = int.tryParse(m.group(1)!) ?? 0;
+    return DateTime.now().microsecondsSinceEpoch - at > const Duration(minutes: 10).inMicroseconds;
   }
 
   static List<AreaSummary> _parseCatalog(Uint8List body) {
@@ -90,11 +131,50 @@ class DemLoader {
   /// Kept in place of the flow files for an area the server has none for.
   static const _noFlow = 'no-flow';
 
-  /// Loads and keeps every area of [areas] with its flow directions, telling how many are done (0 first).
-  Future<void> saveAll(List<AreaSummary> areas, {void Function(int done)? onProgress}) async {
+  /// Bytes still to keep [areas] whole on the device: each missing grid (2 bytes a cell) and flow directions (1
+  /// byte), from the areas' descriptions, which are fetched and kept for this. The download itself is compressed,
+  /// so smaller. Null if a description can't be read.
+  Future<int?> sizeToSave(List<AreaSummary> areas) async {
+    final saved = await this.saved(areas);
+    var bytes = 0;
+    for (final a in areas) {
+      if (saved.contains('${a.id}/${a.version}')) continue;
+      final dir = 'areas/${a.id}/${a.version}';
+      Future<bool> has(String name) async => await _quietly(() => _store!.exists('$dir/$name')) ?? false;
+      try {
+        final meta = await _meta(a.id, a.version);
+        final cells = meta.width * meta.height;
+        if (!await has('dem.u16')) bytes += cells * 2;
+        if (!await has(_noFlow) && !await has('flow.u8')) bytes += cells;
+      } on DemError {
+        return null;
+      }
+    }
+    return bytes;
+  }
+
+  Future<AreaMeta> _meta(String id, int version) =>
+      _verified('areas/$id/$version/area.json', 'areas/$id/$version/area.json', (b) => _readMeta(id, version, b));
+
+  static AreaMeta _readMeta(String id, int version, Uint8List b) {
+    final AreaMeta meta;
+    try {
+      meta = AreaMeta.fromJson(jsonDecode(utf8.decode(b)) as Map<String, dynamic>);
+    } on Object catch (e) {
+      throw DemError('dem_bad_data', '$e');
+    }
+    if (meta.id != id || meta.version != version) throw DemError('dem_bad_data', 'area.json is for another area');
+    return meta;
+  }
+
+  /// Loads and keeps every area of [areas] with its flow directions, telling how many are done (0 first). Asks
+  /// [stopped] before each area and before its flow directions; false if it stopped there.
+  Future<bool> saveAll(List<AreaSummary> areas, {void Function(int done)? onProgress, bool Function()? stopped}) async {
     onProgress?.call(0);
     for (final (i, a) in areas.indexed) {
+      if (stopped?.call() ?? false) return false;
       await load(a.id, a.version);
+      if (stopped?.call() ?? false) return false;
       try {
         await loadFlow(a.id, a.version);
       } on DemError catch (e) {
@@ -104,6 +184,7 @@ class DemLoader {
       }
       onProgress?.call(i + 1);
     }
+    return true;
   }
 
   Future<T?> _quietly<T>(Future<T> Function() action) async {
@@ -205,20 +286,11 @@ class DemLoader {
   }
 
   Future<ElevationGrid> _load(String id, int version) async {
-    if (!RegExp(r'^[a-z0-9-]{1,40}$').hasMatch(id) || version < 1) throw DemError('dem_bad_data', 'bad area');
+    if (!_idPattern.hasMatch(id) || version < 1) throw DemError('dem_bad_data', 'bad area');
     return _described<AreaMeta, ElevationGrid>(
       'areas/$id/$version',
       ('area.json', 'area.json'),
-      (b) {
-        final AreaMeta meta;
-        try {
-          meta = AreaMeta.fromJson(jsonDecode(utf8.decode(b)) as Map<String, dynamic>);
-        } on Object catch (e) {
-          throw DemError('dem_bad_data', '$e');
-        }
-        if (meta.id != id || meta.version != version) throw DemError('dem_bad_data', 'area.json is for another area');
-        return meta;
-      },
+      (b) => _readMeta(id, version, b),
       ('dem.u16.gz', 'dem.u16'),
       (meta, bytes) {
         if (bytes.length != meta.width * meta.height * 2) {

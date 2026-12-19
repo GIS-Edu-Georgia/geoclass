@@ -12,6 +12,14 @@ void main() {
     expect(m, contains('გამარჯობა, Nino!'));
     expect(m, contains('Hello, Nino!'));
     expect(m, contains('https://geoclass.qgis.ge'));
+    // The Georgian part speaks to the teacher formally (თქვენ), with the greeting as it is.
+    expect(m, contains('თქვენი GeoClass მასწავლებლის გასაღები: KEY-123'));
+    expect(m, contains('შედით https://geoclass.qgis.ge-ზე, ჩაწერეთ გასაღები და დააჭირეთ „შესვლას“.'));
+    expect(m, contains('ნუ გაუზიარებთ სხვას: ვისაც ის აქვს, თქვენს სესიებს ხედავს.'));
+    expect(m, isNot(contains('გამარჯობათ')));
+    for (final informal in ['შენი', 'შენს', 'შედი ', 'ჩაწერე ', 'დააჭირე ', 'გაუზიარებ ']) {
+      expect(m, isNot(contains(informal)), reason: informal);
+    }
   });
 
   test('dates are shown as year-month-day', () {

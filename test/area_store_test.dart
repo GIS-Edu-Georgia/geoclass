@@ -22,8 +22,12 @@ class MemoryStore implements AreaStore {
   @override
   Future<void> delete(String path) async => files.remove(path);
   @override
-  Future<void> keepOnly(String id, int version) async =>
-      files.removeWhere((k, _) => k.startsWith('areas/$id/') && !k.startsWith('areas/$id/$version/'));
+  Future<List<String>> list(String dir) async => {
+    for (final k in files.keys)
+      if (k.startsWith('$dir/')) k.substring(dir.length + 1).split('/').first,
+  }.toList();
+  @override
+  Future<void> deleteDir(String dir) async => files.removeWhere((k, _) => k.startsWith('$dir/'));
 }
 
 void main() {
@@ -121,12 +125,77 @@ void main() {
     expect((await loader(store).catalog()).single.id, id);
   });
 
-  test('a newer version in the list removes the older saved one', () async {
+  test('a newer version keeps the one before it (older sessions use it), and older ones go', () async {
     final store = MemoryStore();
     await loader(store).load(id, 1);
+    store.files['areas/$id/0/dem.u16'] = Uint8List(1);
     catalogVersion = 2;
     await loader(store).catalog();
+    expect(store.files.keys.where((k) => k.startsWith('areas/$id/1/')), isNotEmpty);
+    // A session made with version 1 still opens it without internet.
+    online = false;
+    expect((await loader(store).load(id, 1)).width, metaJson['width']);
+    expect(store.files.keys.where((k) => k.startsWith('areas/$id/0/')), isEmpty);
+    online = true;
+    store.files['areas/$id/2/dem.u16'] = Uint8List(1);
+    catalogVersion = 3;
+    await loader(store).catalog();
     expect(store.files.keys.where((k) => k.startsWith('areas/$id/1/')), isEmpty);
+    expect(store.files.keys, contains('areas/$id/2/dem.u16'));
+  });
+
+  test('a version newer than the list (the list was cached) stays; odd folder names are left alone', () async {
+    final store = MemoryStore();
+    await loader(store).load(id, 1);
+    store.files['areas/$id/5/dem.u16'] = Uint8List(1);
+    store.files['areas/$id/01/x'] = Uint8List(1);
+    await loader(store).catalog();
+    expect(store.files.keys, containsAll(['areas/$id/5/dem.u16', 'areas/$id/1/dem.u16', 'areas/$id/01/x']));
+  });
+
+  test('a file being written right now is not taken for one cut short', () async {
+    final store = MemoryStore();
+    await loader(store).load(id, 1);
+    final now = DateTime.now().microsecondsSinceEpoch;
+    store.files['areas/$id/1/flow.u8.$now.part'] = Uint8List(1);
+    store.files['areas/catalog.json.$now.part'] = Uint8List(1);
+    store.files['areas/catalog.json.123.part'] = Uint8List(1);
+    await loader(store).catalog();
+    expect(store.files.keys, containsAll(['areas/$id/1/flow.u8.$now.part', 'areas/catalog.json.$now.part']));
+    expect(store.files.keys, isNot(contains('areas/catalog.json.123.part')));
+  });
+
+  test('the size to download counts only the files still missing', () async {
+    final store = MemoryStore();
+    final l = loader(store);
+    final areas = await l.catalog();
+    final w = metaJson['width'] as int, h = metaJson['height'] as int;
+    expect(await l.sizeToSave(areas), w * h * 3);
+    await l.load(id, 1);
+    expect(await l.sizeToSave(areas), w * h, reason: 'the grid is in; only the flow directions are left');
+    await l.loadFlow(id, 1);
+    expect(await l.sizeToSave(areas), 0);
+  });
+
+  test('saving all stops before an area too', () async {
+    final store = MemoryStore();
+    final l = loader(store);
+    final areas = await l.catalog();
+    asked.clear();
+    expect(await l.saveAll(areas, stopped: () => true), isFalse);
+    expect(asked, isEmpty);
+  });
+
+  test('an area no longer in the list goes, and so do files cut short', () async {
+    final store = MemoryStore();
+    await loader(store).load(id, 1);
+    store.files['areas/gone/1/dem.u16'] = Uint8List(1);
+    store.files['areas/$id/1/dem.u16.123.part'] = Uint8List(1);
+    await loader(store).catalog();
+    expect(store.files.keys.where((k) => k.startsWith('areas/gone/')), isEmpty);
+    expect(store.files.keys.where((k) => k.endsWith('.part')), isEmpty);
+    expect(store.files.keys, contains('areas/$id/1/dem.u16'));
+    expect(store.files.keys, contains('areas/catalog.json'));
   });
 
   test('saving all areas fetches each with its flow directions and reports progress', () async {
@@ -139,6 +208,23 @@ void main() {
     expect(progress, [0, 1]);
     expect(await l.saved(areas), {'$id/1'});
     expect(store.files.keys, containsAll(['areas/$id/1/dem.u16', 'areas/$id/1/flow.u8']));
+  });
+
+  test('saving all can be stopped: it stops before the next file', () async {
+    final store = MemoryStore();
+    final l = loader(store);
+    final areas = await l.catalog();
+    final finished = await l.saveAll(
+      areas,
+      onProgress: (_) {},
+      // Stops once the grid is in, before the flow directions.
+      stopped: () => store.files.containsKey('areas/$id/1/dem.u16'),
+    );
+    expect(finished, isFalse);
+    expect(store.files.keys, isNot(contains('areas/$id/1/flow.u8')));
+    expect(await l.saved(areas), isEmpty);
+    expect(await l.saveAll(areas), isTrue);
+    expect(await l.saved(areas), {'$id/1'});
   });
 
   test('a store that fails (a full disk) changes nothing: the area loads from the server', () async {
@@ -154,7 +240,10 @@ void main() {
     await store.write('areas/a/2/dem.u16', Uint8List.fromList([4]));
     expect(await store.read('areas/a/1/dem.u16'), [1, 2, 3]);
     expect(await store.read('areas/a/9/dem.u16'), isNull);
-    await store.keepOnly('a', 2);
+    expect((await store.list('areas'))..sort(), ['a']);
+    expect((await store.list('areas/a'))..sort(), ['1', '2']);
+    expect(await store.list('areas/none'), isEmpty);
+    await store.deleteDir('areas/a/1');
     expect(await store.read('areas/a/1/dem.u16'), isNull);
     expect(await store.read('areas/a/2/dem.u16'), [4]);
     await store.delete('areas/a/2/dem.u16');
@@ -226,5 +315,7 @@ class _BrokenStore implements AreaStore {
   @override
   Future<void> delete(String path) => throw const FileSystemException('broken');
   @override
-  Future<void> keepOnly(String id, int version) => throw const FileSystemException('broken');
+  Future<List<String>> list(String dir) => throw const FileSystemException('broken');
+  @override
+  Future<void> deleteDir(String dir) => throw const FileSystemException('broken');
 }

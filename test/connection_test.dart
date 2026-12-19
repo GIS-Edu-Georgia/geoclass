@@ -126,4 +126,39 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('connection_bar')), findsNothing);
   });
+
+  testWidgets('the bar takes the bottom safe area from the page, and steps aside for the keyboard', (tester) async {
+    late MediaQueryData seen;
+    Widget app(EdgeInsets insets) => MediaQuery(
+      data: MediaQueryData(
+        size: const Size(400, 800),
+        padding: const EdgeInsets.only(bottom: 24),
+        viewPadding: const EdgeInsets.only(bottom: 24),
+        viewInsets: insets,
+      ),
+      child: MaterialApp(
+        builder: (context, child) => ConnectionBar(s: s, check: () async => false, child: child!),
+        home: Builder(
+          builder: (context) {
+            seen = MediaQuery.of(context);
+            return const Scaffold(body: Text('page'));
+          },
+        ),
+      ),
+    );
+    Connection.lost();
+    await tester.pumpWidget(app(EdgeInsets.zero));
+    expect(find.byKey(const Key('connection_bar')), findsOneWidget);
+    // The bar sits on the safe area: the page doesn't pad for it again.
+    expect(seen.padding.bottom, 0);
+    expect(seen.viewPadding.bottom, 0);
+
+    // The keyboard would cover the bar, and the page would shrink by both: the bar waits until it closes.
+    await tester.pumpWidget(app(const EdgeInsets.only(bottom: 300)));
+    expect(find.byKey(const Key('connection_bar')), findsNothing);
+    expect(seen.viewInsets.bottom, 300);
+    expect(seen.padding.bottom, 24);
+    Connection.reached();
+    await tester.pump();
+  });
 }

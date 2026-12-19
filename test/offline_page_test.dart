@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -26,7 +27,12 @@ class _MemoryStore implements AreaStore {
   @override
   Future<bool> exists(String path) async => files.containsKey(path);
   @override
-  Future<void> keepOnly(String id, int version) async {}
+  Future<List<String>> list(String dir) async => {
+    for (final k in files.keys)
+      if (k.startsWith('$dir/')) k.substring(dir.length + 1).split('/').first,
+  }.toList();
+  @override
+  Future<void> deleteDir(String dir) async => files.removeWhere((k, _) => k.startsWith('$dir/'));
 }
 
 void main() {
@@ -38,33 +44,31 @@ void main() {
   final flow = File('$dir/flow.u8').readAsBytesSync();
   var online = true;
 
-  DemLoader loader(AreaStore store) => DemLoader(
-    base: 'https://x.test',
-    store: store,
-    client: MockClient((req) async {
-      if (!online) throw http.ClientException('offline');
-      return switch (req.url.path) {
-        '/areas/catalog.json' => http.Response.bytes(
-          utf8.encode(
-            jsonEncode({
-              'areas': [
-                {'id': id, 'version': 1, 'ka': 'ნიმუში', 'en': 'Sample', 'bbox': metaJson['bbox'], 'min': 1, 'max': 2},
-              ],
-            }),
-          ),
-          200,
+  Future<http.Response> serve(http.Request req) async {
+    if (!online) throw http.ClientException('offline');
+    return switch (req.url.path) {
+      '/areas/catalog.json' => http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'areas': [
+              {'id': id, 'version': 1, 'ka': 'ნიმუში', 'en': 'Sample', 'bbox': metaJson['bbox'], 'min': 1, 'max': 2},
+            ],
+          }),
         ),
-        final p when p == '/areas/$id/1/area.json' => http.Response.bytes(utf8.encode(jsonEncode(metaJson)), 200),
-        final p when p == '/areas/$id/1/dem.u16.gz' => http.Response.bytes(dem, 200),
-        final p when p == '/areas/$id/1/watershed.json' => http.Response.bytes(
-          utf8.encode(jsonEncode({'sha256': sha256.convert(flow).toString(), 'stream_cells': 200})),
-          200,
-        ),
-        final p when p == '/areas/$id/1/flow.u8.gz' => http.Response.bytes(flow, 200),
-        _ => http.Response('', 404),
-      };
-    }),
-  );
+        200,
+      ),
+      final p when p == '/areas/$id/1/area.json' => http.Response.bytes(utf8.encode(jsonEncode(metaJson)), 200),
+      final p when p == '/areas/$id/1/dem.u16.gz' => http.Response.bytes(dem, 200),
+      final p when p == '/areas/$id/1/watershed.json' => http.Response.bytes(
+        utf8.encode(jsonEncode({'sha256': sha256.convert(flow).toString(), 'stream_cells': 200})),
+        200,
+      ),
+      final p when p == '/areas/$id/1/flow.u8.gz' => http.Response.bytes(flow, 200),
+      _ => http.Response('', 404),
+    };
+  }
+
+  DemLoader loader(AreaStore store) => DemLoader(base: 'https://x.test', store: store, client: MockClient(serve));
 
   setUp(() => online = true);
 
@@ -82,12 +86,16 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
     expect(find.byKey(Key('offline_area_$id')), findsOneWidget);
     expect(find.text(s['offline_area_saved']), findsNothing);
+    // The size to download, from the area's grid: width × height × (2 bytes of height + 1 of flow direction).
+    final w = metaJson['width'] as int, h = metaJson['height'] as int;
+    expect(find.text(s.f('offline_size', [(w * h * 3 / 1e6).toStringAsFixed(1)])), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('offline_save_all')));
     await tester.pumpAndSettle();
     expect(find.text(s['offline_area_saved']), findsOneWidget);
     expect(store.files.keys, containsAll(['areas/$id/1/dem.u16', 'areas/$id/1/flow.u8']));
     expect(find.text(s['offline_saved_all']), findsOneWidget);
+    expect(find.textContaining('MB'), findsNothing, reason: 'nothing left to download');
   });
 
   testWidgets('without internet: the kept list, with what is saved', (tester) async {
@@ -145,5 +153,95 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(OfflinePage), findsOneWidget);
+  });
+
+  testWidgets('saving can be stopped, and leaving the page stops it', (tester) async {
+    final store = _MemoryStore();
+    final gate = Completer<void>();
+    final areas = await tester.runAsync(loader(store).catalog);
+    final slow = DemLoader(
+      base: 'https://x.test',
+      store: store,
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('.gz')) await gate.future;
+        return serve(req);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfflinePage(s: s, loader: slow),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
+    await tester.tap(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
+    expect(find.byKey(const Key('offline_stop')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('offline_stop')));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('offline_stop')), findsNothing);
+    expect(find.text(s['offline_stopped']), findsOneWidget);
+    expect(find.text(s['offline_area_saved']), findsNothing);
+    expect(await slow.saved(areas!), isEmpty);
+  });
+
+  testWidgets('leaving the page stops the saving after the file in progress', (tester) async {
+    final store = _MemoryStore();
+    final gate = Completer<void>();
+    final slow = DemLoader(
+      base: 'https://x.test',
+      store: store,
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('dem.u16.gz')) await gate.future;
+        return serve(req);
+      }),
+    );
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        home: const Scaffold(body: Text('home')),
+      ),
+    );
+    nav.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => OfflinePage(s: s, loader: slow),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
+    await tester.tap(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(store.files.keys, contains('areas/$id/1/dem.u16'));
+    expect(store.files.keys, isNot(contains('areas/$id/1/flow.u8')));
+  });
+
+  testWidgets('the areas show at once; the size follows when it is known', (tester) async {
+    final gate = Completer<void>();
+    final slow = DemLoader(
+      base: 'https://x.test',
+      store: _MemoryStore(),
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('area.json')) await gate.future;
+        return serve(req);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfflinePage(s: s, loader: slow),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.scrollUntilVisible(find.byKey(Key('offline_area_$id')), 200);
+    expect(find.textContaining('MB'), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('MB'), findsOneWidget);
   });
 }

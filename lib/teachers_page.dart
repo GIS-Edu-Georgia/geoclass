@@ -29,12 +29,13 @@ class Teacher {
   );
 }
 
-/// The message the owner sends a new teacher, in both languages, with the key and how long it works.
+/// The message the owner sends a new teacher, in both languages, with the key and how long it works. The Georgian
+/// part speaks to the teacher formally (თქვენ); the greeting stays „გამარჯობა“.
 String keyMessage(String name, String key, int expiresAt, String url) =>
     'გამარჯობა, $name!\n'
-    'შენი GeoClass მასწავლებლის გასაღები: $key\n'
-    'შედი $url-ზე, ჩაწერე გასაღები და დააჭირე „შესვლას“. გასაღები მოქმედებს ${dayOf(expiresAt)}-მდე. '
-    'ნუ გაუზიარებ სხვას: ვისაც ის აქვს, შენს სესიებს ხედავს.\n'
+    'თქვენი GeoClass მასწავლებლის გასაღები: $key\n'
+    'შედით $url-ზე, ჩაწერეთ გასაღები და დააჭირეთ „შესვლას“. გასაღები მოქმედებს ${dayOf(expiresAt)}-მდე. '
+    'ნუ გაუზიარებთ სხვას: ვისაც ის აქვს, თქვენს სესიებს ხედავს.\n'
     '\n'
     'Hello, $name!\n'
     'Your GeoClass teacher key: $key\n'

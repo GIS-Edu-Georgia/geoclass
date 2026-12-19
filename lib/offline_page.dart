@@ -28,6 +28,10 @@ class _OfflinePageState extends State<OfflinePage> {
   /// Areas done while saving them all; null when not saving.
   int? _done;
   bool _savedAll = false;
+  bool _stop = false, _stopped = false;
+
+  /// Bytes still to download; null if unknown.
+  int? _size;
 
   S get s => widget.s;
   bool get _web => widget.web ?? kIsWeb;
@@ -38,16 +42,25 @@ class _OfflinePageState extends State<OfflinePage> {
     if (!_web) _loadAreas();
   }
 
+  @override
+  void dispose() {
+    // Leaving the page stops the saving after the file in progress.
+    _stop = true;
+    super.dispose();
+  }
+
   Future<void> _loadAreas() async {
     try {
       final areas = await _loader.catalog();
       final saved = await _loader.saved(areas);
-      if (mounted) {
-        setState(() {
-          _areas = areas;
-          _saved = saved;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _areas = areas;
+        _saved = saved;
+      });
+      // The size needs each area's description: the list shows first.
+      final size = await _loader.sizeToSave(areas);
+      if (mounted) setState(() => _size = size);
     } on DemError catch (e) {
       if (mounted) setState(() => _error = e.key);
     }
@@ -59,18 +72,28 @@ class _OfflinePageState extends State<OfflinePage> {
     setState(() {
       _error = null;
       _savedAll = false;
+      _stop = false;
+      _stopped = false;
       _done = 0;
     });
     try {
-      await _loader.saveAll(areas, onProgress: (n) => mounted ? setState(() => _done = n) : null);
-      _savedAll = true;
+      final finished = await _loader.saveAll(
+        areas,
+        onProgress: (n) => mounted ? setState(() => _done = n) : null,
+        stopped: () => _stop,
+      );
+      _savedAll = finished;
+      _stopped = !finished;
     } on DemError catch (e) {
       _error = e.key;
     }
+    if (!mounted) return;
     final saved = await _loader.saved(areas);
+    final size = await _loader.sizeToSave(areas);
     if (mounted) {
       setState(() {
         _saved = saved;
+        _size = size;
         _done = null;
       });
     }
@@ -156,6 +179,13 @@ class _OfflinePageState extends State<OfflinePage> {
                   ),
                 if (_savedAll && _done == null)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s['offline_saved_all'])),
+                if (_stopped && _done == null)
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s['offline_stopped'])),
+                if (_size case final size? when size > 0 && _done == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(s.f('offline_size', [(size / 1e6).toStringAsFixed(1)])),
+                  ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -166,7 +196,15 @@ class _OfflinePageState extends State<OfflinePage> {
                       label: Text(s['offline_save_all']),
                     ),
                     const SizedBox(width: 12),
-                    if (_done != null && areas != null) Text('$_done / ${areas.length}'),
+                    if (_done != null && areas != null) ...[
+                      Text('$_done / ${areas.length}'),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        key: const Key('offline_stop'),
+                        onPressed: _stop ? null : () => setState(() => _stop = true),
+                        child: Text(s['offline_stop']),
+                      ),
+                    ],
                     if (areas == null && _error != null)
                       TextButton(
                         onPressed: () {

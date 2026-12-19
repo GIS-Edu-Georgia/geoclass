@@ -16,16 +16,19 @@ GeoClass depends mostly on the internet. On Android, a terrain area loaded once 
    - An area version never changes; new data comes as a new version. Saved files therefore never go out of date, and the next load reads them first.
    - A saved file that fails its check (size, sha256, or the area named in it) is deleted and loaded again from the server.
    - The area list (`catalog.json`) always comes from the server when there is a connection, and is saved. Without one, the saved list is shown.
-   - When the list shows a newer version of an area, older saved versions of that area are deleted.
+   - When the list shows a newer version of an area, the newest older saved version stays, because a session made earlier may use it. Anything older is deleted.
+   - Areas no longer in the list are deleted, and so are files cut short by an unfinished write.
    - Storage problems, such as a full disk, are ignored: the app behaves as before.
 2. **"Save all areas on this phone".**
    - A button on a new Settings page, "Online and offline", which everyone can open.
-   - It shows the size of the download and its progress, and marks each area "saved on this phone".
+   - It shows the size still to download (from each area's description: width × height × 3 bytes), its progress, and a "Stop" button. It marks each area "saved on this phone" once every file its games need is kept.
+   - Leaving the page stops the saving after the file in progress.
    - Android only. On the web, the page says the browser keeps an area once it has been opened.
    - My call: it lives on this page, not on the terrain areas page, because the areas page is not linked from the app.
 3. **No-connection bar.**
    - Whenever a request to the server fails for lack of a connection (the API, the queue, terrain data), a bar appears under every screen: "Can't reach the server. Connect to Wi-Fi or mobile internet. What is already loaded keeps working; answers are kept and sent later." It has a "Try again" button.
    - While the bar shows, the app asks `/api/health` every 10 seconds. The bar goes as soon as any request succeeds.
+   - While the keyboard is open the bar waits, because it would sit under the keyboard. While it shows, the page loses its bottom safe-area padding, which the bar takes instead.
    - Messages pages already show (the student's "could not connect", the session chip) stay as they are.
 4. **Hints.**
    - The Settings page "Online and offline" lists:

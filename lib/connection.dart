@@ -83,10 +83,16 @@ class _ConnectionBarState extends State<ConnectionBar> {
   Widget build(BuildContext context) {
     final s = widget.s;
     final scheme = Theme.of(context).colorScheme;
+    // With the keyboard open the bar would sit under it, and the page would shrink by both: it waits.
+    final show = !Connection.online.value && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(
       children: [
-        Expanded(child: widget.child),
-        if (!Connection.online.value)
+        // The bar takes the bottom safe area, so the page doesn't pad for it again.
+        Expanded(
+          // Always wrapped, so the page's place in the tree doesn't move when the bar comes or goes.
+          child: MediaQuery.removePadding(context: context, removeBottom: show, child: widget.child),
+        ),
+        if (show)
           Material(
             key: const Key('connection_bar'),
             color: scheme.errorContainer,

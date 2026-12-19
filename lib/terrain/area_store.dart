@@ -12,6 +12,9 @@ abstract class AreaStore {
   Future<void> write(String path, Uint8List bytes);
   Future<void> delete(String path);
 
-  /// Removes every kept version of area [id] but [version].
-  Future<void> keepOnly(String id, int version);
+  /// The names of the files and folders in [dir]; none if it isn't there.
+  Future<List<String>> list(String dir);
+
+  /// Removes [dir] with all it holds.
+  Future<void> deleteDir(String dir);
 }

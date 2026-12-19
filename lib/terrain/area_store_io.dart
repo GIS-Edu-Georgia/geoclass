@@ -43,13 +43,15 @@ class FileAreaStore implements AreaStore {
   }
 
   @override
-  Future<void> keepOnly(String id, int version) async {
-    final area = Directory('${(await _root).path}/areas/$id');
-    if (!await area.exists()) return;
-    await for (final e in area.list()) {
-      if (e is Directory && e.uri.pathSegments.where((s) => s.isNotEmpty).last != '$version') {
-        await e.delete(recursive: true);
-      }
-    }
+  Future<List<String>> list(String dir) async {
+    final d = Directory('${(await _root).path}/$dir');
+    if (!await d.exists()) return const [];
+    return [await for (final e in d.list()) e.uri.pathSegments.lastWhere((s) => s.isNotEmpty)];
+  }
+
+  @override
+  Future<void> deleteDir(String dir) async {
+    final d = Directory('${(await _root).path}/$dir');
+    if (await d.exists()) await d.delete(recursive: true);
   }
 }
