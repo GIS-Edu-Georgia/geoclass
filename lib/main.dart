@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'connection.dart';
 import 'duel/duel_remote_page.dart';
 import 'home_page.dart';
+import 'licences_page.dart';
 import 'settings.dart';
 import 'student_page.dart';
 import 'terrain/areas_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerLicences();
   final settings = Settings();
   await settings.load();
   runApp(App(settings: settings));

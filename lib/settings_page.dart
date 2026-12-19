@@ -10,6 +10,7 @@ import 'api.dart';
 import 'citation.dart';
 import 'files.dart';
 import 'l10n.dart';
+import 'licences_page.dart';
 import 'map_data_page.dart';
 import 'offline_page.dart';
 import 'settings.dart';
@@ -223,6 +224,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: Text(s['mapdata_title']),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => MapDataPage(s: s)),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(s['licences_title']),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => LicencesPage(s: s)),
                     ),
                   ),
                   ListTile(

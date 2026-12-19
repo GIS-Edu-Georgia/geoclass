@@ -347,6 +347,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - Font: Noto Sans Georgian (SIL OFL).
 - Font: Roboto, reduced to Latin, Greek, Cyrillic and punctuation (Apache 2.0, `assets/fonts/Roboto_LICENSE.txt`).
 - The cat in the settings: "Cat playing animation" by Abdul Latif, [LottieFiles](https://lottiefiles.com/free-animation/cat-playing-animation-1cwXJbHzz7), under the Lottie Simple License (`assets/lottie/LICENSE.txt`).
+- Photos of Lisbon in the example presentation (`web/presentation/`): Jakub Hałun, Wikimedia Commons, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); cropped, resized and compressed for the slides. The page of each of the eight photos is listed in `tool/presentation/text.js`.
 
 ## Citation · ციტირება
 

@@ -89,6 +89,10 @@ flutter:
     - assets/ge_border.json
     - assets/world.json
     - assets/lottie/playing_cat.json
+    # Shown on the licences page (lib/licences_page.dart).
+    - assets/lottie/LICENSE.txt
+    - assets/fonts/NotoSansGeorgian_OFL.txt
+    - assets/fonts/Roboto_LICENSE.txt
     - assets/presentation/template_ka.pptx
     - assets/presentation/template_en.pptx
   fonts:

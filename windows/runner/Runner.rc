@@ -93,7 +93,7 @@ BEGIN
             VALUE "FileDescription", "geoclass" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "geoclass" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 ge.qgis. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 GIS GEORGIA — GIORGI KAPANADZE" "\0"
             VALUE "OriginalFilename", "geoclass.exe" "\0"
             VALUE "ProductName", "geoclass" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
