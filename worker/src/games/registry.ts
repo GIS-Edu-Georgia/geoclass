@@ -9,6 +9,7 @@ import { hydro } from './hydro';
 import { travel } from './travel';
 import { emergency } from './emergency';
 import { timelapse } from './timelapse';
+import { order } from './order';
 import type { GameModule } from './types';
 
 const modules = new Map<string, GameModule>();
@@ -27,4 +28,4 @@ export function moduleIds(): string[] {
   return [...modules.keys()];
 }
 
-for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse]) registerGame(module);
+for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse, order]) registerGame(module);

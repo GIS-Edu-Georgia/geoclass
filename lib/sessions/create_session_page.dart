@@ -4,6 +4,7 @@ import '../api.dart';
 import '../duel/duel_setup_page.dart';
 import '../games/registry.dart';
 import '../l10n.dart';
+import '../order/order_setup_page.dart';
 import 'session_filters.dart';
 import 'session_widgets.dart';
 
@@ -48,6 +49,41 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       );
       return;
     }
+    if (game == 'order') {
+      _pickOrderMode();
+      return;
+    }
+    _choose(game);
+  }
+
+  /// The order game is played on phones, as a session, or by the whole class on the big screen, without one.
+  Future<void> _pickOrderMode() async {
+    final screen = await showDialog<bool>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(s['order_mode_title']),
+        children: [
+          for (final big in [false, true])
+            SimpleDialogOption(
+              key: Key(big ? 'order_mode_screen' : 'order_mode_phones'),
+              onPressed: () => Navigator.pop(context, big),
+              child: ListTile(
+                leading: Icon(big ? Icons.tv : Icons.smartphone),
+                title: Text(s[big ? 'order_mode_screen' : 'order_mode_phones']),
+                subtitle: Text(s[big ? 'order_mode_screen_hint' : 'order_mode_phones_hint']),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (screen == null || !mounted) return;
+    if (!screen) return _choose('order');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OrderSetupPage(s: s, lang: s.lang, screen: true)),
+    );
+  }
+
+  void _choose(String game) {
     setState(() => _game = game);
     // On a narrow screen the naming part is under the grid: bring it into view.
     WidgetsBinding.instance.addPostFrameCallback((_) {

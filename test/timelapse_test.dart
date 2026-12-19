@@ -136,7 +136,7 @@ void main() {
   test('the game is registered with its strings', () {
     final g = gameModule('timelapse')!;
     expect(g.hasSetup, isTrue);
-    expect(pickableGames().last, 'timelapse');
+    expect(pickableGames(), contains('timelapse'));
     for (final lang in ['ka', 'en']) {
       final t = S(lang);
       for (final k in ['game_timelapse', 'timelapse_task', 'timelapse_row', 'no_site', 'timelapse_unavailable']) {
