@@ -119,6 +119,12 @@ void main() {
       final code = f.readAsStringSync();
       if (code.contains(' TileLayer(')) expect(f.path, endsWith('geo_map.dart'));
       if (!code.contains('FlutterMap(')) continue;
+      // The 3D view's hidden copy of the map is captured as the model's picture: it has no base tiles on purpose
+      // (other sites' tiles may not be copied on the web), and it is never seen, so no credit either.
+      if (f.path.endsWith('relief3d_page.dart')) {
+        expect(code, isNot(contains('baseLayers(')));
+        continue;
+      }
       expect(code, contains('...baseLayers('), reason: f.path);
       expect(code.contains('...mapFurniture(') || code.contains('borderCredit'), isTrue, reason: f.path);
     }

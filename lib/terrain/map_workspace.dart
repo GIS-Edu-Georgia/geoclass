@@ -13,6 +13,7 @@ import '../state_border.dart';
 import 'dem_loader.dart';
 import 'elevation.dart';
 import 'hillshade.dart';
+import 'relief3d_page.dart';
 import 'slope.dart';
 
 /// The map every terrain game works on: the base map, the area's shaded relief, its outline, the height
@@ -299,6 +300,25 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                 tooltip: s['layers'],
                 onPressed: () => setState(() => _showLayers = !_showLayers),
                 child: const Icon(Icons.layers),
+              ),
+              const SizedBox(height: 4),
+              FloatingActionButton.small(
+                key: const Key('map_3d'),
+                heroTag: 'terrain_3d',
+                tooltip: s['relief3d_button'],
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Relief3DPage(
+                      grid: grid,
+                      s: s,
+                      layers: widget.layers,
+                      reliefOpacity: _relief ? _reliefOpacity : 0,
+                      slope: widget.slope != null && _slope ? _slopeImage : null,
+                      heights: widget.showHeight,
+                    ),
+                  ),
+                ),
+                child: const Text('3D', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 4),
               FloatingActionButton.small(

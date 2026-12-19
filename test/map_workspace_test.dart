@@ -11,6 +11,7 @@ import 'package:geoclass/terrain/dem_loader.dart';
 import 'package:geoclass/terrain/elevation.dart';
 import 'package:geoclass/terrain/hillshade.dart';
 import 'package:geoclass/terrain/map_workspace.dart';
+import 'package:geoclass/terrain/relief3d_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
@@ -72,6 +73,42 @@ void main() {
     expect(height, isNotNull);
     expect(height, closeTo(grid.heightAt(touched!)!, 1e-9));
     expect(find.text(s.f('terrain_height', [height!.round()])), findsOneWidget);
+  });
+
+  testWidgets('the 3D button opens the area as a model, with the game layers on it', (tester) async {
+    mockTileCache(tester);
+    const marker = CircleLayer<Object>(circles: []);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapWorkspace(grid: grid, s: s, layers: const [marker]),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const Key('map_3d')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final page = tester.widget<Relief3DPage>(find.byType(Relief3DPage));
+    expect(page.grid, same(grid));
+    expect(page.layers, contains(marker));
+    expect(page.reliefOpacity, greaterThan(0));
+    expect(page.slope, isNull);
+    expect(page.heights, isTrue);
+  });
+
+  testWidgets('a game that hides heights opens 3D without them', (tester) async {
+    mockTileCache(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapWorkspace(grid: grid, s: s, showHeight: false),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const Key('map_3d')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(tester.widget<Relief3DPage>(find.byType(Relief3DPage)).heights, isFalse);
   });
 
   testWidgets('the whole area stays in view when the map changes size, until the user moves it', (tester) async {
