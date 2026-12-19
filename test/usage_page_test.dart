@@ -43,6 +43,9 @@ Map<String, dynamic> _data({String analytics = 'ok', int requests = 2340}) => {
   'cached': false,
 };
 
+/// The resources list: the tabs beside it scroll too, sideways.
+final _resources = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+
 Future<Settings> _settings(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({'lang': 'ka'});
   final settings = Settings();
@@ -75,7 +78,7 @@ void main() {
     expect(find.text('2 340 / 100 000 · 2%'), findsOneWidget);
     expect(find.text('3 179 / 5 000 000 · <1%'), findsOneWidget);
     expect(find.text('სერვერის შეცდომები დღეს: 3'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('412'), 200);
+    await tester.scrollUntilVisible(find.text('412'), 200, scrollable: _resources);
     expect(find.text('348 KB / 500 MB · <1%'), findsOneWidget);
     expect(find.text('მაქს. 3 000 დღეში'), findsOneWidget);
     expect(find.text('87'), findsOneWidget);
@@ -94,6 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ანალიტიკის გასაღები ჯერ არ არის'), findsOneWidget);
     expect(find.text('— / 100 000'), findsNWidgets(3));
+    await tester.scrollUntilVisible(find.text('348 KB / 500 MB · <1%'), 200, scrollable: _resources);
     expect(find.text('348 KB / 500 MB · <1%'), findsOneWidget);
   });
 
@@ -133,5 +137,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('ზოგი მთვლელი ვერ წავიკითხე: d1'), findsOneWidget);
+  });
+
+  testWidgets('a second tab holds the statistics', (tester) async {
+    final settings = await _settings(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(
+          settings: settings,
+          load: (_) async => _data(),
+          loadStats: (days) async => {
+            'days': days,
+            'totals': {'sessions': 0, 'students': 0, 'answers': 0},
+            'teachers': <Map<String, dynamic>>[],
+            'games': <Map<String, dynamic>>[],
+            'weeks': <Map<String, dynamic>>[],
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('usage_tab_stats')));
+    await tester.pumpAndSettle();
+    expect(find.text(settings.s['stats_none']), findsOneWidget);
   });
 }

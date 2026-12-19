@@ -128,6 +128,9 @@ class Api {
   /// The owner's resource page: this account's Cloudflare usage against the free limits (worker/src/usage.ts).
   Future<Map<String, dynamic>> usage({bool fresh = false}) => _send('GET', fresh ? 'usage?fresh=1' : 'usage');
 
+  /// The owner's usage statistics for the last [days] days, or all time when null (worker/src/stats.ts).
+  Future<Map<String, dynamic>> stats({int? days}) => _send('GET', 'stats?days=${days ?? 'all'}');
+
   Future<List<SessionInfo>> sessions() async {
     final data = await _send('GET', 'sessions');
     return [for (final s in data['sessions'] as List) SessionInfo.fromJson(s as Map<String, dynamic>)];

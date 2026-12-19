@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'l10n.dart';
 import 'settings.dart';
+import 'stats_view.dart';
 
 /// One line of the page: a count against its free limit. [value] is null when the count can't be read.
 class UsageMeter {
@@ -57,7 +58,10 @@ class UsagePage extends StatefulWidget {
 
   /// Stands in for the server in tests.
   final Future<Map<String, dynamic>> Function(bool fresh)? load;
-  const UsagePage({super.key, required this.settings, this.load});
+
+  /// Stands in for the server's statistics in tests.
+  final Future<Map<String, dynamic>> Function(int? days)? loadStats;
+  const UsagePage({super.key, required this.settings, this.load, this.loadStats});
   @override
   State<UsagePage> createState() => _UsagePageState();
 }
@@ -94,18 +98,37 @@ class _UsagePageState extends State<UsagePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s['usage']),
-        actions: [
-          IconButton(
-            tooltip: s['refresh'],
-            icon: const Icon(Icons.refresh),
-            onPressed: _busy ? null : () => _load(true),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s['usage']),
+          actions: [
+            IconButton(
+              tooltip: s['refresh'],
+              icon: const Icon(Icons.refresh),
+              onPressed: _busy ? null : () => _load(true),
+            ),
+          ],
+          bottom: TabBar(
+            tabs: [
+              Tab(key: const Key('usage_tab_resources'), text: s['usage_tab_resources']),
+              Tab(key: const Key('usage_tab_stats'), text: s['usage_tab_stats']),
+            ],
           ),
-        ],
+        ),
+        body: SafeArea(
+          child: TabBarView(
+            children: [
+              _body(context),
+              StatsView(
+                s: s,
+                load: widget.loadStats ?? (days) => Api(teacherKey: widget.settings.teacherKey).stats(days: days),
+              ),
+            ],
+          ),
+        ),
       ),
-      body: SafeArea(child: _body(context)),
     );
   }
 

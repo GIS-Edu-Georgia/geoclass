@@ -20,7 +20,7 @@ import {
   type Task,
 } from './validate';
 import { KEEP_SEC, deleteOld, deleteOldAuthFailures, deleteOldTeachers } from './retention';
-import { gameModule } from './games/registry';
+import { gameModule, moduleIds } from './games/registry';
 import { validateAssignment } from './games/travel';
 import type { GameModule, Place, StoredAnswer } from './games/types';
 import { serveArea } from './areas';
@@ -28,6 +28,7 @@ import { duelRoute } from './duel';
 import { serveTimelapse } from './timelapse';
 import { servePhoto, templatesRoute } from './templates';
 import { usage } from './usage';
+import { keepTotals, stats, statsDays } from './stats';
 
 export { DuelRoom } from './duel';
 
@@ -860,9 +861,14 @@ async function newToken(env: Env, id: string, actor: Actor): Promise<Response> {
   return json({ token });
 }
 
+/** A session's creation time from a backup: whole seconds, from 1970 to a day from now. */
+function plausibleTime(t: unknown): boolean {
+  return Number.isInteger(t) && (t as number) >= 0 && (t as number) <= Math.floor(Date.now() / 1000) + 86400;
+}
+
 async function deleteSession(env: Env, id: string, actor: Actor): Promise<Response> {
   await sessionOr404(env, id, actor);
-  await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id).run();
+  await env.DB.batch([...keepTotals(env.DB, 's.id = ?', id), env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id)]);
   return json({ ok: true });
 }
 
@@ -874,12 +880,14 @@ async function deleteSessions(env: Env, request: Request, actor: Actor): Promise
   const ids = (await readBody<{ ids?: unknown } | null>(request, MAX_DELETE_BYTES))?.ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((x) => typeof x !== 'string')) throw new HttpError(400, 'bad_json');
   // One parameter for the whole list: D1 allows a hundred. RETURNING counts sessions only, not their answers.
-  const { results } = await env.DB.prepare(
-    'DELETE FROM sessions WHERE id IN (SELECT value FROM json_each(?)) AND (? = 1 OR teacher_id = ?) RETURNING id',
-  )
-    .bind(JSON.stringify(ids), actor.admin ? 1 : 0, actor.id ?? '')
-    .all<{ id: string }>();
-  return json({ deleted: results.length });
+  const binds = [JSON.stringify(ids), actor.admin ? 1 : 0, actor.id ?? ''];
+  const [, , deleted] = await env.DB.batch<{ id: string }>([
+    ...keepTotals(env.DB, 's.id IN (SELECT value FROM json_each(?)) AND (? = 1 OR s.teacher_id = ?)', ...binds),
+    env.DB.prepare('DELETE FROM sessions WHERE id IN (SELECT value FROM json_each(?)) AND (? = 1 OR teacher_id = ?) RETURNING id').bind(
+      ...binds,
+    ),
+  ]);
+  return json({ deleted: deleted.results.length });
 }
 
 async function listResponses(env: Env, url: URL, id: string, actor: Actor): Promise<Response> {
@@ -1124,7 +1132,7 @@ async function restore(env: Env, request: Request, actor: Actor): Promise<Respon
   const games = new Map<string, { game: string; tasks: (Task | EvidenceTask)[]; legend?: number[]; settings?: Record<string, unknown> }>();
   const statements: D1PreparedStatement[] = [];
   for (const s of data.sessions) {
-    if (typeof s.id !== 'string' || !ID_RE.test(s.id) || typeof s.game !== 'string' || !knownGame(s.game) || typeof s.createdAt !== 'number') {
+    if (typeof s.id !== 'string' || !ID_RE.test(s.id) || typeof s.game !== 'string' || !knownGame(s.game) || !plausibleTime(s.createdAt)) {
       throw new HttpError(400, 'bad_backup');
     }
     const module = gameModule(s.game);
@@ -1374,6 +1382,10 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   if (key === 'GET usage') {
     requireOwner(actor);
     return json(await usage(env, url.searchParams.get('fresh') === '1'));
+  }
+  if (key === 'GET stats') {
+    requireOwner(actor);
+    return json(await stats(env, statsDays(url.searchParams.get('days')), [...LEGACY_GAMES, ...moduleIds()]));
   }
   if (key === 'GET backup') return backup(env, url, actor);
   if (key === 'POST restore') return restore(env, request, actor);
