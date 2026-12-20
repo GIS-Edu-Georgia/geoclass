@@ -16,6 +16,7 @@ import 'offline_page.dart';
 import 'rights_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
+import 'update_page.dart';
 import 'usage_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -143,6 +144,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     subtitle: Text(s['offline_hint']),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => OfflinePage(s: s)),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.system_update_alt),
+                    title: Text(s['update_title']),
+                    subtitle: Text(s['update_hint']),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => UpdatePage(s: s)),
                     ),
                   ),
                   if (widget.teacherTools && _me != null) ...[

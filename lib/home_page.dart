@@ -28,6 +28,7 @@ import 'sessions/session_widgets.dart';
 import 'settings.dart';
 import 'settings_page.dart';
 import 'student_mode.dart';
+import 'update.dart';
 
 /// The app's entry point. A signed-in teacher gets the sessions; anyone else picks Teacher (the key, once) or
 /// Student (scan or paste the session's link).
@@ -38,7 +39,10 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: settings,
-        builder: (_, _) => settings.isTeacher ? _SessionList(settings: settings) : _ModePage(settings: settings),
+        builder: (_, _) => UpdateNotice(
+          s: settings.s,
+          child: settings.isTeacher ? _SessionList(settings: settings) : _ModePage(settings: settings),
+        ),
       );
 }
 
