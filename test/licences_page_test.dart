@@ -15,6 +15,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    // A file first read inside a widget test stays tied to that test, and the next one would wait for it for ever.
+    rootBundle.clear();
     LicenseRegistry.reset();
     registerLicences();
   });

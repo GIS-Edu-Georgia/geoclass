@@ -25,6 +25,90 @@ void registerLicences() => LicenseRegistry.addLicense(() async* {
   }
 });
 
+final _ruled = RegExp(r'^[=-]{20,}$');
+final _marker = RegExp(r'^(\([a-zა-ჰ]\)|\d+\.(\d+)?|(Version|ვერსია)(?= \d)) ');
+
+/// GeoClass's own licence as paragraphs, with the part in the reader's language first. The file is
+/// wrapped for a text editor, so its line breaks mean nothing on a phone.
+List<String> licenceLines(String text, String lang) {
+  final parts = text.replaceAll('\r', '').split(RegExp(r'\n=+\n(?=(?:ნაწილი|PART) )'));
+  final [intro, ka, en] = parts;
+  return [
+    for (final part in [
+      intro,
+      ...lang == 'ka' ? [ka, en] : [en, ka],
+    ])
+      ..._paragraphs(part),
+  ];
+}
+
+List<String> _paragraphs(String text) {
+  final found = <String>[];
+  // How far in a line must start to carry on the paragraph above it; null after a blank line.
+  int? indent;
+  for (final line in text.split('\n')) {
+    final words = line.trim();
+    if (words.isEmpty || _ruled.hasMatch(words)) {
+      indent = null;
+      continue;
+    }
+    final start = line.length - line.trimLeft().length;
+    final marker = _marker.firstMatch(words);
+    if (indent != null && marker == null && start >= indent) {
+      found.last += ' $words';
+    } else {
+      found.add(words);
+      indent = start + (marker?.group(0)!.length ?? 0);
+    }
+  }
+  return found;
+}
+
+/// The full text of GeoClass's own licence, the one that binds.
+class GeoClassLicencePage extends StatefulWidget {
+  final S s;
+  const GeoClassLicencePage({super.key, required this.s});
+  @override
+  State<GeoClassLicencePage> createState() => _GeoClassLicencePageState();
+}
+
+class _GeoClassLicencePageState extends State<GeoClassLicencePage> {
+  late final _lines = rootBundle.loadString('LICENSE').then((t) => licenceLines(t, widget.s.lang));
+
+  @override
+  Widget build(BuildContext context) => _LicenceScaffold(
+    title: widget.s['licence_full'],
+    child: FutureBuilder(
+      future: _lines,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return Center(child: Text(widget.s['licences_failed']));
+        final lines = snapshot.data;
+        if (lines == null) return const Center(child: CircularProgressIndicator());
+        final heading = Theme.of(context).textTheme.titleMedium;
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: lines.length,
+          itemBuilder: (context, i) {
+            final line = lines[i];
+            final isHeading = RegExp(r'^\d+\. ').hasMatch(line);
+            return Padding(
+              padding: EdgeInsetsDirectional.only(
+                top: isHeading ? 16 : 0,
+                bottom: 10,
+                start: line.startsWith('(') ? 16 : 0,
+              ),
+              child: Semantics(
+                header: isHeading,
+                child: Text(line, style: isHeading ? heading : null),
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
+}
+
 /// Every third-party licence in the app. Flutter's own page has no Georgian, so this one shows the same list.
 /// The licences stay in the language they were written in.
 class LicencesPage extends StatefulWidget {
@@ -41,7 +125,8 @@ class _LicencesPageState extends State<LicencesPage> {
     final found = <String, List<LicenseEntry>>{};
     await for (final entry in LicenseRegistry.licenses) {
       for (final name in entry.packages) {
-        (found[name] ??= []).add(entry);
+        // Flutter lists the app itself too. Its licence has a page of its own.
+        if (name != 'geoclass') (found[name] ??= []).add(entry);
       }
     }
     final others = found.keys.where((n) => !bundledLicences.containsKey(n)).toList()
@@ -119,7 +204,10 @@ class _LicenceScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    // A long title gets smaller on a phone instead of being cut.
+    appBar: AppBar(
+      title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),

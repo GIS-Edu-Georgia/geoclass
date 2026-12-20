@@ -13,6 +13,7 @@ import 'l10n.dart';
 import 'licences_page.dart';
 import 'map_data_page.dart';
 import 'offline_page.dart';
+import 'rights_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
 import 'usage_page.dart';
@@ -224,6 +225,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: Text(s['mapdata_title']),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => MapDataPage(s: s)),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.verified_user_outlined),
+                    title: Text(s['rights_title']),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => RightsPage(s: s)),
                     ),
                   ),
                   ListTile(

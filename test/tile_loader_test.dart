@@ -139,10 +139,20 @@ void main() {
     );
     Future<void> until(Future<bool> Function() done) async {
       // The cache writes in an isolate of its own, which is slow to start while the whole suite runs.
-      for (var i = 0; i < 600 && !await done(); i++) {
+      // A file read while it is still being written is a failure to read, and not yet done.
+      Future<bool> ready() async {
+        try {
+          return await done();
+        } on CachedMapTileReadFailure {
+          return false;
+        }
+      }
+
+      for (var i = 0; i < 600; i++) {
+        if (await ready()) return;
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
-      expect(await done(), isTrue);
+      fail('the cache never finished writing');
     }
 
     await loader.load(_url);

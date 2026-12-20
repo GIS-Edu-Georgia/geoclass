@@ -1,6 +1,6 @@
 # GeoClass
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24144115.svg)](https://doi.org/10.5281/zenodo.24144115) [![Release](https://img.shields.io/github/v/release/GIS-Edu-Georgia/geoclass)](https://github.com/GIS-Edu-Georgia/geoclass/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24144115.svg)](https://doi.org/10.5281/zenodo.24144115) [![Release](https://img.shields.io/github/v/release/GIS-Edu-Georgia/geoclass)](https://github.com/GIS-Edu-Georgia/geoclass/releases) [![License: GeoClass Non-Commercial](https://img.shields.io/badge/License-GeoClass_Non--Commercial-blue.svg)](LICENSE)
 
 Classroom geography games. The teacher shows a QR code, students answer anonymously on their phones, and the answers appear live on a map.
 
@@ -363,16 +363,27 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.4.0},
+  version     = {1.5.0},
   publisher   = {Zenodo},
-  institution = {{Business and Technology University (BTU)}},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.4.0) [Computer software]. Zenodo. Business and Technology University (BTU). https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.5.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
-## License
+## License · ლიცენზია
 
-MIT
+Copyright (c) 2026 GIS GEORGIA — GIORGI KAPANADZE
+
+From v1.5.0, GeoClass is released under the [GeoClass Non-Commercial License](LICENSE). It is a custom source-available license, not an OSI-approved Open Source license. GeoClass is free for learning, teaching, personal use, modification and free sharing. Private schools may use it free of charge even if they collect tuition fees. Commercial use, such as separately sold courses, paid hosting or a paid online service, needs the author's written permission.
+
+v1.5.0-დან GeoClass ვრცელდება [GeoClass-ის არაკომერციული ლიცენზიით](LICENSE). ეს სპეციალური source-available ლიცენზიაა და არა OSI-ის მიერ აღიარებული Open Source ლიცენზია. GeoClass უფასოა სწავლისთვის, სწავლებისთვის, პირადი გამოყენებისთვის, შეცვლისა და უფასო გავრცელებისთვის. კერძო სკოლებსაც უფასოდ შეუძლიათ გამოყენება, მაშინაც, როცა სწავლა ფასიანია. კომერციულ გამოყენებას, მაგალითად ცალკე გაყიდულ კურსს, ფასიან ჰოსტინგს ან ფასიან ონლაინ სერვისს, ავტორის წერილობითი ნებართვა სჭირდება.
+
+Every version and commit published before that change, up to and including `915c6fa`, stays under the [MIT License](LICENSES/MIT.txt), and so does the `vr/` directory ([vr/LICENSE](vr/LICENSE)). / ამ ცვლილებამდე გამოქვეყნებული ყველა ვერსია და commit, `915c6fa`-ის ჩათვლით, [MIT ლიცენზიით](LICENSES/MIT.txt) რჩება, ისევე როგორც `vr/` საქაღალდე.
+
+- [RIGHTS_SUMMARY.md](RIGHTS_SUMMARY.md): who may do what, in plain words / ვის რისი უფლება აქვს, მარტივად
+- [LICENSING_POLICY.md](LICENSING_POLICY.md): the license explained, with examples / ლიცენზიის ახსნა მაგალითებით
+- [LICENSE_TRANSITION.md](LICENSE_TRANSITION.md): what stays under MIT / რა რჩება MIT-ით
+- [COPYRIGHT.md](COPYRIGHT.md), [TRADEMARK.md](TRADEMARK.md): author, name and logo / ავტორი, სახელი და ლოგო
+- [THIRD_PARTY.md](THIRD_PARTY.md): other people's material and its licenses / სხვისი მასალა და მისი ლიცენზიები

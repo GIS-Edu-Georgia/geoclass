@@ -41,7 +41,7 @@
 | აღწერა | `web/index.html` `meta description` | ქართულ-ინგლისური, ძებნის შედეგში სათაურის ქვეშ ჩანს |
 | `canonical` | ყველა გვერდზე | გვერდის მთავარი მისამართი |
 | Open Graph და Twitter ბარათი | `web/index.html`, about გვერდები; სურათი `web/og.png` (1200×630) | ბმულის გაზიარებისას ჩანს სურათი, სათაური და აღწერა |
-| JSON-LD (`WebApplication`) | `web/index.html`, about გვერდები | Google-ისთვის: უფასო საგანმანათლებლო აპი, ავტორი, MIT ლიცენზია, GitHub, DOI |
+| JSON-LD (`WebApplication`) | `web/index.html`, about გვერდები | Google-ისთვის: უფასო საგანმანათლებლო აპი, ავტორი, ლიცენზია (v1.5.0-დან GeoClass-ის არაკომერციული), GitHub, DOI |
 | ჩატვირთვის ეკრანის ტექსტი | `web/index.html` `#intro` | ჩატვირთვამდე ჩანს სათაური, ორენოვანი აღწერა და about-ის ბმულები. `web/loader.js` მას Flutter-ის პირველი კადრის შემდეგ შლის. ტექსტი ყველას ერთნაირად უჩანს, ამიტომ cloaking არ არის |
 | sitemap | `web/sitemap.xml` → [/sitemap.xml](https://geoclass.qgis.ge/sitemap.xml) | 4 მისამართი: `/`, `/about/`, `/en/about/`, `/privacy/` |
 | robots.txt | `web/robots.txt` → [/robots.txt](https://geoclass.qgis.ge/robots.txt) | sitemap-ის მისამართი. დახურულია `/api/` და `/photos/` (მასწავლებლების ატვირთული ფოტოები) |

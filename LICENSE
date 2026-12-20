@@ -1,21 +1,540 @@
-MIT License
+ეს არის სპეციალური source-available (კოდი ხელმისაწვდომია), არაკომერციული ლიცენზია. ის არ არის
+Open Source Initiative-ის (OSI) მიერ აღიარებული Open Source ლიცენზია.
 
-Copyright (c) 2026 GIS GEORGIA - Giorgi Kapanadze
+This is a custom source-available, non-commercial license. It is not an Open Source license
+approved by the Open Source Initiative (OSI).
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+ქართულ და ინგლისურ ტექსტებს თანაბარი ძალა აქვს. თუ მათ შორის განსხვავებაა, ორივე ერთად,
+ლიცენზიის მიზნის გათვალისწინებით განიმარტება.
+The Georgian and English texts are equally authoritative. If they differ, they are read together, in
+the light of the purpose of this License.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+===================================================================================================
+ნაწილი I — ქართული ტექსტი
+===================================================================================================
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+GeoClass-ის არაკომერციული ლიცენზია
+ვერსია 1.0
+
+Copyright (c) 2026 GIS GEORGIA — GIORGI KAPANADZE (გიორგი კაპანაძე). ყველა უფლება, რომელიც ამ
+ლიცენზიით პირდაპირ არ არის გადაცემული, დაცულია.
+
+---------------------------------------------------------------------------------------------------
+1. ტერმინები
+---------------------------------------------------------------------------------------------------
+
+1.1 „ლიცენზიარი“ — GIS GEORGIA — GIORGI KAPANADZE, ანუ გიორგი კაპანაძე, GeoClass-ის თავდაპირველი
+    ავტორი და საავტორო უფლების მფლობელი. GIS GEORGIA არის სახელი, რომლითაც ის ნამუშევრებს
+    აქვეყნებს, და არა ცალკე იურიდიული პირი.
+
+1.2 „პროგრამა“ — GeoClass-ის ის კომპონენტები, რომლებზეც ლიცენზიარს საავტორო უფლება აქვს და
+    რომლებსაც ის ამ ლიცენზიით ავრცელებს: საწყისი კოდი, აწყობის ხელსაწყოები, დოკუმენტაცია,
+    ინტერფეისის ტექსტები, თამაშების დიზაინი და წესები, საწყისი ან კომპილირებული ფორმით,
+    მობილური აპის, ვებ აპისა და სერვერის ჩათვლით. რა შედის პროგრამაში, ჩამოთვლილია 8.3 მუხლში.
+    პროგრამა არ მოიცავს მესამე მხარის კომპონენტებს (8.1 და 8.2 მუხლები) და vr/ საქაღალდეს
+    (8.5 მუხლი).
+
+1.3 „წარმოებული ნაწარმოები“ — ნებისმიერი ნაწარმოები, რომელიც პროგრამას ან მის ნაწილს ეფუძნება,
+    მათ შორის შეცვლილი ვერსიები, თარგმანები, პორტირებული ვერსიები და ნაწარმოებები, რომლებიც
+    პროგრამას ან მის ნაწილს შეიცავს.
+
+1.4 „გავრცელება“ — პროგრამის ან წარმოებული ნაწარმოების სხვისთვის ხელმისაწვდომად გახდომა
+    ნებისმიერი გზით, მათ შორის ჩამოსატვირთად განთავსება, აპლიკაციების მაღაზიაში გამოქვეყნება და
+    ქსელით (ვებსაიტით ან სერვერით) სხვებისთვის გამოსაყენებლად მიწოდება.
+
+1.5 „თქვენ“ — პირი ან იურიდიული პირი, რომელიც ამ ლიცენზიით მინიჭებულ უფლებებს იყენებს.
+
+1.6 „კომერციული გამოყენება“ — პროგრამის ან წარმოებული ნაწარმოების ნებისმიერი გამოყენება,
+    გავრცელება ან ხელმისაწვდომად გახდომა, რომლის მიზანი ან შედეგი პირდაპირი ან არაპირდაპირი
+    კომერციული სარგებელი ან ფულადი ანაზღაურებაა. კომერციული გამოყენებაა, მათ შორის:
+    (ა) პროგრამის ან წარმოებული ნაწარმოების გაყიდვა, საფასურით ლიცენზირება ან გაქირავება;
+    (ბ) პროგრამის ან წარმოებული ნაწარმოების შეთავაზება ფასიანი პროდუქტის, ფასიანი გამოწერის,
+        ფასიანი აპლიკაციის, აპლიკაციაში შესყიდვის ან ფასიანი ფუნქციის სახით ან მათ ნაწილად;
+    (გ) ფასიანი კურსები, ტრენინგები, რეპეტიტორობა, სემინარები და სხვა სასწავლო მომსახურება,
+        რომლის მონაწილეები ან დამკვეთები იხდიან და რომელშიც პროგრამა ან წარმოებული ნაწარმოები
+        გამოიყენება, გარდა 3.6 მუხლში აღწერილი შემთხვევისა;
+    (დ) ნებისმიერი ფასიანი მომსახურება, რომელიც პროგრამის ან წარმოებული ნაწარმოების გამოყენებით
+        ხორციელდება, მათ შორის ფასიანი დანერგვა, მხარდაჭერა, კონსულტაცია და ფასიანი სწავლება
+        პროგრამის გამოყენებაში;
+    (ე) ფასიანი ჰოსტინგი ან ფასიანი წვდომა პროგრამის ან წარმოებული ნაწარმოების ასლზე, მათ შორის
+        ფასიანი ონლაინ სერვისის (SaaS) სახით;
+    (ვ) პროგრამის ან წარმოებული ნაწარმოების გავრცელება ან განთავსება რეკლამასთან, ფასიან
+        განთავსებასთან, პარტნიორულ (affiliate) ბმულებთან ან მონაცემების გაყიდვასთან ერთად,
+        რომელიც ვინმესთვის შემოსავალს ქმნის;
+    (ზ) კომერციული სპონსორობა, რომლის სანაცვლოდაც სპონსორი პროგრამაში, მის ასლზე ან მასთან
+        დაკავშირებულ მასალაში რეკლამას, ხსენებას ან სხვა კომერციულ სარგებელს იღებს;
+    (თ) პროგრამის ან წარმოებული ნაწარმოების ჩართვა კომერციულ პროდუქტში, კომერციულ მომსახურებაში
+        ან კომერციულ ნაკრებში, მაშინაც კი, თუ თავად პროგრამის ნაწილი უფასოა;
+    (ი) პროგრამის ან წარმოებული ნაწარმოების გამოყენებით ნებისმიერი სხვა შემოსავლის მიღება, გარდა
+        3.5 მუხლში აღწერილი შემოწირულობისა;
+    (კ) მოგებაზე ორიენტირებული ორგანიზაციის მიერ ან მისი სახელით გამოყენება მისი
+        საქმიანობისთვის, გარდა 3.2 და 3.6 მუხლებში აღწერილი შემთხვევებისა.
+    პროგრამის უფასოდ გავრცელება თავისთავად გამოყენებას არაკომერციულად არ აქცევს: მთავარია
+    გამოყენების მიზანი და მასთან დაკავშირებული შემოსავალი.
+
+1.7 „არაკომერციული გამოყენება“ — ნებისმიერი გამოყენება, რომელიც კომერციული გამოყენება არ არის.
+
+---------------------------------------------------------------------------------------------------
+2. უფლებების მინიჭება
+---------------------------------------------------------------------------------------------------
+
+ამ ლიცენზიის პირობების დაცვით, ლიცენზიარი გაძლევთ მსოფლიო მასშტაბით მოქმედ, უსასყიდლო,
+არაექსკლუზიურ უფლებას, პროგრამაზე საავტორო უფლების მოქმედების ვადით, მხოლოდ არაკომერციული
+გამოყენებისთვის:
+
+  (ა) ნახოთ, შეისწავლოთ და გაუშვათ პროგრამა;
+  (ბ) დააკოპიროთ პროგრამა;
+  (გ) შეცვალოთ და გააუმჯობესოთ პროგრამა და შექმნათ წარმოებული ნაწარმოებები;
+  (დ) უფასოდ გაავრცელოთ პროგრამა და წარმოებული ნაწარმოებები მე-4 მუხლის შესაბამისად.
+
+სხვა უფლება არ გადაიცემა. კერძოდ, ეს ლიცენზია კომერციული გამოყენების უფლებას არ იძლევა.
+
+---------------------------------------------------------------------------------------------------
+3. არაკომერციულად მიჩნეული გამოყენება
+---------------------------------------------------------------------------------------------------
+
+3.1 არაკომერციული გამოყენებაა შემდეგი, თუ პროგრამაზე ან წარმოებულ ნაწარმოებზე წვდომისთვის
+    არავის ახდევინებენ და 1.6 მუხლის (ა)–(ი) ქვეპუნქტებით აღწერილი არაფერი ხდება
+    (სასწავლო დაწესებულებებზე იხ. აგრეთვე 3.6 მუხლი):
+    (ა) პირადი გამოყენება, დამოუკიდებელი სწავლა და ჰობი-პროექტები;
+    (ბ) მასწავლებლების და მოსწავლეების მიერ სწავლება და სწავლა, კლასში ან სახლში;
+    (გ) ზოგადსაგანმანათლებლო სკოლის, პროფესიული სასწავლებლის ან უმაღლესი საგანმანათლებლო
+        დაწესებულების მიერ გამოყენება სასწავლო პროცესში ან კვლევაში, მათ შორის კერძო
+        დაწესებულების მიერ, რომელიც სწავლის საფასურს იღებს, თუ პროგრამისთვის ცალკე საფასური არ
+        არის;
+    (დ) არაკომერციული ორგანიზაციის, ბიბლიოთეკის, მუზეუმის ან საჯარო დაწესებულების მიერ
+        გამოყენება არაკომერციული, საზოგადოებრივი საქმიანობისთვის;
+    (ე) აკადემიური კვლევა და მისი შედეგების გამოქვეყნება, პროგრამის ციტირებისა და აღწერის
+        ჩათვლით.
+
+3.2 მოგებაზე ორიენტირებულ ორგანიზაციას შეუძლია პროგრამა შიდა მიზნით 30 დღემდე გამოსცადოს,
+    კომერციული ლიცენზიის მოთხოვნის გადასაწყვეტად. ნებისმიერ სხვა გამოყენებას, გარდა 3.6 მუხლში
+    აღწერილისა, ლიცენზიარის წინასწარი წერილობითი ნებართვა სჭირდება.
+
+3.3 საჯარო ან საქველმოქმედო გრანტი, რომელიც პროგრამის უფასო საგანმანათლებლო გამოყენებისთვის
+    დანერგვას ან გაუმჯობესებას აფინანსებს, გამოყენებას თავისთავად კომერციულად არ აქცევს, თუ
+    შედეგი უფასოდ და რეკლამის გარეშე ხელმისაწვდომია.
+
+3.4 თუ არ ხართ დარწმუნებული, კომერციულია თუ არა გამოყენება, დაწყებამდე ჰკითხეთ ლიცენზიარს.
+    მხოლოდ ლიცენზიარის წერილობითი პასუხი ითვლება.
+
+3.5 პროგრამის ან წარმოებული ნაწარმოების უფასო ასლის განმთავსებელს შეუძლია ნებაყოფლობითი
+    შემოწირულობა მიიღოს, თუ წვდომა ან რომელიმე ფუნქცია შემოწირულობაზე დამოკიდებული არ არის და
+    შემომწირველი სანაცვლოდ რეკლამას, ხსენებას ან სხვა კომერციულ სარგებელს არ იღებს. ასეთი
+    შემოწირულობა გამოყენებას კომერციულად არ აქცევს.
+
+3.6 კერძო სკოლას ან 3.1(გ) მუხლში დასახელებულ სხვა კერძო სასწავლო დაწესებულებას შეუძლია პროგრამა
+    სასწავლო პროცესსა და კვლევაში უფასოდ გამოიყენოს მაშინაც, როცა სწავლის საფასურს იღებს ან
+    მოგებაზე ორიენტირებული ორგანიზაციაა. სწავლის ზოგადი საფასური ასეთ გამოყენებას კომერციულად არ
+    აქცევს. სწავლის საფასურისა და მოგებაზე ორიენტირებული სტატუსის ნაწილში ეს წესი 1.6 და 3.2
+    მუხლებზე უპირატესია; რეკლამის, გაყიდვისა და სხვა კომერციული გამოყენების აკრძალვა ძალაში რჩება.
+    წესი არ ვრცელდება შემთხვევაზე, როცა დაწესებულება პროგრამისთვის ცალკე საფასურს იღებს ან
+    პროგრამას იყენებს კურსში, ტრენინგში ან რეპეტიტორობაში, რომელიც ცალკე იყიდება და ჩვეულებრივი
+    სასწავლო პროგრამის ნაწილი არ არის.
+
+---------------------------------------------------------------------------------------------------
+4. გავრცელების პირობები
+---------------------------------------------------------------------------------------------------
+
+თუ ავრცელებთ პროგრამას ან წარმოებულ ნაწარმოებს, საწყისი ან კომპილირებული ფორმით, ვალდებული
+ხართ:
+
+  (ა) გაავრცელოთ ის უფასოდ და მხოლოდ არაკომერციული გამოყენებისთვის;
+  (ბ) მიმღებებს მისცეთ ის იმავე ლიცენზიით, დამატებითი შეზღუდვებისა და მასთან შეუსაბამო
+      პირობების გარეშე;
+  (გ) დაურთოთ ამ ლიცენზიის ასლი და უცვლელად შეინარჩუნოთ საავტორო უფლების ყველა ჩანაწერი,
+      COPYRIGHT.md ფაილი და მესამე მხარის კომპონენტების ყველა ჩანაწერი;
+  (დ) აშკარად მიუთითოთ, რომ GeoClass-ისა და გამოყენებული თავდაპირველი კომპონენტების ავტორი
+      გიორგი კაპანაძეა, მაგალითად: „ეფუძნება გიორგი კაპანაძის GeoClass-ს“;
+  (ე) წარმოებული ნაწარმოებისთვის მიუთითოთ, რომ ის შეცვლილია, ვინ და როდის შეცვალა, და მონიშნოთ
+      შეცვლილი ფაილები ან დაურთოთ ცვლილებების ჟურნალი;
+  (ვ) წარმოებული ნაწარმოები არ წარადგინოთ ოფიციალურ GeoClass-ად და დაიცვათ მე-6 მუხლი;
+  (ზ) წარმოებული ნაწარმოების მიმღებებს მისცეთ მისი სრული საწყისი კოდი, უფასოდ, ამავე ლიცენზიით,
+      მათ შორის მაშინაც, როცა წარმოებული ნაწარმოები მხოლოდ ვებსაიტის ან სერვერის სახითაა
+      ხელმისაწვდომი.
+
+---------------------------------------------------------------------------------------------------
+5. კომერციული ლიცენზია
+---------------------------------------------------------------------------------------------------
+
+პროგრამის ან ნებისმიერი წარმოებული ნაწარმოების კომერციული გამოყენება მოითხოვს ცალკე, წინასწარ,
+ლიცენზიარის მიერ ხელმოწერილ წერილობით შეთანხმებას. ლიცენზიარი საკუთარი შეხედულებით წყვეტს,
+მისცეს თუ არა ასეთი ნებართვა და რა პირობებით. დუმილი, ონლაინ შეტყობინება ან პასუხის
+არარსებობა ნებართვა არ არის.
+
+---------------------------------------------------------------------------------------------------
+6. სახელი, ლოგო და ოფიციალური იდენტობა
+---------------------------------------------------------------------------------------------------
+
+ეს ლიცენზია არ იძლევა „GeoClass“-ის სახელის, ლოგოს, ხატულების, დომენების, აპლიკაციების
+მაღაზიის იდენტობის ან სხვა ოფიციალური იდენტობის გამოყენების უფლებას, გარდა იმისა, რაც საჭიროა
+სიმართლის სათქმელად, რომ ნაწარმოები GeoClass-ს ეფუძნება (4(დ) მუხლი). წარმოებულ ნაწარმოებს
+უნდა ჰქონდეს სახელი და ხატულა, რომელიც ოფიციალურ GeoClass-ში აღრევას არ იწვევს და არ ქმნის
+ოფიციალური კავშირის შთაბეჭდილებას. ბრენდის პოლიტიკა აღწერილია TRADEMARK.md-ში.
+
+---------------------------------------------------------------------------------------------------
+7. წვლილი (Contributions)
+---------------------------------------------------------------------------------------------------
+
+თუ წერილობით სხვა რამ არ არის შეთანხმებული, ვინც ოფიციალურ GeoClass-ის რეპოზიტორიაში წვლილს
+(კოდს, ტექსტს, მონაცემებს, გრაფიკას) აგზავნის:
+  (ა) ადასტურებს, რომ მისი გაგზავნის უფლება აქვს;
+  (ბ) ლიცენზიარს აძლევს მას ამ ლიცენზიით; და
+  (გ) დამატებით აძლევს ლიცენზიარს მუდმივ, მსოფლიო მასშტაბით მოქმედ, არაექსკლუზიურ,
+      უსასყიდლო, გამოუთხოვად უფლებას, გამოიყენოს, შეცვალოს, სუბლიცენზირება და ხელახლა
+      ლიცენზირება გაუკეთოს ამ წვლილს ნებისმიერი პირობით, კომერციული ლიცენზიის ჩათვლით.
+წვლილის ავტორი თავის საავტორო უფლებას ინარჩუნებს.
+
+---------------------------------------------------------------------------------------------------
+8. მესამე მხარის კომპონენტები და ლიცენზიის მოქმედების ფარგლები
+---------------------------------------------------------------------------------------------------
+
+8.1 პროგრამა იყენებს და მოიცავს სხვების კუთვნილ კომპონენტებს, ბიბლიოთეკებს, შრიფტებს,
+    ანიმაციას, სურათებს და მონაცემებს („მესამე მხარის კომპონენტები“). მათი სია და ლიცენზიები
+    მოცემულია THIRD_PARTY.md-ში, README-ს „Data and credits“ განყოფილებაში და თითოეული
+    კომპონენტის თანმხლებ ჩანაწერებში.
+
+8.2 ეს ლიცენზია მესამე მხარის კომპონენტებზე არ ვრცელდება და არ ზღუდავს არც ერთ უფლებას,
+    რომელსაც მათი საკუთარი ლიცენზია გაძლევთ. მესამე მხარის კომპონენტს მხოლოდ მისი საკუთარი
+    ლიცენზია არეგულირებს.
+
+8.3 ეს ლიცენზია ვრცელდება GeoClass-ის საკუთარ მასალაზე ოფიციალურ რეპოზიტორიაში, მესამე მხარის
+    კომპონენტების გარდა:
+    (ა) აპის კოდი და ტესტები: lib/, test/;
+    (ბ) სერვერის კოდი, მონაცემთა ბაზის მიგრაციები და ტესტები: worker/;
+    (გ) აწყობის ხელსაწყოები: tool/;
+    (დ) ვებგვერდები და მასწავლებლის სახელმძღვანელო: web/;
+    (ე) პრეზენტაციის შაბლონები: assets/presentation/;
+    (ვ) დოკუმენტაცია და საკუთარი პრეზენტაციები: README.md, docs/, conference_presentation/;
+    (ზ) ლიცენზიარის მიერ შეტანილი ცვლილებები ხელსაწყოებით გენერირებულ ფაილებში, მათ შორის
+        android/, windows/ და linux/ საქაღალდეებში.
+    თავად გენერირებული ფაილები და შაბლონები თავიანთი წყაროს ლიცენზიით რჩება.
+
+8.4 თუ აღმოჩნდება, რომ 8.3 მუხლში აღწერილი მასალის რომელიმე ნაწილზე ლიცენზიარს სრული უფლება არ
+    აქვს, ამ ნაწილზე ლიცენზიარი მხოლოდ იმ უფლებებს გადასცემს, რაც თავად აქვს. ეს დანარჩენ
+    მასალაზე ლიცენზიის მოქმედებას არ ცვლის.
+
+8.5 ეს ლიცენზია vr/ საქაღალდეზე არ ვრცელდება. VR კლიენტის საკუთარი კოდი MIT ლიცენზიით რჩება
+    (vr/LICENSE), მისი მესამე მხარის კომპონენტები კი vr/THIRD_PARTY.md-შია ჩამოთვლილი.
+
+---------------------------------------------------------------------------------------------------
+9. ადრინდელი MIT ვერსიები
+---------------------------------------------------------------------------------------------------
+
+GeoClass-ის ყველა ვერსია და commit, რომელიც ლიცენზიარმა ამ ლიცენზიაზე გადასვლამდე MIT ლიცენზიით
+გამოაქვეყნა, MIT ლიცენზიის პირობებით რჩება. ეს ეხება v1.4.0-ის ჩათვლით გამოშვებებს, vr-v0.1.0-ს
+და v1.4.0-ის შემდეგ, ლიცენზიის შეცვლამდე გამოქვეყნებულ კოდსაც. ეს ლიცენზია მათ უფლებებს არ ცვლის
+და არ აუქმებს, მაშინაც კი, თუ იგივე კოდი ახალ ვერსიაშიც შედის. ის მხოლოდ იმ ვერსიებზე ვრცელდება,
+რომლებიც ლიცენზიარმა ამ ლიცენზიით გამოაქვეყნა, v1.5.0-დან. MIT ლიცენზიის ტექსტი ინახება ფაილში
+LICENSES/MIT.txt.
+
+---------------------------------------------------------------------------------------------------
+10. უფლებების შეწყვეტა
+---------------------------------------------------------------------------------------------------
+
+10.1 ამ ლიცენზიის ნებისმიერი პირობის დარღვევისას თქვენი უფლებები ავტომატურად წყდება.
+
+10.2 თუ დარღვევის შესახებ ლიცენზიარისგან პირველად მიიღეთ შეტყობინება და დარღვევას
+     შეტყობინების მიღებიდან 30 დღეში აღმოფხვრით, უფლებები აღგიდგებათ, თუ ლიცენზიარმა ისინი
+     ადრე წერილობით არ შეწყვიტა იმის გამო, რომ დარღვევა განზრახ იყო ან სერიოზული ზიანი
+     გამოიწვია.
+
+10.3 შეწყვეტა არ ეხება პირებს, რომლებმაც პროგრამა ან წარმოებული ნაწარმოები თქვენგან ამ
+     ლიცენზიის დაცვით მიიღეს, სანამ ისინი ლიცენზიას იცავენ.
+
+10.4 შეწყვეტის შემდეგაც ძალაში რჩება 1-ლი, მე-6, მე-8, მე-10, მე-11, მე-12 და მე-13 მუხლები.
+
+---------------------------------------------------------------------------------------------------
+11. გარანტიის უარყოფა
+---------------------------------------------------------------------------------------------------
+
+პროგრამა მოწოდებულია „როგორც არის“, ყოველგვარი პირდაპირი ან ნაგულისხმევი გარანტიის გარეშე,
+მათ შორის ვარგისიანობის, კონკრეტული მიზნისთვის შესაბამისობის, გეოგრაფიული მონაცემების
+სიზუსტისა და სხვისი უფლებების დაურღვევლობის გარანტიის გარეშე, კანონით დაშვებულ ფარგლებში.
+
+---------------------------------------------------------------------------------------------------
+12. პასუხისმგებლობის შეზღუდვა
+---------------------------------------------------------------------------------------------------
+
+კანონით დაშვებულ ფარგლებში ლიცენზიარი არ არის პასუხისმგებელი არც ერთ მოთხოვნაზე, ზიანზე ან სხვა
+ვალდებულებაზე, ხელშეკრულებიდან, დელიქტიდან თუ სხვა საფუძვლიდან, რომელიც პროგრამიდან, მისი
+გამოყენებიდან ან მასთან დაკავშირებული სხვა მოქმედებიდან გამომდინარეობს.
+
+---------------------------------------------------------------------------------------------------
+13. მოქმედი სამართალი და განსჯადობა
+---------------------------------------------------------------------------------------------------
+
+ამ ლიცენზიას საქართველოს კანონმდებლობა
+არეგულირებს. მასთან დაკავშირებული დავები საქართველოს, თბილისის სასამართლოების განსჯადია,
+მომხმარებლის დაცვის იმპერატიული ნორმების შეუზღუდავად.
+
+---------------------------------------------------------------------------------------------------
+14. სხვა
+---------------------------------------------------------------------------------------------------
+
+14.1 თუ რომელიმე დებულება ბათილად იქნება ცნობილი, დანარჩენი ძალაში რჩება, ხოლო ეს დებულება
+     მისი მიზნისთვის კანონით დაშვებული უახლოესი მნიშვნელობით განიმარტება.
+14.2 ლიცენზიარს შეუძლია ამ ლიცენზიის ახალი ვერსიების გამოქვეყნება. პროგრამის ვერსია რჩება იმ
+     ლიცენზიის ვერსიით, რომლითაც გამოქვეყნდა, თუ ლიცენზიარი მას ახალი ვერსიითაც არ შესთავაზებს.
+14.3 კონტაქტი ნებართვებისთვის: aigroegsig@gmail.com.
+
+===================================================================================================
+PART II — ENGLISH TEXT
+===================================================================================================
+
+GeoClass Non-Commercial License
+Version 1.0
+
+Copyright (c) 2026 GIS GEORGIA — GIORGI KAPANADZE. All rights not expressly granted by this License
+are reserved.
+
+---------------------------------------------------------------------------------------------------
+1. Definitions
+---------------------------------------------------------------------------------------------------
+
+1.1 "Licensor" means GIS GEORGIA — GIORGI KAPANADZE, that is, Giorgi Kapanadze, the original author
+    and copyright holder of GeoClass. GIS GEORGIA is the name under which the author publishes, not
+    a separate legal entity.
+
+1.2 "Software" means the components of GeoClass in which the Licensor holds copyright and which
+    the Licensor distributes under this License: source code, build tools, documentation,
+    user-interface texts, game designs and rules, in source or compiled form, including the
+    mobile app, the web app and the server. Section 8.3 lists what it covers. It does not include
+    Third-Party Components (sections 8.1 and 8.2) or the vr/ directory (section 8.5).
+
+1.3 "Derivative Work" means any work based on the Software or on part of it, including modified
+    versions, translations, ports, and works that incorporate the Software or part of it.
+
+1.4 "Distribute" means to make the Software or a Derivative Work available to anyone else by any
+    means, including making it available for download, publishing it in an app store, and letting
+    others use it over a network (a website or server).
+
+1.5 "You" means the person or legal entity exercising rights under this License.
+
+1.6 "Commercial Use" means any use, Distribution or making available of the Software or a
+    Derivative Work whose purpose or result is direct or indirect commercial advantage or monetary
+    compensation. Commercial Use includes, without limitation:
+    (a) selling, licensing for a fee, or renting the Software or a Derivative Work;
+    (b) offering the Software or a Derivative Work as, or as part of, a paid product, paid
+        subscription, paid app, in-app purchase or paid feature;
+    (c) paid courses, trainings, tutoring, workshops and other educational services for which
+        participants or clients pay and in which the Software or a Derivative Work is used, except
+        as described in section 3.6;
+    (d) any paid service performed with the Software or a Derivative Work, including paid
+        deployment, support, consulting and paid training in using the Software;
+    (e) paid hosting of, or paid access to, a copy of the Software or a Derivative Work, including
+        as a paid online service (software as a service, SaaS);
+    (f) Distributing or hosting the Software or a Derivative Work together with advertising, paid
+        placement, affiliate links or data sale that generates revenue for anyone;
+    (g) commercial sponsorship in return for which the sponsor receives advertising, mention or
+        other commercial benefit in the Software, a copy of it, or material related to it;
+    (h) including the Software or a Derivative Work in a commercial product, commercial service or
+        commercial bundle, even if the Software part is free of charge;
+    (i) obtaining any other revenue by means of the Software or a Derivative Work, except donations
+        as described in section 3.5;
+    (j) use by or on behalf of a for-profit organisation for its business, except as allowed in
+        sections 3.2 and 3.6.
+    Distributing the Software free of charge does not by itself make a use non-commercial: the
+    purpose of the use and the revenue connected with it are decisive.
+
+1.7 "Non-Commercial Use" means any use that is not Commercial Use.
+
+---------------------------------------------------------------------------------------------------
+2. Grant of rights
+---------------------------------------------------------------------------------------------------
+
+Subject to the conditions of this License, the Licensor grants You a worldwide, royalty-free,
+non-exclusive license, for the duration of the copyright in the Software, for Non-Commercial Use
+only, to:
+
+  (a) view, study and run the Software;
+  (b) copy the Software;
+  (c) modify and improve the Software and create Derivative Works;
+  (d) Distribute the Software and Derivative Works free of charge, under section 4.
+
+No other right is granted. In particular, this License grants no right to Commercial Use.
+
+---------------------------------------------------------------------------------------------------
+3. Uses treated as Non-Commercial
+---------------------------------------------------------------------------------------------------
+
+3.1 The following are Non-Commercial Use, as long as no one is charged for access to the Software
+    or a Derivative Work and nothing listed in section 1.6 (a) to (i) takes place (for educational
+    institutions, see also section 3.6):
+    (a) personal use, private study and hobby projects;
+    (b) teaching and learning by teachers and students, in class or at home;
+    (c) use by a general school, vocational school or higher education institution in its
+        teaching or research, including a private institution that charges tuition, if there is no
+        separate fee for the Software;
+    (d) use by a non-profit organisation, library, museum or public authority for its
+        non-commercial public-interest activities;
+    (e) academic research and publication of its results, including citing and describing the
+        Software.
+
+3.2 A for-profit organisation may evaluate the Software internally for up to 30 days to decide
+    whether to request a commercial license. Any other use, except as described in section 3.6,
+    requires the Licensor's prior written permission.
+
+3.3 A public or charitable grant funding the deployment or improvement of the Software for free
+    educational use does not by itself make a use commercial, as long as the result is available
+    free of charge and without advertising.
+
+3.4 If You are unsure whether a use is Commercial Use, ask the Licensor before starting it. Only a
+    written answer from the Licensor counts.
+
+3.5 Whoever hosts a free copy of the Software or a Derivative Work may accept voluntary donations,
+    as long as neither access nor any feature depends on donating and the donor receives no
+    advertising, mention or other commercial benefit in return. Such donations do not make the use
+    commercial.
+
+3.6 A private school, or another private educational institution named in section 3.1 (c), may use
+    the Software free of charge in its teaching and research even if it charges tuition or is a
+    for-profit organisation. General tuition fees do not make such use commercial. As regards
+    tuition and for-profit status, this rule takes precedence over sections 1.6 and 3.2; the ban on
+    advertising, selling and other Commercial Use still applies. The rule does not cover cases in
+    which the institution charges a separate fee for the Software, or uses it in a course, training
+    or tutoring that is sold separately and is not part of its regular programme.
+
+---------------------------------------------------------------------------------------------------
+4. Conditions for Distribution
+---------------------------------------------------------------------------------------------------
+
+If You Distribute the Software or a Derivative Work, in source or compiled form, You must:
+
+  (a) Distribute it free of charge and only for Non-Commercial Use;
+  (b) license it to recipients under this same License, without additional restrictions or
+      conflicting terms;
+  (c) include a copy of this License and keep intact every copyright notice, the COPYRIGHT.md file
+      and all notices of Third-Party Components;
+  (d) state clearly that Giorgi Kapanadze is the original author of GeoClass and of the original
+      components used, for example: "Based on GeoClass by Giorgi Kapanadze";
+  (e) for a Derivative Work, state that it was modified, by whom and when, and mark the modified
+      files or include a change log;
+  (f) not present a Derivative Work as the official GeoClass, and comply with section 6;
+  (g) give recipients of a Derivative Work its complete source code, free of charge, under this
+      License, including when the Derivative Work is offered only as a website or server.
+
+---------------------------------------------------------------------------------------------------
+5. Commercial licenses
+---------------------------------------------------------------------------------------------------
+
+Commercial Use of the Software or any Derivative Work requires a separate, prior written agreement
+signed by the Licensor. The Licensor decides at their sole discretion whether to grant such
+permission and on what terms. Silence, an online message or the absence of a reply is not
+permission.
+
+---------------------------------------------------------------------------------------------------
+6. Name, logo and official identity
+---------------------------------------------------------------------------------------------------
+
+This License grants no right to use the name "GeoClass", its logos, icons, domain names, app store
+identities or other official identity, except as needed to state truthfully that a work is based
+on GeoClass (section 4 (d)). A Derivative Work must use a name and icon that cannot be confused
+with the official GeoClass and do not suggest an official connection. The brand policy is in
+TRADEMARK.md.
+
+---------------------------------------------------------------------------------------------------
+7. Contributions
+---------------------------------------------------------------------------------------------------
+
+Unless agreed otherwise in writing, anyone who submits a contribution (code, text, data, artwork)
+to the official GeoClass repository:
+  (a) confirms that they have the right to submit it;
+  (b) licenses it to the Licensor under this License; and
+  (c) additionally grants the Licensor a perpetual, worldwide, non-exclusive, royalty-free,
+      irrevocable right to use, modify, sublicense and relicense the contribution under any
+      terms, including commercial licenses.
+The contributor keeps their copyright in the contribution.
+
+---------------------------------------------------------------------------------------------------
+8. Third-Party Components and scope of this License
+---------------------------------------------------------------------------------------------------
+
+8.1 The Software uses and includes components, libraries, fonts, animations, pictures and data
+    owned by others ("Third-Party Components"). They and their licenses are listed in
+    THIRD_PARTY.md, in the README section "Data and credits" and in the notices that come with
+    each component.
+
+8.2 This License does not apply to Third-Party Components and does not restrict any right their
+    own licenses give You. Each Third-Party Component is governed only by its own license.
+
+8.3 This License applies to GeoClass's own material in the official repository, except Third-Party
+    Components:
+    (a) app code and tests: lib/, test/;
+    (b) server code, database migrations and tests: worker/;
+    (c) build tools: tool/;
+    (d) web pages and the teacher guide: web/;
+    (e) presentation templates: assets/presentation/;
+    (f) documentation and own presentations: README.md, docs/, conference_presentation/;
+    (g) the Licensor's changes to files generated by tools, including in android/, windows/ and
+        linux/.
+    The generated files and templates themselves stay under the license of their source.
+
+8.4 If the Licensor turns out not to hold full rights in some part of the material described in
+    section 8.3, the Licensor grants for that part only such rights as the Licensor has. This does
+    not change how this License applies to the rest.
+
+8.5 This License does not apply to the vr/ directory. The VR client's own code remains under the
+    MIT License (vr/LICENSE); its third-party components are listed in vr/THIRD_PARTY.md.
+
+---------------------------------------------------------------------------------------------------
+9. Earlier MIT versions
+---------------------------------------------------------------------------------------------------
+
+Every version and commit of GeoClass that the Licensor published under the MIT License before the
+change to this License remains under the terms of the MIT License. This covers the releases up to
+and including v1.4.0, vr-v0.1.0, and also the code published after v1.4.0 and before the license
+change. This License does not change or revoke those rights, even where the same code is also part
+of a newer version. It applies only to versions the Licensor releases under this License, from
+v1.5.0. The text of the MIT License is kept in LICENSES/MIT.txt.
+
+---------------------------------------------------------------------------------------------------
+10. Termination
+---------------------------------------------------------------------------------------------------
+
+10.1 Your rights under this License end automatically if You break any of its conditions.
+
+10.2 If it is the first time the Licensor has notified You of a violation and You end the
+     violation within 30 days after receiving the notice, Your rights are restored, unless the
+     Licensor has ended them earlier in writing because the violation was intentional or caused
+     serious harm.
+
+10.3 Termination does not affect people who received the Software or a Derivative Work from You in
+     compliance with this License, as long as they comply.
+
+10.4 Sections 1, 6, 8, 10, 11, 12 and 13 survive termination.
+
+---------------------------------------------------------------------------------------------------
+11. No warranty
+---------------------------------------------------------------------------------------------------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OF
+GEOGRAPHIC DATA AND NONINFRINGEMENT, TO THE EXTENT PERMITTED BY LAW.
+
+---------------------------------------------------------------------------------------------------
+12. Limitation of liability
+---------------------------------------------------------------------------------------------------
+
+TO THE EXTENT PERMITTED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR ITS USE OR OTHER DEALINGS IN IT.
+
+---------------------------------------------------------------------------------------------------
+13. Applicable law and jurisdiction
+---------------------------------------------------------------------------------------------------
+
+This License is governed by the laws of Georgia.
+Disputes arising from it are subject to the jurisdiction of the courts of Georgia in Tbilisi,
+without prejudice to mandatory consumer protection rules.
+
+---------------------------------------------------------------------------------------------------
+14. Other
+---------------------------------------------------------------------------------------------------
+
+14.1 If any provision is held unenforceable, the rest remains in force, and that provision is to
+     be read as close to its purpose as the law allows.
+14.2 The Licensor may publish new versions of this License. A version of the Software stays under
+     the License version it was released with, unless the Licensor also offers it under a newer
+     version.
+14.3 Contact for permissions: aigroegsig@gmail.com.
