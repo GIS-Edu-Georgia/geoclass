@@ -26,6 +26,8 @@
     }
   ],
   "ratelimits": [
-    { "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 600, "period": 60 } }
+    { "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 600, "period": 60 } },
+    // Letters to teachers (src/mail.ts): the owner only, and Gmail has its own daily limit.
+    { "name": "MAIL_LIMIT", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } }
   ]
 }

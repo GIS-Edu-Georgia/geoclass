@@ -12,6 +12,10 @@ export default defineConfig(async () => ({
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),
           // sha256 of "test-teacher-key"
           TEACHER_KEY_HASH: '08767e0e1db0c180a43436652d3cf29ebac8d2412b3f309f01d22dfe3fd04377',
+          // Stand-ins: the tests catch every call to Google (test/api.test.ts, "letters to teachers").
+          GMAIL_CLIENT_ID: 'test-client',
+          GMAIL_CLIENT_SECRET: 'test-secret',
+          GMAIL_REFRESH_TOKEN: 'test-refresh',
         },
         // Stands in for the web build: answers with the path it was asked for.
         serviceBindings: {

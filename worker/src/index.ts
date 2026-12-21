@@ -29,6 +29,7 @@ import { serveTimelapse } from './timelapse';
 import { servePhoto, templatesRoute } from './templates';
 import { usage } from './usage';
 import { keepTotals, stats, statsDays } from './stats';
+import { extendMail, gmailSend, keyMail, mailAddress, mimeMessage, type MailSecrets } from './mail';
 
 export { DuelRoom } from './duel';
 
@@ -1358,6 +1359,31 @@ async function updateTeacher(env: Env, request: Request, id: string): Promise<Re
   return json({ teacher: teacherJson(row!) });
 }
 
+/**
+ * The owner emails a teacher their new key (it must be this teacher's: only its hash is kept, so it is checked
+ * against that) or, without a key, the new end date. The letter is made here from a fixed text, never from text in
+ * the request, so this can't be used to send anything else. Neither the address nor the key is stored.
+ */
+async function mailTeacher(env: Env & MailSecrets & { MAIL_LIMIT?: RateLimit }, request: Request, id: string): Promise<Response> {
+  const limited = await env.MAIL_LIMIT?.limit({ key: 'owner' });
+  if (limited && !limited.success) throw new HttpError(429, 'rate_limited');
+  const t = await env.DB.prepare('SELECT name, key_hash, expires_at FROM teachers WHERE id = ?')
+    .bind(id)
+    .first<{ name: string; key_hash: string; expires_at: number }>();
+  if (!t) throw new HttpError(404, 'not_found');
+  const body = await readBody<{ to?: unknown; key?: unknown }>(request);
+  const to = mailAddress(body.to);
+  let mail;
+  if (body.key === undefined) {
+    mail = extendMail(t.name, t.expires_at);
+  } else {
+    if (typeof body.key !== 'string' || (await sha256(body.key)) !== t.key_hash) throw new HttpError(400, 'wrong_key');
+    mail = keyMail(t.name, body.key, t.expires_at);
+  }
+  await gmailSend(env, mimeMessage(to, mail));
+  return json({ ok: true });
+}
+
 // --- Routing ---
 
 async function route(request: Request, env: Env, url: URL): Promise<Response> {
@@ -1396,6 +1422,10 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
     if (!id && method === 'GET') return listTeachers(env);
     if (!id && method === 'POST') return createTeacher(env, request);
     if (id && method === 'PATCH') return updateTeacher(env, request, id);
+  }
+  if (resource === 'teachers' && id && child === 'mail' && method === 'POST') {
+    requireOwner(actor);
+    return mailTeacher(env, request, id);
   }
   if (resource === 'sessions') {
     if (!id) {

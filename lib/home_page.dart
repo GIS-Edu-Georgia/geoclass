@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'cards.dart';
 import 'cards_setup_page.dart';
@@ -17,6 +18,7 @@ import 'layout.dart';
 import 'layout_setup_page.dart';
 import 'privacy_info.dart';
 import 'api.dart';
+import 'contact.dart';
 import 'coordinates_setup_page.dart';
 import 'l10n.dart';
 import 'models.dart';
@@ -259,7 +261,14 @@ class _TeacherKeyPageState extends State<TeacherKeyPage> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: _busy ? null : _enter, child: Text(s['key_enter'])),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  key: const Key('key_request'),
+                  onPressed: () => launchUrl(keyRequestUri(s)),
+                  icon: const Icon(Icons.mail_outline),
+                  label: Text(s['key_request']),
+                ),
+                const SizedBox(height: 8),
                 Center(
                   child: InkWell(
                     onTap: () => _showSiteQr(context, s),

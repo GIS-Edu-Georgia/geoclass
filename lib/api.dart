@@ -140,6 +140,11 @@ class Api {
 
   Future<void> updateTeacher(String id, Map<String, dynamic> changes) => _send('PATCH', 'teachers/$id', changes);
 
+  /// The server mails a teacher their new [key] (it checks the key is theirs) or, without one, their key's end date,
+  /// from GIS GEORGIA's Gmail (worker/src/mail.ts). Owner only.
+  Future<void> mailTeacher(String id, String to, {String? key}) =>
+      _send('POST', 'teachers/$id/mail', {'to': to, 'key': ?key});
+
   /// The owner's resource page: this account's Cloudflare usage against the free limits (worker/src/usage.ts).
   Future<Map<String, dynamic>> usage({bool fresh = false}) => _send('GET', fresh ? 'usage?fresh=1' : 'usage');
 

@@ -102,6 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(settings.s['key_title']), findsOneWidget);
     expect(find.text(settings.s['key_enter']), findsOneWidget);
+    expect(find.byKey(const Key('key_request')), findsOneWidget); // a teacher without a key can ask for one
 
     await tester.pageBack();
     await tester.pumpAndSettle();

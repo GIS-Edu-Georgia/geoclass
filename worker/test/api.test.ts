@@ -3,7 +3,7 @@ import { registerGame } from '../src/games/registry';
 import { routeCost, routeThrough, type Heights } from '../src/games/least_cost';
 import type { GameModule } from '../src/games/types';
 import { HttpError } from '../src/validate';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = 'test-teacher-key';
 const auth = { Authorization: `Bearer ${KEY}` };
@@ -1468,6 +1468,67 @@ describe('teacher accounts', () => {
       const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>();
       expect(row?.n, table).toBe(0);
     }
+  });
+
+  describe('letters to teachers', () => {
+    let sent: string[] = [];
+    beforeEach(() => {
+      sent = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'access' });
+        if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
+          const raw = (JSON.parse(String(init?.body)) as { raw: string }).raw;
+          const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
+          const message = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+          const body = atob(message.split('\r\n\r\n')[1].replace(/\r\n/g, ''));
+          sent.push(`${message.split('\r\n\r\n')[0]}\n\n${new TextDecoder().decode(Uint8Array.from(body, (c) => c.charCodeAt(0)))}`);
+          return Response.json({ id: 'm1' });
+        }
+        throw new Error(`unexpected fetch ${url}`);
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('the owner sends a new key, which must be this teacher’s, to one address', async () => {
+      const { teacher, key } = await newTeacher('Nino');
+      const res = await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge', key });
+      expect(res.status).toBe(200);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toContain('To: nino@school.ge');
+      expect(sent[0]).toContain(`თქვენი GeoClass მასწავლებლის გასაღები: ${key}`);
+      expect(sent[0]).toContain('Hello, Nino!');
+
+      const other = await newTeacher('Other');
+      expect((await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge', key: other.key })).status).toBe(400);
+      expect((await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge', key: 42 })).status).toBe(400);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('without a key it tells the teacher the new end date', async () => {
+      const { teacher, key } = await newTeacher('Nino');
+      expect((await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge' })).status).toBe(200);
+      expect(sent[0]).toContain('Your GeoClass teacher key has been extended');
+      expect(sent[0]).not.toContain(key);
+    });
+
+    it('only the owner, only a real teacher, only a plain address', async () => {
+      const { teacher, key, auth: tAuth } = await newTeacher('Nino');
+      expect((await as(tAuth).post(`teachers/${teacher.id}/mail`, { to: 'x@y.ge', key })).status).toBe(403);
+      expect((await call('POST', `teachers/${crypto.randomUUID()}/mail`, { to: 'x@y.ge' })).status).toBe(404);
+      for (const to of ['', 'x', 'x@y.ge\r\nBcc: z@y.ge', 'x@y.ge, z@y.ge', undefined]) {
+        expect((await call('POST', `teachers/${teacher.id}/mail`, { to, key })).status, String(to)).toBe(400);
+      }
+      expect(sent).toHaveLength(0);
+    });
+
+    it('a failure at Google comes back as 502 without Google’s words', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"invalid_grant","error_description":"secret"}', { status: 400 }));
+      const { teacher } = await newTeacher('Nino');
+      const res = await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge' });
+      expect(res.status).toBe(502);
+      expect(await res.text()).not.toContain('secret');
+    });
   });
 
   it('only the owner manages teachers', async () => {
