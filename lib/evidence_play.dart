@@ -425,7 +425,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
         ),
         title: Text(title),
         subtitle: Text(detail),
-        trailing: Text('$score', style: theme.textTheme.titleLarge),
+        trailing: RowEnd(child: Text('$score', style: theme.textTheme.titleLarge)),
       ),
     );
   }

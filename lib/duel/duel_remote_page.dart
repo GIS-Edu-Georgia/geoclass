@@ -105,7 +105,7 @@ class _DuelRemotePageState extends State<DuelRemotePage> {
   Widget _waiting() {
     final error = _link.error;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

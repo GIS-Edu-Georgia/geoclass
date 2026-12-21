@@ -375,7 +375,12 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
             ],
           ),
         ),
-        if (_tray.isNotEmpty && _running) _trayView(),
+        // On a phone held sideways very large text would leave no room for the board itself.
+        if (_tray.isNotEmpty && _running)
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: MediaQuery.sizeOf(context).height < 480 ? 1.2 : double.infinity,
+            child: _trayView(),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: PuzzleCredit(spec: _spec, map: _mapShown),
@@ -641,6 +646,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     final most = max(_traySizes.first, MediaQuery.sizeOf(context).height * 0.25);
     final box = min(_traySizes[_traySize], most);
     final names = _spec.names && !_spec.cut;
+    final room = MediaQuery.sizeOf(context).height >= 480;
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Column(
@@ -675,7 +681,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
             ),
           ),
           SizedBox(
-            height: box + (names ? 8 + 32 * textGrowth(context) : 16),
+            height: box + (names ? 8 + 32 * (room ? textGrowth(context) : min(1.2, textGrowth(context))) : 16),
             // A mouse drags the tray sideways too, like a finger.
             child: ScrollConfiguration(
               behavior: ScrollConfiguration.of(

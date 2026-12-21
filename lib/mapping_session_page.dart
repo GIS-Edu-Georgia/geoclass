@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'export.dart';
 import 'mapping.dart';
 import 'nicknames.dart';
@@ -215,7 +216,7 @@ class _MappingSessionPageState extends SessionPageState<MappingSessionPage> {
           subtitle: Text([
             for (final k in mapKinds) '${s['tool_$k']}: ${own.where((o) => o.kind == k).length}',
           ].join(' · ')),
-          trailing: Text('${r.answered}', style: Theme.of(context).textTheme.titleLarge),
+          trailing: RowEnd(child: Text('${r.answered}', style: Theme.of(context).textTheme.titleLarge)),
           onTap: () => setState(() {
             _student = _student == r.participantId ? null : r.participantId;
             showMapTab();

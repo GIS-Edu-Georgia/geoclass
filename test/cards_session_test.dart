@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/a11y.dart';
 import 'package:geoclass/cards_session_page.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/models.dart';
@@ -128,8 +129,8 @@ void main() {
     await open(tester);
     final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
     expect(tiles, hasLength(2));
-    expect((tiles[0].trailing as Text).data, '2 / 3');
-    expect((tiles[1].trailing as Text).data, '1 / 3');
+    expect(((tiles[0].trailing as RowEnd).child as Text).data, '2 / 3');
+    expect(((tiles[1].trailing as RowEnd).child as Text).data, '1 / 3');
     expect((tiles[0].subtitle as Text).data, s.f('cards_mistakes', [1]));
     expect((tiles[1].subtitle as Text).data, s.f('cards_mistakes', [2]));
     await close(tester);

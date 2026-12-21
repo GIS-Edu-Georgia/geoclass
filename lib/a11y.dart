@@ -212,3 +212,17 @@ class _RenderTouchSurface extends RenderProxyBox {
     super.assembleSemanticsNode(node, config.copy()..isBlockingUserActions = true, children);
   }
 }
+
+/// What stands at the end of a row in a list: a score or a button.
+///
+/// With enlarged text it could take the whole row on a phone, and a [ListTile] is not drawn at all then.
+class RowEnd extends StatelessWidget {
+  final Widget child;
+  const RowEnd({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+    child: FittedBox(fit: BoxFit.scaleDown, child: child),
+  );
+}

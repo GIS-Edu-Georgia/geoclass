@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coordinates_session_page.dart' show scoreColor;
 import 'coords.dart';
 import 'evidence.dart';
@@ -79,7 +80,7 @@ class _EvidenceSessionPageState extends SessionPageState<EvidenceSessionPage> {
           leading: CircleAvatar(child: Text('${i + 1}')),
           title: Text(nickname(r.participantId, lang), style: text.titleMedium),
           subtitle: Text(s.f('ev_answers_count', [r.answers])),
-          trailing: Text('${r.points} / $max', style: text.titleLarge),
+          trailing: RowEnd(child: Text('${r.points} / $max', style: text.titleLarge)),
         ),
     ];
   }

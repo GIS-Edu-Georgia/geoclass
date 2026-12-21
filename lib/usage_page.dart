@@ -244,11 +244,14 @@ class _UsagePageState extends State<UsagePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // The numbers go under the name when both don't fit on one line.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
             children: [
-              Expanded(child: Text(m.label)),
+              Text(m.label),
               Text(
                 m.value == null ? '— / ${show(m.limit)}' : '${show(m.value!)} / ${show(m.limit)}$percent',
                 style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),

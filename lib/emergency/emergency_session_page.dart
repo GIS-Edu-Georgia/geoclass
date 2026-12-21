@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../coordinates_session_page.dart' show scoreColor;
 import '../coords.dart';
 import '../nicknames.dart';
@@ -313,7 +314,7 @@ class _EmergencySessionPageState extends SessionPageState<EmergencySessionPage> 
                   parts.photo,
                 ]);
               }()),
-              trailing: Text(s.f('points', [c.score]), style: Theme.of(context).textTheme.titleSmall),
+              trailing: RowEnd(child: Text(s.f('points', [c.score]), style: Theme.of(context).textTheme.titleSmall)),
             ),
       ],
     );

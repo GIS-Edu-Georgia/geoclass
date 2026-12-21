@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/a11y.dart';
 import 'package:geoclass/evidence_session_page.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/models.dart';
@@ -114,7 +115,16 @@ void main() {
   }
 
   List<String?> scores(WidgetTester tester) =>
-      tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.trailing as Text).data).toList();
+      tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => ((t.trailing as RowEnd).child as Text).data).toList();
+
+  testWidgets('the leaderboard is drawn on a phone with text twice as large', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    expect(tester.takeException(), isNull);
+    expect(scores(tester), ['200 / 200', '100 / 200']);
+    await close(tester);
+  });
 
   testWidgets('accepting a slip as right lifts the student on the leaderboard, and undo takes it back', (tester) async {
     final patches = await open(tester);

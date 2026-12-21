@@ -111,6 +111,34 @@ void main() {
     expect(find.textContaining(settings.s['too_many_requests']), findsOneWidget);
   });
 
+  testWidgets('a request fits a phone with text twice as large', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final settings = Settings()..teacherKey = 'owner';
+    final json = {'content-type': 'application/json; charset=utf-8'};
+    final (api, _) = fakeApi(
+      (r) => r.url.path == '/api/teachers'
+          ? http.Response('{"teachers":[]}', 200, headers: json)
+          : http.Response(
+              '{"requests":[{"id":"k1","name":"Nino","email":"nino@school.ge","phone":"555","createdAt":1797800000}]}',
+              200,
+              headers: json,
+            ),
+      key: 'owner',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TeachersPage(settings: settings, api: api),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, settings.s['key_request_approve']), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the owner sees the requests above the teachers and approves one for three months, or refuses one', (
     tester,
   ) async {

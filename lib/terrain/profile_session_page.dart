@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../coordinates_session_page.dart' show scoreColor;
 import '../export.dart' show LeaderRow;
 import '../nicknames.dart';
@@ -165,7 +166,7 @@ class _ProfileSessionPageState extends SessionPageState<ProfileSessionPage> {
           leading: CircleAvatar(child: Text('${i + 1}')),
           title: Text(nickname(r.participantId, lang)),
           subtitle: Text(s.f('profile_answered_of', [r.answered, total])),
-          trailing: Text(s.f('points', [r.score]), style: Theme.of(context).textTheme.titleSmall),
+          trailing: RowEnd(child: Text(s.f('points', [r.score]), style: Theme.of(context).textTheme.titleSmall)),
         );
       },
     );

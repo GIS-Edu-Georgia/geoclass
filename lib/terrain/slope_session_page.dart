@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../coordinates_session_page.dart' show scoreColor;
 import '../nicknames.dart';
 import '../session_base.dart';
@@ -203,7 +204,7 @@ class _SlopeSessionPageState extends SessionPageState<SlopeSessionPage> {
             ),
             title: Text(nickname(a.participantId, lang)),
             subtitle: Text(s.f('slope_marked', [a.marks.where((m) => m).length, a.marks.length])),
-            trailing: Text(s.f('points', [a.score]), style: Theme.of(context).textTheme.titleSmall),
+            trailing: RowEnd(child: Text(s.f('points', [a.score]), style: Theme.of(context).textTheme.titleSmall)),
           ),
       ],
     );

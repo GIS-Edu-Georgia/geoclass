@@ -274,13 +274,16 @@ class _TeachersPageState extends State<TeachersPage> {
           Text(r.name, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           SelectableText([r.email, ?r.phone, dayOf(r.createdAt)].join(' · ')),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(onPressed: () => _refuse(r), child: Text(s['key_request_refuse'])),
-              const SizedBox(width: 8),
-              FilledButton(onPressed: () => _approve(r), child: Text(s['key_request_approve'])),
-            ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(onPressed: () => _refuse(r), child: Text(s['key_request_refuse'])),
+                FilledButton(onPressed: () => _approve(r), child: Text(s['key_request_approve'])),
+              ],
+            ),
           ),
         ],
       ),

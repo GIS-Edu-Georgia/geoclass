@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/a11y.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/mapping_session_page.dart';
 import 'package:geoclass/models.dart';
@@ -166,8 +167,8 @@ void main() {
     await open(tester, laptop);
     final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
     expect(tiles, hasLength(2));
-    expect((tiles[0].trailing as Text).data, '3');
-    expect((tiles[1].trailing as Text).data, '1');
+    expect(((tiles[0].trailing as RowEnd).child as Text).data, '3');
+    expect(((tiles[1].trailing as RowEnd).child as Text).data, '1');
     expect(find.textContaining('${s['tool_polygon']}: 1'), findsOneWidget);
     await close(tester);
   });

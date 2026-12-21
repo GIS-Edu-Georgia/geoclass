@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../duel/duel.dart' show DuelMap;
 import '../l10n.dart';
 import '../nicknames.dart';
@@ -181,12 +182,12 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
                           if (average != null) s.f('order_average', [average]),
                         ].join(' · '),
                       ),
-                      trailing: FilledButton.tonalIcon(
+                      trailing: RowEnd(child: FilledButton.tonalIcon(
                         key: Key('order_show_$i'),
                         onPressed: _places == null ? null : () => _showAnswer(i),
                         icon: const Icon(Icons.visibility),
                         label: Text(s['order_show_answer']),
-                      ),
+                      )),
                     ),
                   );
                 },
@@ -200,7 +201,7 @@ class _OrderSessionPageState extends SessionPageState<OrderSessionPage> {
                 dense: true,
                 leading: Text('${i + 1}'),
                 title: Text(nickname(e.key, lang)),
-                trailing: Text('${e.value}', style: text.titleMedium),
+                trailing: RowEnd(child: Text('${e.value}', style: text.titleMedium)),
               ),
           ],
         ),

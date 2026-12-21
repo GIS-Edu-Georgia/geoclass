@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'export.dart';
 import 'mapping.dart' show formatClock;
 import 'nicknames.dart';
@@ -251,7 +252,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
               if (r.seconds != null) s.f('puzzle_time', [formatClock(r.seconds!)]),
             ].join(' · '),
           ),
-          trailing: Text('${r.placed} / $_pieces', style: text.titleLarge),
+          trailing: RowEnd(child: Text('${r.placed} / $_pieces', style: text.titleLarge)),
         ),
     ];
   }

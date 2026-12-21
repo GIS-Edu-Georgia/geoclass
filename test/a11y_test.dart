@@ -296,6 +296,17 @@ void main() {
     handle.dispose();
   });
 
+  test(
+    'a score at the end of a list row is a RowEnd: else large text can take the whole row, and nothing is drawn',
+    () {
+      final bare = [
+        for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+          if (f.path.endsWith('.dart') && f.readAsStringSync().contains(RegExp(r'trailing: (const )?Text\('))) f.path,
+      ];
+      expect(bare, isEmpty);
+    },
+  );
+
   test('every map is a TouchSurface: else on the web an answer lands in the middle of the map', () {
     final bare = [
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
