@@ -47,9 +47,10 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • რუკის გაფორმება — გააფორმე საქართველოს რუკა A4-ზე: სათაური, ლეგენდა, ჩრდილოეთის ისარი, მასშტაბი, ბადე და PDF.
 > • რუკის ფაზლი — ააწყე საქართველოს რეგიონები ან მუნიციპალიტეტები.
 > • რუკის დუელი — ორი ან მეტი მოსწავლე დიდ ეკრანთან ასახელებს რუკაზე ანთებულ ქვეყანას, რეგიონს ან მუნიციპალიტეტს, თითოეული თავის დროში.
+> • დაალაგე რიგზე — დაალაგე ქვეყნები, რეგიონები ან მუნიციპალიტეტები ჩრდილოეთიდან სამხრეთისკენ ან დასავლეთიდან აღმოსავლეთისკენ, ტელეფონებით ან ერთად დიდ ეკრანზე.
 > • ფერების წრეები — ნებაყოფლობითი თამაში: ფერადი წერტილებიდან ამოიცანი რეგიონი, კონტინენტი ან ქვეყანა. პასუხს მოსწავლეები ერთად, ხმამაღლა ამბობენ და არაფერი იგზავნება.
 >
-> მოსწავლეს არ სჭირდება ანგარიში, სახელი ან ელფოსტა, და აპი ტელეფონის მდებარეობას არ იყენებს. სესიები პასუხებიანად 6 თვეში იშლება. აპს აქვს ქართული და ინგლისური ენა, ღია და მუქი თემა. კოდი საჯაროა: github.com/GIS-Edu-Georgia/geoclass
+> მოსწავლეს არ სჭირდება ანგარიში, სახელი ან ელფოსტა, და აპი ტელეფონის მდებარეობას არ იყენებს. სესიები პასუხებიანად 6 თვეში იშლება. აპს აქვს ქართული და ინგლისური ენა, ღია და მუქი თემა. უფასოა არაკომერციული გამოყენებისთვის, კერძო სკოლებშიც. კოდი საჯაროა, GeoClass-ის არაკომერციული ლიცენზიით: github.com/GIS-Edu-Georgia/geoclass
 >
 > ვებ-ვერსია ბრაუზერში, ინსტალაციის გარეშე, და მეტი ინფორმაცია აპზე: geoclass.qgis.ge
 
@@ -80,9 +81,10 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • Map layout — lay out a map of Georgia on A4: title, legend, north arrow, scale bar, grid, PDF.
 > • Map puzzle — put Georgia's regions or municipalities together.
 > • Map duel — two or more students at one big screen name the country, region or municipality lit on the map, each against their own clock.
+> • Put in order — put countries, regions or municipalities in order from north to south or west to east, on phones or together on the big screen.
 > • Colour plates — a voluntary game: spot a region, continent or country in coloured dots. Students say the answer aloud together, and nothing is sent.
 >
-> Students need no account, name or email, and the app does not use the phone's location. Sessions and their answers are deleted after six months. Georgian and English, light and dark themes. Source code: github.com/GIS-Edu-Georgia/geoclass
+> Students need no account, name or email, and the app does not use the phone's location. Sessions and their answers are deleted after six months. Georgian and English, light and dark themes. Free for non-commercial use, private schools included. The source code is public under the GeoClass Non-Commercial License: github.com/GIS-Edu-Georgia/geoclass
 >
 > Play in the browser with nothing to install, and read more about the app: geoclass.qgis.ge
 
@@ -106,10 +108,11 @@ These describe how the app works. The answers are the owner's to confirm.
 
 | Question | Answer |
 |---|---|
-| Collected | App activity: answers typed or chosen, including free text. Location is not collected: points are placed by hand. Device or other IDs: a random id made by the app. |
-| Shared with third parties | No. Cloudflare only processes data on our behalf. |
+| Collected | App activity: answers typed or chosen, including free text. Location is not collected: points are placed by hand. Device or other IDs: a random id made by the app. Personal info → Email address (since 1.5.2): the administrator types a teacher's address to email them their key; it is sent to Gmail to deliver that letter and not stored in GeoClass's database. Mark it optional, not processed ephemerally (Gmail keeps the sent copy), purpose "App functionality" and "Account management". |
+| Shared with third parties | No. Cloudflare and Gmail (Google) only process data on our behalf, as service providers, which Play does not count as sharing. |
 | Encrypted in transit | Yes, HTTPS. |
 | Can users ask for deletion | Yes, through the teacher or by email. There are no accounts to delete. |
+| Key request button | Not collected: "No key? Ask for one by email" opens the teacher's own mail app with a letter to GIS GEORGIA; nothing goes through GeoClass. |
 | Camera | Not "collected": Play counts data as collected only when it leaves the device. The QR scanner reads frames on the phone (zxing-cpp, no ML Kit, no Google services) and keeps nothing. Photos and videos: not collected. |
 
 **Permissions in the build:** `INTERNET` and `CAMERA` only. The camera is optional (`uses-feature android:required="false"`), so tablets without one can still install the app. The camera plugin's microphone, storage and network-state permissions are removed in the manifest. To check a build, list the permissions of the merged manifest:
