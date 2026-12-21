@@ -17,7 +17,19 @@ class Teacher {
   final int createdAt, expiresAt, sessions;
   final int? revokedAt;
   final bool active;
-  const Teacher(this.id, this.name, this.createdAt, this.expiresAt, this.revokedAt, this.active, this.sessions);
+
+  /// Where the key and end dates are mailed; null for teachers made without one.
+  final String? email;
+  const Teacher(
+    this.id,
+    this.name,
+    this.createdAt,
+    this.expiresAt,
+    this.revokedAt,
+    this.active,
+    this.sessions, {
+    this.email,
+  });
 
   factory Teacher.fromJson(Map<String, dynamic> j) => Teacher(
     j['id'] as String,
@@ -27,8 +39,14 @@ class Teacher {
     j['revokedAt'] as int?,
     j['active'] as bool,
     j['sessions'] as int? ?? 0,
+    email: j['email'] as String?,
   );
 }
+
+final _addressRe = RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$');
+
+/// One plain email address, as the server takes it (mailAddress in worker/src/mail.ts).
+bool plainAddress(String value) => value.length <= 254 && _addressRe.hasMatch(value);
 
 /// The message the owner sends a new teacher, in both languages, with the key and how long it works. The Georgian
 /// part speaks to the teacher formally (თქვენ); the greeting stays „გამარჯობა“.
@@ -55,17 +73,21 @@ bool endsSoon(Teacher t, DateTime now) {
 /// The owner's list of teachers: add one with a validity, see until when each works, revoke or extend.
 class TeachersPage extends StatefulWidget {
   final Settings settings;
-  const TeachersPage({super.key, required this.settings});
+
+  /// The server; tests pass their own.
+  final Api? api;
+  const TeachersPage({super.key, required this.settings, this.api});
   @override
   State<TeachersPage> createState() => _TeachersPageState();
 }
 
 class _TeachersPageState extends State<TeachersPage> {
   List<Teacher>? _teachers;
+  List<KeyRequest> _requests = const [];
   String? _error;
 
   S get s => widget.settings.s;
-  Api get _api => Api(teacherKey: widget.settings.teacherKey);
+  Api get _api => widget.api ?? Api(teacherKey: widget.settings.teacherKey);
 
   @override
   void initState() {
@@ -78,9 +100,12 @@ class _TeachersPageState extends State<TeachersPage> {
   Future<void> _load() async {
     try {
       final list = await _api.teachers();
+      // Requests are extra: the teachers still show if they can't be read.
+      final requests = await _api.keyRequests().catchError((Object _) => const <KeyRequest>[]);
       if (mounted) {
         setState(() {
           _teachers = list.map(Teacher.fromJson).toList();
+          _requests = requests;
           _error = null;
         });
       }
@@ -99,28 +124,39 @@ class _TeachersPageState extends State<TeachersPage> {
   }
 
   Future<void> _add() async {
-    final picked = await showDialog<(String, int, String)>(
+    final picked = await showDialog<(String, int, String, String?)>(
       context: context,
       builder: (_) => ValidityDialog(s: s, askName: true),
     );
     if (picked == null) return;
     await _run(() async {
-      final (teacher, key) = await _api.createTeacher(picked.$1, picked.$2, picked.$3);
+      final (teacher, key) = await _api.createTeacher(picked.$1, picked.$2, picked.$3, email: picked.$4);
       if (mounted) await _showKey(Teacher.fromJson(teacher), key);
     });
   }
 
-  /// Asks for the address, then has the server send the letter: the new [key], or without it the end date.
+  /// Asks for the address (the teacher's own filled in), then has the server send the letter: the new [key], or
+  /// without it the end date. A different address can then be kept with the teacher.
   Future<void> _mail(BuildContext ctx, Teacher t, {String? key}) async {
     final to = await showDialog<String>(
       context: ctx,
-      builder: (_) => MailToDialog(s: s),
+      builder: (_) => MailToDialog(s: s, initial: t.email),
     );
     if (to == null || !ctx.mounted) return;
     final messenger = ScaffoldMessenger.of(ctx);
     try {
       await _api.mailTeacher(t.id, to, key: key);
-      messenger.showSnackBar(SnackBar(content: Text(s.f('mail_sent', [to]))));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.f('mail_sent', [to])),
+          action: to == t.email
+              ? null
+              : SnackBarAction(
+                  label: s['teacher_email_keep'],
+                  onPressed: () => _run(() => _api.updateTeacher(t.id, {'email': to})),
+                ),
+        ),
+      );
     } on Exception catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_problem(e))));
     }
@@ -181,8 +217,77 @@ class _TeachersPageState extends State<TeachersPage> {
     },
   );
 
+  /// Sets or clears the address kept with a teacher.
+  Future<void> _editEmail(Teacher t) async {
+    final to = await showDialog<String>(
+      context: context,
+      builder: (_) => MailToDialog(s: s, initial: t.email, editOnly: true),
+    );
+    if (to == null) return;
+    await _run(() => _api.updateTeacher(t.id, {'email': to.isEmpty ? null : to}));
+  }
+
+  /// Approves a request: the validity starts at three months; the server makes the teacher and mails the key.
+  Future<void> _approve(KeyRequest r) async {
+    final picked = await showDialog<(String, int, String, String?)>(
+      context: context,
+      builder: (_) => ValidityDialog(
+        s: s,
+        askName: false,
+        amount: 3,
+        unit: 'month',
+        title: s.f('key_request_approve_for', [r.name]),
+        createLabel: true,
+      ),
+    );
+    if (picked == null) return;
+    await _run(() async {
+      await _api.approveKeyRequest(r.id, picked.$2, picked.$3);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.f('key_request_sent', [r.email]))));
+      }
+    });
+  }
+
+  Future<void> _refuse(KeyRequest r) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(s.f('key_request_refuse_q', [r.name])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s['cancel'])),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s['key_request_refuse'])),
+        ],
+      ),
+    );
+    if (yes == true) await _run(() => _api.refuseKeyRequest(r.id));
+  }
+
+  Widget _requestCard(KeyRequest r) => Card(
+    color: Theme.of(context).colorScheme.secondaryContainer,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(r.name, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          SelectableText([r.email, ?r.phone, dayOf(r.createdAt)].join(' · ')),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: () => _refuse(r), child: Text(s['key_request_refuse'])),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: () => _approve(r), child: Text(s['key_request_approve'])),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
   Future<void> _extend(Teacher t) async {
-    final picked = await showDialog<(String, int, String)>(
+    final picked = await showDialog<(String, int, String, String?)>(
       context: context,
       builder: (_) => ValidityDialog(s: s, askName: false),
     );
@@ -221,6 +326,15 @@ class _TeachersPageState extends State<TeachersPage> {
                     children: [
                       Text(s['teachers_note'], style: Theme.of(context).textTheme.bodySmall),
                       const SizedBox(height: 8),
+                      if (_requests.isNotEmpty) ...[
+                        Text(
+                          s.f('key_requests_title', [_requests.length]),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        for (final r in _requests) _requestCard(r),
+                        const Divider(height: 24),
+                      ],
                       if (teachers.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(32),
@@ -234,7 +348,10 @@ class _TeachersPageState extends State<TeachersPage> {
                                 : Icon(t.active ? Icons.person : Icons.person_off),
                             title: Text(t.name),
                             subtitle: Text(
-                              '${_state(t)} · ${s.f('teacher_sessions', [t.sessions])}',
+                              [
+                                ?t.email,
+                                '${_state(t)} · ${s.f('teacher_sessions', [t.sessions])}',
+                              ].join('\n'),
                               style: endsSoon(t, DateTime.now())
                                   ? TextStyle(color: Theme.of(context).colorScheme.error)
                                   : null,
@@ -243,12 +360,14 @@ class _TeachersPageState extends State<TeachersPage> {
                               onSelected: (v) => switch (v) {
                                 'extend' => _extend(t),
                                 'mail' => _mail(context, t),
+                                'email' => _editEmail(t),
                                 'revoke' => _run(() => _api.updateTeacher(t.id, {'revoked': true})),
                                 _ => _run(() => _api.updateTeacher(t.id, {'revoked': false})),
                               },
                               itemBuilder: (_) => [
                                 PopupMenuItem(value: 'extend', child: Text(s['teacher_extend'])),
                                 if (t.active) PopupMenuItem(value: 'mail', child: Text(s['teacher_mail_end'])),
+                                PopupMenuItem(value: 'email', child: Text(s['teacher_email_edit'])),
                                 if (t.revokedAt == null)
                                   PopupMenuItem(value: 'revoke', child: Text(s['teacher_revoke']))
                                 else
@@ -266,20 +385,37 @@ class _TeachersPageState extends State<TeachersPage> {
   }
 }
 
-/// Asks for how long a key works (a number of days, months or years) and, for a new teacher, their name.
-/// Returns (name, amount, unit).
+/// Asks for how long a key works (a number of days, months or years) and, for a new teacher, their name and,
+/// if known, email address. Returns (name, amount, unit, email or null).
 class ValidityDialog extends StatefulWidget {
   final S s;
   final bool askName;
-  const ValidityDialog({super.key, required this.s, required this.askName});
+
+  /// The validity it starts at.
+  final int amount;
+  final String unit;
+
+  /// Another title, and "Create" instead of "Save" without a name (approving a key request).
+  final String? title;
+  final bool createLabel;
+  const ValidityDialog({
+    super.key,
+    required this.s,
+    required this.askName,
+    this.amount = 30,
+    this.unit = 'day',
+    this.title,
+    this.createLabel = false,
+  });
   @override
   State<ValidityDialog> createState() => _ValidityDialogState();
 }
 
 class _ValidityDialogState extends State<ValidityDialog> {
   final _name = TextEditingController();
-  final _amount = TextEditingController(text: '30');
-  String _unit = 'day';
+  final _email = TextEditingController();
+  late final _amount = TextEditingController(text: '${widget.amount}');
+  late String _unit = widget.unit;
 
   S get s => widget.s;
 
@@ -293,18 +429,23 @@ class _ValidityDialogState extends State<ValidityDialog> {
     return n != null && n >= 1 && n <= max ? n : null;
   }
 
-  bool get _ok => _number != null && (!widget.askName || _name.text.trim().isNotEmpty);
+  String get _emailText => _email.text.trim();
+  bool get _ok =>
+      _number != null &&
+      (!widget.askName || _name.text.trim().isNotEmpty) &&
+      (_emailText.isEmpty || plainAddress(_emailText));
 
   @override
   void dispose() {
     _name.dispose();
+    _email.dispose();
     _amount.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.askName ? s['teacher_add'] : s['teacher_extend']),
+    title: Text(widget.title ?? (widget.askName ? s['teacher_add'] : s['teacher_extend'])),
     content: SizedBox(
       width: 400,
       child: Column(
@@ -319,6 +460,14 @@ class _ValidityDialogState extends State<ValidityDialog> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: s['teacher_email'], border: const OutlineInputBorder()),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
           ],
           Row(
             children: [
@@ -349,8 +498,10 @@ class _ValidityDialogState extends State<ValidityDialog> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(s['cancel'])),
       FilledButton(
-        onPressed: _ok ? () => Navigator.pop(context, (_name.text.trim(), _number!, _unit)) : null,
-        child: Text(widget.askName ? s['create'] : s['save']),
+        onPressed: _ok
+            ? () => Navigator.pop(context, (_name.text.trim(), _number!, _unit, _emailText.isEmpty ? null : _emailText))
+            : null,
+        child: Text(widget.askName || widget.createLabel ? s['create'] : s['save']),
       ),
     ],
   );
@@ -359,18 +510,23 @@ class _ValidityDialogState extends State<ValidityDialog> {
 /// The address a letter goes to: one plain address, as the server takes it (mailAddress in worker/src/mail.ts).
 class MailToDialog extends StatefulWidget {
   final S s;
-  const MailToDialog({super.key, required this.s});
+
+  /// The address filled in at first: the teacher's own, if kept.
+  final String? initial;
+
+  /// Only changes the kept address (empty clears it): "Save", and no note about the sender.
+  final bool editOnly;
+  const MailToDialog({super.key, required this.s, this.initial, this.editOnly = false});
   @override
   State<MailToDialog> createState() => _MailToDialogState();
 }
 
 class _MailToDialogState extends State<MailToDialog> {
-  static final _address = RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$');
-  final _to = TextEditingController();
+  late final _to = TextEditingController(text: widget.initial ?? '');
 
   S get s => widget.s;
   String get _value => _to.text.trim();
-  bool get _ok => _value.length <= 254 && _address.hasMatch(_value);
+  bool get _ok => plainAddress(_value) || (widget.editOnly && _value.isEmpty);
 
   @override
   void dispose() {
@@ -380,7 +536,7 @@ class _MailToDialogState extends State<MailToDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(s['teacher_mail']),
+    title: Text(widget.editOnly ? s['teacher_email_edit'] : s['teacher_mail']),
     content: SizedBox(
       width: 400,
       child: Column(
@@ -396,14 +552,19 @@ class _MailToDialogState extends State<MailToDialog> {
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _ok ? Navigator.pop(context, _value) : null,
           ),
-          const SizedBox(height: 8),
-          Text(s.f('mail_from', [supportEmail]), style: Theme.of(context).textTheme.bodySmall),
+          if (!widget.editOnly) ...[
+            const SizedBox(height: 8),
+            Text(s.f('mail_from', [supportEmail]), style: Theme.of(context).textTheme.bodySmall),
+          ],
         ],
       ),
     ),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(s['cancel'])),
-      FilledButton(onPressed: _ok ? () => Navigator.pop(context, _value) : null, child: Text(s['send_mail'])),
+      FilledButton(
+        onPressed: _ok ? () => Navigator.pop(context, _value) : null,
+        child: Text(widget.editOnly ? s['save'] : s['send_mail']),
+      ),
     ],
   );
 }

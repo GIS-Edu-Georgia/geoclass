@@ -123,18 +123,57 @@ void main() {
     }
   });
 
+  testWidgets('a new teacher may get an address; a wrong one stops the dialog, and a request starts at three months', (
+    tester,
+  ) async {
+    (String, int, String, String?)? picked;
+    final s = S('en');
+    Future<void> open(Widget dialog) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async =>
+                  picked = await showDialog<(String, int, String, String?)>(context: context, builder: (_) => dialog),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(ValidityDialog(s: s, askName: true));
+    FilledButton create() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, s['create']));
+    await tester.enterText(find.widgetWithText(TextField, s['teacher_name']), 'Nino');
+    await tester.enterText(find.widgetWithText(TextField, s['teacher_email']), 'nino@');
+    await tester.pump();
+    expect(create().onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, s['teacher_email']), 'nino@school.ge');
+    await tester.pump();
+    await tester.tap(find.text(s['create']));
+    await tester.pumpAndSettle();
+    expect(picked, ('Nino', 30, 'day', 'nino@school.ge'));
+
+    await open(ValidityDialog(s: s, askName: false, amount: 3, unit: 'month', createLabel: true));
+    await tester.tap(find.text(s['create']));
+    await tester.pumpAndSettle();
+    expect(picked, ('', 3, 'month', null));
+  });
+
   test('dates are shown as year-month-day', () {
     expect(dayOf(DateTime(2027, 3, 5, 9).millisecondsSinceEpoch ~/ 1000), '2027-03-05');
   });
 
   testWidgets('the validity dialog needs a name and a validity of at most five years', (tester) async {
-    (String, int, String)? picked;
+    (String, int, String, String?)? picked;
     final s = S('en');
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () async => picked = await showDialog<(String, int, String)>(
+            onPressed: () async => picked = await showDialog<(String, int, String, String?)>(
               context: context,
               builder: (_) => ValidityDialog(s: s, askName: true),
             ),
@@ -161,6 +200,6 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(s['create']));
     await tester.pumpAndSettle();
-    expect(picked, ('Nino', 2, 'year'));
+    expect(picked, ('Nino', 2, 'year', null));
   });
 }

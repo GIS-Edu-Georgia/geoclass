@@ -84,7 +84,12 @@ try {
   console.log('table          before  after');
   for (const t of Object.keys(TABLES)) {
     console.log(`${t.padEnd(14)} ${String(before[t].length).padStart(6)} ${String(after[t].length).padStart(6)}`);
-    check(`${t}: same rows, same values`, sorted(before[t]) === sorted(after[t]));
+    // A column the migration adds is left out of the comparison, and must be empty in every old row.
+    const keys = Object.keys(before[t][0] ?? {});
+    const old = after[t].map((r) => Object.fromEntries(keys.map((k) => [k, r[k]])));
+    check(`${t}: same rows, same values`, sorted(before[t]) === sorted(old));
+    const added = Object.keys(after[t][0] ?? {}).filter((k) => !keys.includes(k));
+    if (added.length) check(`${t}: new column(s) ${added.join(', ')} empty in old rows`, after[t].every((r) => added.every((k) => r[k] === null)));
   }
   if (!from) check('the seed has rows in every table', Object.values(before).every((rows) => rows.length > 0));
 
@@ -127,6 +132,13 @@ try {
   check('the same pid twice in a session is refused', refused("INSERT INTO participants (session_id, pid, created_at) VALUES ('s-new', 'p1', 1)"));
   check('an unknown attempt kind is refused', refused("INSERT INTO attempts (id, session_id, pid, kind, answer, created_at) VALUES ('a-x', 's-new', 'p1', 'other', '{}', 1)"));
   check('negative hints are refused', refused("INSERT INTO attempts (id, session_id, pid, hints_used, answer, created_at) VALUES ('a-y', 's-new', 'p1', -1, '{}', 1)"));
+
+  // Key requests and teachers' email addresses (0016).
+  check('a key request', !refused("INSERT INTO key_requests (id, name, email, phone, created_at) VALUES ('k1', 'Nino', 'nino@school.ge', NULL, 1)"));
+  check('a second request from the same address is refused', refused("INSERT INTO key_requests (id, name, email, created_at) VALUES ('k2', 'Nino', 'nino@school.ge', 1)"));
+  check('a request without a name is refused', refused("INSERT INTO key_requests (id, name, email, created_at) VALUES ('k3', '', 'x@y.ge', 1)"));
+  check('a teacher with an email address', !refused("INSERT INTO teachers (id, name, key_hash, created_at, expires_at, email) VALUES ('t-mail', 'Nino', 'hash-mail', 1, 2, 'nino@school.ge')"));
+  check('an empty email address is refused', refused("UPDATE teachers SET email = '' WHERE id = 't-mail'"));
 
   // Deleting a session takes everything of it along, as the Worker expects.
   sql("DELETE FROM sessions WHERE id = 's-new'");

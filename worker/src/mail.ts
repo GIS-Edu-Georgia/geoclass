@@ -62,6 +62,24 @@ export function extendMail(name: string, expiresAt: number): Mail {
   };
 }
 
+/** To GIS GEORGIA: a teacher asked for a key in the app. The owner approves or refuses it under Settings > Teachers. */
+export function requestMail(name: string, email: string, phone: string | null): Mail {
+  // The name is the asker's own text: no line breaks or control characters in the subject.
+  const oneLine = name.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  return {
+    subject: `GeoClass: გასაღების მოთხოვნა / Key request — ${oneLine}`,
+    text: [
+      'მასწავლებელი გასაღებს ითხოვს. / A teacher asks for a key.',
+      '',
+      `სახელი / Name: ${oneLine}`,
+      `ელფოსტა / Email: ${email}`,
+      `ტელეფონი / Phone: ${phone ?? '—'}`,
+      '',
+      `დაადასტურე ან უარყავი: პარამეტრები → მასწავლებლები / Approve or refuse in Settings → Teachers: ${SITE}`,
+    ].join('\n'),
+  };
+}
+
 const ADDRESS_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 /** One plain address, or 400. No spaces, commas or line breaks, so nothing can be added to the letter's head. */

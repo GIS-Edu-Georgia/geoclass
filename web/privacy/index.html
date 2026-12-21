@@ -32,7 +32,8 @@
   <li><b>ტექნიკური ჟურნალები:</b> სერვერის მოთხოვნების ჩანაწერები (დრო, მისამართი, პასუხის კოდი და ტექნიკური დეტალები, მათ შორის შეიძლება IP მისამართიც) შეცდომების საპოვნელად. მათ Cloudflare ინახავს არაუმეტეს 7 დღისა. ზედმეტად ბევრი მოთხოვნის შესაზღუდად IP მისამართი წამიერად გამოიყენება და ჩვენს მონაცემთა ბაზაში არ ინახება. გამონაკლისია მასწავლებლის გასაღების არასწორი შეყვანა: მისი რაოდენობის შესაზღუდად ბაზაში ინახება საიდუმლო გასაღებით გამოთვლილი IP მისამართის ჰეში (თავად მისამართი არა) და მცდელობების რიცხვი, არაუმეტეს 1 დღისა.</li>
 </ul>
 <p>მოწყობილობაზე რჩება ენისა და თემის არჩევანი, თამაშის პროგრესი და ჯერ გაუგზავნელი პასუხები. ბარათების თამაშში Android აპს შეუძლია ტელეფონის კომპასის წაკითხვა, რომ ბარათი ჩრდილოეთისკენ შემოაბრუნოს. ეს მონაცემი მხოლოდ მოწყობილობაზე გამოიყენება, არ ინახება და არსად იგზავნება. მასწავლებლის მოწყობილობაზე ინახება მასწავლებლის გასაღები და QR კოდების ბმულები.</p>
-<p>თუ ადმინისტრატორი სხვა მასწავლებელს გასაღებს აძლევს, სერვერზე ინახება ამ მასწავლებლის სახელი (როგორც ადმინისტრატორმა ჩაწერა), გასაღების ჰეში და მოქმედების ვადა. ეს ჩანაწერი იშლება ვადის გასვლიდან ან გაუქმებიდან 6 თვეში, როცა მისი სესიები უკვე წაშლილია.</p>
+<p>მასწავლებელს შეუძლია გასაღები აპში მოითხოვოს. მოთხოვნაში ინახება მისი სახელი, ელფოსტა და, თუ ჩაწერა, ტელეფონი, ადმინისტრატორის გადაწყვეტილებამდე, არაუმეტეს 30 დღისა. დადასტურების ან უარყოფის შემდეგ მოთხოვნა იშლება, მასთან ერთად ტელეფონიც.</p>
+<p>თუ ადმინისტრატორი სხვა მასწავლებელს გასაღებს აძლევს, სერვერზე ინახება ამ მასწავლებლის სახელი, ელფოსტა (თუ ცნობილია), გასაღების ჰეში და მოქმედების ვადა. ელფოსტა მხოლოდ გასაღებისა და ვადის შესახებ წერილებისთვის გამოიყენება და მას მხოლოდ ადმინისტრატორი ხედავს. ეს ჩანაწერი იშლება ვადის გასვლიდან ან გაუქმებიდან 6 თვეში, როცა მისი სესიები უკვე წაშლილია.</p>
 <p>ადმინისტრატორი სერვისის გამოყენების სტატისტიკას ხედავს: რამდენი სესია, მოსწავლე და პასუხი იყო რომელ დღეს, რომელ თამაშში და რომელ მასწავლებელთან. სესიის წაშლისას მისი ეს რიცხვები დღის ჯამებში რჩება. ჯამებში მხოლოდ რიცხვები, თამაში, დღე და მასწავლებლის შიდა იდენტიფიკატორი ინახება. მოსწავლის, მისი სახელის ან პასუხის შესახებ იქ არაფერია. მასწავლებლის ჩანაწერის წაშლის შემდეგ მის ჯამებს სახელი აღარ ახლავს.</p>
 
 <h2>რას არ ვაკეთებთ</h2>
@@ -70,7 +71,7 @@
   <li><b>Cloudflare</b> — სერვერი და მონაცემთა ბაზა. ის ჩვენი სახელით ამუშავებს მონაცემებს მონაცემთა დამუშავების ხელშეკრულების (DPA) საფუძველზე. Cloudflare-ის სერვერები სხვადასხვა ქვეყანაშია, მათ შორის აშშ-ში. ევროკავშირის გარეთ გადაცემა ხდება ევროკომისიის სტანდარტული სახელშეკრულებო პირობებით.</li>
   <li><b>OpenStreetMap და OpenTopoMap</b> — რუკის ფილები. მათი გადმოწერისას მოწყობილობის IP მისამართი ხვდება მათ სერვერებზე.</li>
   <li><b>Google Maps</b> — მხოლოდ მაშინ, თუ შედეგის გვერდზე შესაბამის ღილაკს დააჭერ. წერტილი იხსნება ცალკე აპში ან ბრაუზერში.</li>
-  <li><b>Gmail (Google)</b> — ადმინისტრატორს შეუძლია მასწავლებელს გასაღები ან მისი ვადის შესახებ შეტყობინება ელფოსტით გაუგზავნოს GIS GEORGIA-ს Gmail-იდან. მასწავლებლის ელფოსტის მისამართი Google-ს მხოლოდ წერილის გასაგზავნად გადაეცემა. GeoClass-ის ბაზაში ის არ ინახება, გაგზავნილი წერილის ასლი კი GIS GEORGIA-ს საფოსტო ყუთში რჩება.</li>
+  <li><b>Gmail (Google)</b> — ადმინისტრატორს შეუძლია მასწავლებელს გასაღები ან მისი ვადის შესახებ შეტყობინება ელფოსტით გაუგზავნოს GIS GEORGIA-ს Gmail-იდან. ასევე, გასაღების ყოველი მოთხოვნის შესახებ ადმინისტრატორს მოკლე შეტყობინება მოსდის. მისამართები და წერილის ტექსტი Google-ს მხოლოდ წერილის გასაგზავნად გადაეცემა, გაგზავნილი წერილის ასლი კი GIS GEORGIA-ს საფოსტო ყუთში რჩება.</li>
 </ul>
 
 <h2>რამდენ ხანს ვინახავთ</h2>
@@ -79,6 +80,7 @@
   <li>მასწავლებლის შაბლონები (112-ისა და თანამგზავრული ქრონიკის) და მათი ფოტოები ინახება, სანამ მასწავლებელი არ წაშლის. მასწავლებლის ანგარიშის წაშლისას იშლება მისი შაბლონებიც.</li>
   <li>ტექნიკური ჟურნალები: არაუმეტეს 7 დღისა.</li>
   <li>მასწავლებლის გასაღების არასწორი შეყვანის ჩანაწერი: არაუმეტეს 1 დღისა.</li>
+  <li>გასაღების მოთხოვნა (სახელი, ელფოსტა, ტელეფონი): გადაწყვეტილებამდე, არაუმეტეს 30 დღისა.</li>
   <li>სარეზერვო ფაილს, რომელსაც მასწავლებელი თავის კომპიუტერში ინახავს, მასწავლებელი აკონტროლებს. თუ ძველ ასლს სერვერზე აღადგენს, 6 თვეზე ძველი სესიები მომდევნო ღამეს ისევ წაიშლება.</li>
 </ul>
 
@@ -122,7 +124,8 @@
   <li><b>Technical logs:</b> records of server requests (time, address, response code and technical details, which may include the IP address) for finding faults. Cloudflare keeps them for no more than 7 days. To limit floods of requests the IP address is used for a moment and is not stored in our database. One exception: to limit wrong teacher-key attempts, the database keeps a keyed hash of the IP address (not the address itself) and the number of attempts, for no more than 1 day.</li>
 </ul>
 <p>The device keeps the language and theme choice, game progress and answers not sent yet. In the cards game the Android app can read the phone's compass to turn a card toward north. That reading is used on the device only and is never stored or sent. A teacher's device keeps the teacher key and the QR code links.</p>
-<p>When the administrator gives another teacher a key, the server keeps that teacher's name (as the administrator typed it), the key's hash and its validity. The record is deleted 6 months after the key expired or was revoked, once its sessions are gone.</p>
+<p>A teacher can ask for a key in the app. The request keeps their name, email and, if given, phone until the administrator decides, for no more than 30 days. Once approved or refused, the request is deleted, phone included.</p>
+<p>When the administrator gives another teacher a key, the server keeps that teacher's name, email (if known), the key's hash and its validity. The email is used only for letters about the key and its end date, and only the administrator sees it. The record is deleted 6 months after the key expired or was revoked, once its sessions are gone.</p>
 <p>The administrator sees usage statistics: how many sessions, students and answers there were on each day, in each game and for each teacher. When a session is deleted, these counts stay in daily totals. The totals hold only numbers, the game, the day and the teacher's internal id. Nothing about a student, their name or their answers is in them. Once a teacher's record is deleted, their totals no longer carry a name.</p>
 
 <h2>What we don't do</h2>
@@ -160,7 +163,7 @@
   <li><b>Cloudflare</b> — server and database. It processes data on our behalf under a data processing agreement (DPA). Cloudflare has servers in many countries, including the USA; transfers outside the EU rely on the European Commission's Standard Contractual Clauses.</li>
   <li><b>OpenStreetMap and OpenTopoMap</b> — map tiles. Downloading them sends the device's IP address to their servers.</li>
   <li><b>Google Maps</b> — only if you press that button on the result page. The point opens in a separate app or browser.</li>
-  <li><b>Gmail (Google)</b> — the administrator can email a teacher their key, or a note about its end date, from GIS GEORGIA's Gmail. The teacher's email address goes to Google only to send that letter. It is not stored in GeoClass's database; the sent copy stays in GIS GEORGIA's mailbox.</li>
+  <li><b>Gmail (Google)</b> — the administrator can email a teacher their key, or a note about its end date, from GIS GEORGIA's Gmail. The administrator also gets a short note about each key request. The addresses and the letter go to Google only to send it; the sent copy stays in GIS GEORGIA's mailbox.</li>
 </ul>
 
 <h2>How long we keep it</h2>
@@ -169,6 +172,7 @@
   <li>A teacher's templates (for 112 and the satellite time-lapse) and their photos are kept until the teacher deletes them. When a teacher's account is deleted, its templates go with it.</li>
   <li>Technical logs: no more than 7 days.</li>
   <li>Records of wrong teacher-key attempts: no more than 1 day.</li>
+  <li>A key request (name, email, phone): until the decision, no more than 30 days.</li>
   <li>A backup file the teacher saves on their own computer is in the teacher's hands. If an old backup is restored to the server, sessions older than 6 months are deleted again the next night.</li>
 </ul>
 

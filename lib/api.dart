@@ -133,12 +133,29 @@ class Api {
       ((await _send('GET', 'teachers'))['teachers'] as List).cast<Map<String, dynamic>>();
 
   /// A new teacher with a key valid for [amount] days, months or years ([unit]). The key is given only this once.
-  Future<(Map<String, dynamic>, String)> createTeacher(String name, int amount, String unit) async {
-    final data = await _send('POST', 'teachers', {'name': name, 'amount': amount, 'unit': unit});
+  Future<(Map<String, dynamic>, String)> createTeacher(String name, int amount, String unit, {String? email}) async {
+    final data = await _send('POST', 'teachers', {'name': name, 'amount': amount, 'unit': unit, 'email': ?email});
     return (data['teacher'] as Map<String, dynamic>, data['key'] as String);
   }
 
   Future<void> updateTeacher(String id, Map<String, dynamic> changes) => _send('PATCH', 'teachers/$id', changes);
+
+  /// A teacher without a key asks for one (no key needed). The owner approves it in the teachers list.
+  Future<void> requestKey(String name, String email, {String? phone}) =>
+      _send('POST', 'key-requests', {'name': name, 'email': email, 'phone': ?phone});
+
+  /// The waiting key requests. Owner only.
+  Future<List<KeyRequest>> keyRequests() async {
+    final data = await _send('GET', 'key-requests');
+    return [for (final r in data['requests'] as List) KeyRequest.fromJson(r as Map<String, dynamic>)];
+  }
+
+  /// Makes the teacher from a request and mails them the key (worker/src/index.ts, approveKeyRequest). Owner only.
+  Future<void> approveKeyRequest(String id, int amount, String unit) =>
+      _send('POST', 'key-requests/$id/approve', {'amount': amount, 'unit': unit});
+
+  /// Deletes a request; nobody is mailed. Owner only.
+  Future<void> refuseKeyRequest(String id) => _send('DELETE', 'key-requests/$id');
 
   /// The server mails a teacher their new [key] (it checks the key is theirs) or, without one, their key's end date,
   /// from GIS GEORGIA's Gmail (worker/src/mail.ts). Owner only.
@@ -226,4 +243,15 @@ class Api {
   Future<Map<String, dynamic>> backup({String? sessionId}) =>
       _send('GET', 'backup${sessionId == null ? '' : '?session=$sessionId'}');
   Future<void> restore(Map<String, dynamic> file) => _send('POST', 'restore', file);
+}
+
+/// A teacher's request for a key, waiting for the owner.
+class KeyRequest {
+  final String id, name, email;
+  final String? phone;
+  final int createdAt;
+  const KeyRequest(this.id, this.name, this.email, this.phone, this.createdAt);
+
+  factory KeyRequest.fromJson(Map<String, dynamic> j) =>
+      KeyRequest(j['id'] as String, j['name'] as String, j['email'] as String, j['phone'] as String?, j['createdAt'] as int);
 }

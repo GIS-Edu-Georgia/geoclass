@@ -2,6 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { registerGame } from '../src/games/registry';
 import { routeCost, routeThrough, type Heights } from '../src/games/least_cost';
 import type { GameModule } from '../src/games/types';
+import { deleteOldKeyRequests } from '../src/retention';
 import { HttpError } from '../src/validate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -52,6 +53,7 @@ beforeEach(async () => {
   await env.DB.exec('DELETE FROM sessions');
   await env.DB.exec('DELETE FROM auth_failures');
   await env.DB.exec('DELETE FROM teachers');
+  await env.DB.exec('DELETE FROM key_requests');
 });
 
 describe('teacher access', () => {
@@ -1528,6 +1530,168 @@ describe('teacher accounts', () => {
       const res = await call('POST', `teachers/${teacher.id}/mail`, { to: 'nino@school.ge' });
       expect(res.status).toBe(502);
       expect(await res.text()).not.toContain('secret');
+    });
+
+    it('a teacher’s address is kept with them: set when made or changed, used when no address is given, never shown to the teacher', async () => {
+      const res = await call('POST', 'teachers', { name: 'Nino', amount: 1, unit: 'month', email: ' nino@school.ge ' });
+      expect(res.status).toBe(201);
+      const { teacher, key } = (await res.json()) as { teacher: { id: string; email: string | null }; key: string };
+      expect(teacher.email).toBe('nino@school.ge');
+      expect((await call('POST', `teachers/${teacher.id}/mail`, {})).status).toBe(200);
+      expect(sent[0]).toContain('To: nino@school.ge');
+
+      expect((await call('PATCH', `teachers/${teacher.id}`, { email: 'n.b@school.ge' })).status).toBe(200);
+      const list = (await (await call('GET', 'teachers')).json()) as { teachers: { email: string | null }[] };
+      expect(list.teachers[0].email).toBe('n.b@school.ge');
+      expect(JSON.stringify(await (await call('GET', 'me', undefined, { Authorization: `Bearer ${key}` })).json())).not.toContain('school.ge');
+
+      expect((await call('PATCH', `teachers/${teacher.id}`, { email: 'not an address' })).status).toBe(400);
+      expect((await call('POST', 'teachers', { name: 'X', amount: 1, unit: 'day', email: 'x' })).status).toBe(400);
+      expect((await call('PATCH', `teachers/${teacher.id}`, { email: null })).status).toBe(200);
+      expect((await call('POST', `teachers/${teacher.id}/mail`, {})).status).toBe(400); // no address anywhere
+      expect(sent).toHaveLength(1);
+    });
+  });
+
+  describe('key requests', () => {
+    let sent: string[] = [];
+    let gmailDown = false;
+    beforeEach(async () => {
+      await env.DB.exec('DELETE FROM key_requests');
+      sent = [];
+      gmailDown = false;
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (gmailDown) return new Response('down', { status: 500 });
+        if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'access' });
+        if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
+          const raw = (JSON.parse(String(init?.body)) as { raw: string }).raw;
+          const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
+          const message = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+          const [head, b64] = message.split('\r\n\r\n');
+          const body = new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\r\n/g, '')), (c) => c.charCodeAt(0)));
+          sent.push(`${head}\n\n${body}`);
+          return Response.json({ id: 'm1' });
+        }
+        throw new Error(`unexpected fetch ${url}`);
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const ask = (body: unknown) => call('POST', 'key-requests', body, {});
+    type Req = { id: string; name: string; email: string; phone: string | null; createdAt: number };
+    const pending = async () => ((await (await call('GET', 'key-requests')).json()) as { requests: Req[] }).requests;
+
+    it('anyone can ask; the owner sees the request and gets a note, the teacher gets nothing yet', async () => {
+      const res = await ask({ name: ' Nino Beridze ', email: 'nino@school.ge', phone: '+995 555 12-34-56' });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      const [r] = await pending();
+      expect(r).toEqual(expect.objectContaining({ name: 'Nino Beridze', email: 'nino@school.ge', phone: '+995 555 12-34-56' }));
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toContain('To: aigroegsig@gmail.com');
+      expect(sent[0]).toContain('nino@school.ge');
+      expect(sent[0]).not.toContain('To: nino@school.ge');
+
+      // Without a phone, and the same address again: still one request, one note, the same answer.
+      expect((await ask({ name: 'Nino B.', email: 'nino@school.ge' })).status).toBe(200);
+      expect(await pending()).toEqual([expect.objectContaining({ name: 'Nino B.', phone: null })]);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('refuses bad input', async () => {
+      for (const body of [
+        {},
+        { name: '', email: 'x@y.ge' },
+        { name: 'x'.repeat(101), email: 'x@y.ge' },
+        { name: 'X', email: 'x' },
+        { name: 'X', email: 'x@y.ge\r\nBcc: z@y.ge' },
+        { name: 'X', email: 'x@y.ge', phone: 'call me' },
+        { name: 'X', email: 'x@y.ge', phone: '1'.repeat(31) },
+      ]) {
+        expect((await ask(body)).status, JSON.stringify(body)).toBe(400);
+      }
+      expect(await pending()).toEqual([]);
+    });
+
+    it('keeps at most 50 waiting', async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const rows = Array.from({ length: 50 }, (_, i) =>
+        env.DB.prepare('INSERT INTO key_requests (id, name, email, created_at) VALUES (?, ?, ?, ?)').bind(`k${i}`, 'T', `t${i}@y.ge`, now),
+      );
+      await env.DB.batch(rows);
+      expect((await ask({ name: 'X', email: 'new@y.ge' })).status).toBe(429);
+      expect((await ask({ name: 'T', email: 't3@y.ge' })).status).toBe(200); // one already waiting is fine
+    });
+
+    it('only the owner lists, approves or refuses', async () => {
+      await ask({ name: 'Nino', email: 'nino@school.ge' });
+      const [r] = await pending();
+      const res = await call('POST', 'teachers', { name: 'T', amount: 1, unit: 'day' });
+      const tAuth = { Authorization: `Bearer ${((await res.json()) as { key: string }).key}` };
+      expect((await call('GET', 'key-requests', undefined, tAuth)).status).toBe(403);
+      expect((await call('POST', `key-requests/${r.id}/approve`, {}, tAuth)).status).toBe(403);
+      expect((await call('DELETE', `key-requests/${r.id}`, undefined, tAuth)).status).toBe(403);
+      expect((await call('GET', 'key-requests', undefined, {})).status).toBe(401);
+      expect(await pending()).toHaveLength(1);
+    });
+
+    it('approving makes the teacher with the address, three months by default, and mails the key, which works', async () => {
+      await ask({ name: 'Nino', email: 'nino@school.ge', phone: '555' });
+      const [r] = await pending();
+      sent = [];
+      const now = Math.floor(Date.now() / 1000);
+      const res = await call('POST', `key-requests/${r.id}/approve`, {});
+      expect(res.status).toBe(201);
+      const { teacher } = (await res.json()) as { teacher: { id: string; name: string; email: string; expiresAt: number } };
+      expect(teacher).toEqual(expect.objectContaining({ name: 'Nino', email: 'nino@school.ge' }));
+      expect(teacher.expiresAt - now).toBeGreaterThanOrEqual(89 * 86400);
+      expect(teacher.expiresAt - now).toBeLessThanOrEqual(92 * 86400 + 5);
+      expect(await pending()).toEqual([]);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toContain('To: nino@school.ge');
+      const key = sent[0].match(/გასაღები: ([A-Za-z0-9_-]{43})/)![1];
+      expect(await (await call('GET', 'me', undefined, { Authorization: `Bearer ${key}` })).json()).toEqual(
+        expect.objectContaining({ role: 'teacher', name: 'Nino' }),
+      );
+      // A chosen validity instead of the default; an unknown request is a 404.
+      await ask({ name: 'Eka', email: 'eka@school.ge' });
+      const [e] = await pending();
+      const year = (await (await call('POST', `key-requests/${e.id}/approve`, { amount: 1, unit: 'year' })).json()) as { teacher: { expiresAt: number } };
+      expect(year.teacher.expiresAt - now).toBeGreaterThanOrEqual(365 * 86400);
+      expect((await call('POST', `key-requests/${crypto.randomUUID()}/approve`, {})).status).toBe(404);
+    });
+
+    it('if the letter cannot be sent, no teacher is made and the request waits', async () => {
+      await ask({ name: 'Nino', email: 'nino@school.ge' });
+      const [r] = await pending();
+      gmailDown = true;
+      expect((await call('POST', `key-requests/${r.id}/approve`, {})).status).toBe(502);
+      expect(await pending()).toHaveLength(1);
+      const list = (await (await call('GET', 'teachers')).json()) as { teachers: unknown[] };
+      expect(list.teachers).toEqual([]);
+    });
+
+    it('the owner’s note failing does not lose the request', async () => {
+      gmailDown = true;
+      expect((await ask({ name: 'Nino', email: 'nino@school.ge' })).status).toBe(200);
+      expect(await pending()).toHaveLength(1);
+    });
+
+    it('refusing deletes the request and mails nobody; old requests go after 30 days', async () => {
+      await ask({ name: 'Nino', email: 'nino@school.ge' });
+      const [r] = await pending();
+      sent = [];
+      expect((await call('DELETE', `key-requests/${r.id}`)).status).toBe(200);
+      expect(await pending()).toEqual([]);
+      expect(sent).toEqual([]);
+
+      await ask({ name: 'Old', email: 'old@school.ge' });
+      await ask({ name: 'New', email: 'new@school.ge' });
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("UPDATE key_requests SET created_at = ? WHERE email = 'old@school.ge'").bind(now - 31 * 86400).run();
+      expect(await deleteOldKeyRequests(env)).toBe(1);
+      expect((await pending()).map((x) => x.name)).toEqual(['New']);
     });
   });
 

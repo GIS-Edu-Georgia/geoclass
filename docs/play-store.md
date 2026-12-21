@@ -108,11 +108,11 @@ These describe how the app works. The answers are the owner's to confirm.
 
 | Question | Answer |
 |---|---|
-| Collected | App activity: answers typed or chosen, including free text. Location is not collected: points are placed by hand. Device or other IDs: a random id made by the app. Personal info → Email address (since 1.5.2): the administrator types a teacher's address to email them their key; it is sent to Gmail to deliver that letter and not stored in GeoClass's database. Mark it optional, not processed ephemerally (Gmail keeps the sent copy), purpose "App functionality" and "Account management". |
+| Collected | App activity: answers typed or chosen, including free text. Location is not collected: points are placed by hand. Device or other IDs: a random id made by the app. Personal info (since 1.5.3) → Name, Email address and Phone number: a teacher asks for a key in the app ("Ask for a key") with a name, an email and, optionally, a phone. The request is kept until the administrator decides (at most 30 days); an approved teacher's name and email stay with their key, the phone is deleted with the request. The email goes to Gmail to deliver the key. Mark all three optional (only teachers asking for a key give them), not processed ephemerally, purpose "App functionality" and "Account management". |
 | Shared with third parties | No. Cloudflare and Gmail (Google) only process data on our behalf, as service providers, which Play does not count as sharing. |
 | Encrypted in transit | Yes, HTTPS. |
 | Can users ask for deletion | Yes, through the teacher or by email. There are no accounts to delete. |
-| Key request button | Not collected: "No key? Ask for one by email" opens the teacher's own mail app with a letter to GIS GEORGIA; nothing goes through GeoClass. |
+| Key request by email | Not collected: "or write to us by email" opens the teacher's own mail app with a letter to GIS GEORGIA; nothing goes through GeoClass. |
 | Camera | Not "collected": Play counts data as collected only when it leaves the device. The QR scanner reads frames on the phone (zxing-cpp, no ML Kit, no Google services) and keeps nothing. Photos and videos: not collected. |
 
 **Permissions in the build:** `INTERNET` and `CAMERA` only. The camera is optional (`uses-feature android:required="false"`), so tablets without one can still install the app. The camera plugin's microphone, storage and network-state permissions are removed in the manifest. To check a build, list the permissions of the merged manifest:

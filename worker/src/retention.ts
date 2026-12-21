@@ -49,3 +49,11 @@ export async function deleteOldTeachers(env: Env, now = nowSec()): Promise<numbe
   }
   return deleted;
 }
+
+export const REQUEST_KEEP_SEC = 30 * 24 * 3600;
+
+/** Run every night: key requests the owner never answered go after 30 days, with the name, email and phone in them. */
+export async function deleteOldKeyRequests(env: Env, now = nowSec()): Promise<number> {
+  const r = await env.DB.prepare('DELETE FROM key_requests WHERE created_at < ?').bind(now - REQUEST_KEEP_SEC).run();
+  return r.meta.changes ?? 0;
+}

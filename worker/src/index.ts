@@ -19,7 +19,7 @@ import {
   type EvidenceTask,
   type Task,
 } from './validate';
-import { KEEP_SEC, deleteOld, deleteOldAuthFailures, deleteOldTeachers } from './retention';
+import { KEEP_SEC, deleteOld, deleteOldAuthFailures, deleteOldKeyRequests, deleteOldTeachers } from './retention';
 import { gameModule, moduleIds } from './games/registry';
 import { validateAssignment } from './games/travel';
 import type { GameModule, Place, StoredAnswer } from './games/types';
@@ -29,7 +29,7 @@ import { serveTimelapse } from './timelapse';
 import { servePhoto, templatesRoute } from './templates';
 import { usage } from './usage';
 import { keepTotals, stats, statsDays } from './stats';
-import { extendMail, gmailSend, keyMail, mailAddress, mimeMessage, type MailSecrets } from './mail';
+import { SENDER, extendMail, gmailSend, keyMail, mailAddress, mimeMessage, requestMail, type MailSecrets } from './mail';
 
 export { DuelRoom } from './duel';
 
@@ -1303,12 +1303,21 @@ function validUntil(amount: unknown, unit: unknown, now = nowSec()): number {
   return at;
 }
 
-type TeacherRow = { id: string; name: string; created_at: number; expires_at: number; revoked_at: number | null; n?: number };
+type TeacherRow = {
+  id: string;
+  name: string;
+  email: string | null;
+  created_at: number;
+  expires_at: number;
+  revoked_at: number | null;
+  n?: number;
+};
 
 function teacherJson(t: TeacherRow) {
   return {
     id: t.id,
     name: t.name,
+    email: t.email ?? null,
     createdAt: t.created_at,
     expiresAt: t.expires_at,
     revokedAt: t.revoked_at,
@@ -1319,23 +1328,34 @@ function teacherJson(t: TeacherRow) {
 
 async function listTeachers(env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT t.id, t.name, t.created_at, t.expires_at, t.revoked_at, COUNT(s.id) AS n
+    `SELECT t.id, t.name, t.email, t.created_at, t.expires_at, t.revoked_at, COUNT(s.id) AS n
      FROM teachers t LEFT JOIN sessions s ON s.teacher_id = t.id GROUP BY t.id ORDER BY t.created_at DESC`,
   ).all<TeacherRow>();
   return json({ teachers: results.map(teacherJson) });
 }
 
-/** A new teacher and their key. The key is shown this once; only its hash is kept. */
-async function createTeacher(env: Env, request: Request): Promise<Response> {
-  const body = await readBody<{ name?: unknown; amount?: unknown; unit?: unknown }>(request);
-  const name = cleanName(body.name);
-  const expiresAt = validUntil(body.amount, body.unit);
+/** An email address given for a teacher: one plain address, or null when left empty. */
+function optionalAddress(value: unknown): string | null {
+  return value === undefined || value === null || (typeof value === 'string' && value.trim() === '') ? null : mailAddress(value);
+}
+
+/** Stores a new teacher; returns their id and key. Only the key's hash is kept. */
+async function makeTeacher(env: Env, name: string, expiresAt: number, email: string | null): Promise<{ id: string; key: string }> {
   const id = crypto.randomUUID();
   const key = randomToken();
-  await env.DB.prepare('INSERT INTO teachers (id, name, key_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, name, await sha256(key), nowSec(), expiresAt)
+  await env.DB.prepare('INSERT INTO teachers (id, name, email, key_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, name, email, await sha256(key), nowSec(), expiresAt)
     .run();
-  const t = await env.DB.prepare('SELECT id, name, created_at, expires_at, revoked_at FROM teachers WHERE id = ?').bind(id).first<TeacherRow>();
+  return { id, key };
+}
+
+/** A new teacher and their key. The key is shown this once; only its hash is kept. */
+async function createTeacher(env: Env, request: Request): Promise<Response> {
+  const body = await readBody<{ name?: unknown; amount?: unknown; unit?: unknown; email?: unknown }>(request);
+  const name = cleanName(body.name);
+  const expiresAt = validUntil(body.amount, body.unit);
+  const { id, key } = await makeTeacher(env, name, expiresAt, optionalAddress(body.email));
+  const t = await env.DB.prepare('SELECT id, name, email, created_at, expires_at, revoked_at FROM teachers WHERE id = ?').bind(id).first<TeacherRow>();
   return json({ teacher: teacherJson(t!), key }, 201);
 }
 
@@ -1343,9 +1363,10 @@ async function createTeacher(env: Env, request: Request): Promise<Response> {
 async function updateTeacher(env: Env, request: Request, id: string): Promise<Response> {
   const t = await env.DB.prepare('SELECT id FROM teachers WHERE id = ?').bind(id).first();
   if (!t) throw new HttpError(404, 'not_found');
-  const body = await readBody<{ name?: unknown; revoked?: unknown; amount?: unknown; unit?: unknown }>(request);
+  const body = await readBody<{ name?: unknown; revoked?: unknown; amount?: unknown; unit?: unknown; email?: unknown }>(request);
   const statements: D1PreparedStatement[] = [];
   if (body.name !== undefined) statements.push(env.DB.prepare('UPDATE teachers SET name = ? WHERE id = ?').bind(cleanName(body.name), id));
+  if (body.email !== undefined) statements.push(env.DB.prepare('UPDATE teachers SET email = ? WHERE id = ?').bind(optionalAddress(body.email), id));
   if (body.revoked !== undefined) {
     if (typeof body.revoked !== 'boolean') throw new HttpError(400, 'bad_revoked');
     statements.push(env.DB.prepare('UPDATE teachers SET revoked_at = ? WHERE id = ?').bind(body.revoked ? nowSec() : null, id));
@@ -1355,7 +1376,7 @@ async function updateTeacher(env: Env, request: Request, id: string): Promise<Re
   }
   if (statements.length === 0) throw new HttpError(400, 'nothing_to_update');
   await env.DB.batch(statements);
-  const row = await env.DB.prepare('SELECT id, name, created_at, expires_at, revoked_at FROM teachers WHERE id = ?').bind(id).first<TeacherRow>();
+  const row = await env.DB.prepare('SELECT id, name, email, created_at, expires_at, revoked_at FROM teachers WHERE id = ?').bind(id).first<TeacherRow>();
   return json({ teacher: teacherJson(row!) });
 }
 
@@ -1367,12 +1388,13 @@ async function updateTeacher(env: Env, request: Request, id: string): Promise<Re
 async function mailTeacher(env: Env & MailSecrets & { MAIL_LIMIT?: RateLimit }, request: Request, id: string): Promise<Response> {
   const limited = await env.MAIL_LIMIT?.limit({ key: 'owner' });
   if (limited && !limited.success) throw new HttpError(429, 'rate_limited');
-  const t = await env.DB.prepare('SELECT name, key_hash, expires_at FROM teachers WHERE id = ?')
+  const t = await env.DB.prepare('SELECT name, email, key_hash, expires_at FROM teachers WHERE id = ?')
     .bind(id)
-    .first<{ name: string; key_hash: string; expires_at: number }>();
+    .first<{ name: string; email: string | null; key_hash: string; expires_at: number }>();
   if (!t) throw new HttpError(404, 'not_found');
   const body = await readBody<{ to?: unknown; key?: unknown }>(request);
-  const to = mailAddress(body.to);
+  // Without an address, the one kept with the teacher.
+  const to = mailAddress(body.to ?? t.email);
   let mail;
   if (body.key === undefined) {
     mail = extendMail(t.name, t.expires_at);
@@ -1381,6 +1403,80 @@ async function mailTeacher(env: Env & MailSecrets & { MAIL_LIMIT?: RateLimit }, 
     mail = keyMail(t.name, body.key, t.expires_at);
   }
   await gmailSend(env, mimeMessage(to, mail));
+  return json({ ok: true });
+}
+
+// --- Key requests ---
+
+const MAX_WAITING_REQUESTS = 50;
+const PHONE_RE = /^\+?[0-9][0-9 ()-]{2,28}$/;
+
+type KeyRequestRow = { id: string; name: string; email: string; phone: string | null; created_at: number };
+const requestJson = (r: KeyRequestRow) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, createdAt: r.created_at });
+
+/**
+ * Anyone asks for a teacher key with a name, an address and, if they like, a phone. Nothing is sent to that address
+ * until the owner approves, so this can't be used to mail strangers. The answer is the same whether the address was
+ * already waiting or not. At most 50 wait at a time; the owner gets a note for each new one.
+ */
+async function requestKey(env: Env & MailSecrets & { REQUEST_LIMIT?: RateLimit }, request: Request): Promise<Response> {
+  const limited = await env.REQUEST_LIMIT?.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+  if (limited && !limited.success) throw new HttpError(429, 'rate_limited');
+  const body = await readBody<{ name?: unknown; email?: unknown; phone?: unknown }>(request);
+  const name = cleanName(body.name);
+  const email = mailAddress(body.email);
+  let phone: string | null = null;
+  if (body.phone !== undefined && body.phone !== null && body.phone !== '') {
+    phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    if (!PHONE_RE.test(phone)) throw new HttpError(400, 'bad_phone');
+  }
+  const waiting = await env.DB.prepare('SELECT id FROM key_requests WHERE email = ?').bind(email).first();
+  if (waiting) {
+    await env.DB.prepare('UPDATE key_requests SET name = ?, phone = ? WHERE email = ?').bind(name, phone, email).run();
+    return json({ ok: true });
+  }
+  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM key_requests').first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_WAITING_REQUESTS) throw new HttpError(429, 'too_many_requests');
+  await env.DB.prepare('INSERT INTO key_requests (id, name, email, phone, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), name, email, phone, nowSec())
+    .run();
+  try {
+    await gmailSend(env, mimeMessage(SENDER, requestMail(name, email, phone)));
+  } catch {
+    // The request is kept: the owner sees it in the app even when the note didn't go.
+  }
+  return json({ ok: true });
+}
+
+async function listKeyRequests(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare('SELECT id, name, email, phone, created_at FROM key_requests ORDER BY created_at DESC').all<KeyRequestRow>();
+  return json({ requests: results.map(requestJson) });
+}
+
+/**
+ * The owner approves: the teacher is made with the address (three months unless another validity is given), the
+ * key is mailed to them, and the request goes. If the letter fails, the teacher is taken back and the request waits.
+ */
+async function approveKeyRequest(env: Env & MailSecrets, request: Request, id: string): Promise<Response> {
+  const r = await env.DB.prepare('SELECT id, name, email, phone, created_at FROM key_requests WHERE id = ?').bind(id).first<KeyRequestRow>();
+  if (!r) throw new HttpError(404, 'not_found');
+  const body = await readBody<{ amount?: unknown; unit?: unknown }>(request);
+  const expiresAt = body.amount === undefined && body.unit === undefined ? validUntil(3, 'month') : validUntil(body.amount, body.unit);
+  const { id: teacherId, key } = await makeTeacher(env, r.name, expiresAt, r.email);
+  try {
+    await gmailSend(env, mimeMessage(r.email, keyMail(r.name, key, expiresAt)));
+  } catch (e) {
+    await env.DB.prepare('DELETE FROM teachers WHERE id = ?').bind(teacherId).run();
+    throw e;
+  }
+  await env.DB.prepare('DELETE FROM key_requests WHERE id = ?').bind(id).run();
+  const t = await env.DB.prepare('SELECT id, name, email, created_at, expires_at, revoked_at FROM teachers WHERE id = ?').bind(teacherId).first<TeacherRow>();
+  return json({ teacher: teacherJson(t!) }, 201);
+}
+
+async function refuseKeyRequest(env: Env, id: string): Promise<Response> {
+  const r = await env.DB.prepare('DELETE FROM key_requests WHERE id = ?').bind(id).run();
+  if (!r.meta.changes) throw new HttpError(404, 'not_found');
   return json({ ok: true });
 }
 
@@ -1399,6 +1495,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   if (key === 'POST forget') return forget(env, request);
   if (key === 'POST nickname') return setNickname(env, request);
   if (key === 'GET card-image' && parts.length === 3) return cardImage(env, parts[1], parts[2]);
+  if (key === 'POST key-requests' && parts.length === 1) return requestKey(env, request);
 
   const actor = await requireTeacher(env, request);
 
@@ -1422,6 +1519,12 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
     if (!id && method === 'GET') return listTeachers(env);
     if (!id && method === 'POST') return createTeacher(env, request);
     if (id && method === 'PATCH') return updateTeacher(env, request, id);
+  }
+  if (resource === 'key-requests') {
+    requireOwner(actor);
+    if (!id && method === 'GET') return listKeyRequests(env);
+    if (id && child === 'approve' && method === 'POST') return approveKeyRequest(env, request, id);
+    if (id && !child && method === 'DELETE') return refuseKeyRequest(env, id);
   }
   if (resource === 'teachers' && id && child === 'mail' && method === 'POST') {
     requireOwner(actor);
@@ -1499,6 +1602,7 @@ export default {
     const n = await deleteOld(env);
     await deleteOldAuthFailures(env);
     await deleteOldTeachers(env);
+    await deleteOldKeyRequests(env);
     if (n > 0) console.log(`deleted ${n} sessions older than ${KEEP_SEC / 86400} days`);
   },
 } satisfies ExportedHandler<Env>;

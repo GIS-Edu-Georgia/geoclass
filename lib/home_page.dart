@@ -9,6 +9,7 @@ import 'cards_setup_page.dart';
 import 'evidence.dart';
 import 'evidence_setup_page.dart';
 import 'files.dart';
+import 'key_request_page.dart';
 import 'games/registry.dart';
 import 'plates.dart';
 import 'plates_setup_page.dart';
@@ -262,11 +263,18 @@ class _TeacherKeyPageState extends State<TeacherKeyPage> {
                 const SizedBox(height: 16),
                 FilledButton(onPressed: _busy ? null : _enter, child: Text(s['key_enter'])),
                 const SizedBox(height: 8),
-                TextButton.icon(
+                FilledButton.tonalIcon(
+                  key: const Key('key_request_form'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => KeyRequestPage(settings: widget.settings),
+                  )),
+                  icon: const Icon(Icons.mail_outline),
+                  label: Text(s['key_request_open']),
+                ),
+                TextButton(
                   key: const Key('key_request'),
                   onPressed: () => launchUrl(keyRequestUri(s)),
-                  icon: const Icon(Icons.mail_outline),
-                  label: Text(s['key_request']),
+                  child: Text(s['key_request']),
                 ),
                 const SizedBox(height: 8),
                 Center(
