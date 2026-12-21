@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../geo_map.dart';
 import '../l10n.dart';
 import 'timelapse.dart';
@@ -68,7 +69,7 @@ class FrameMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bounds = LatLngBounds.fromPoints(site.corners);
-    return FlutterMap(
+    return TouchSurface(child: FlutterMap(
       mapController: controller,
       options: MapOptions(
         initialCameraFit: CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(8)),
@@ -83,7 +84,7 @@ class FrameMap extends StatelessWidget {
         ...layers,
         ...mapFurniture(BaseMap.osm),
       ],
-    );
+    ));
   }
 }
 

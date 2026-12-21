@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -374,7 +375,9 @@ class _HydroPlayState extends State<HydroPlay> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+            child: Live(
+              child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+            ),
           ),
         const SizedBox(height: 8),
         Row(
@@ -447,15 +450,18 @@ class _HydroPlayState extends State<HydroPlay> {
         final shown = _sliding == null ? threshold : thresholdAt(_sliding!);
         return [
           Text(s.f('hydro_threshold', [shown, km2(cellsArea(grid, shown, at))]), key: const Key('hydro_threshold')),
-          Slider(
-            key: const Key('hydro_slider'),
-            value: _sliding ?? thresholdPosition(threshold),
-            onChanged: (v) => setState(() => _sliding = v),
-            onChangeEnd: (v) => _change(() {
-              _threshold = thresholdAt(v);
-              _sliding = null;
-              _missed = false;
-            }),
+          Named(
+            s.f('hydro_threshold', [shown, km2(cellsArea(grid, shown, at))]),
+            child: Slider(
+              key: const Key('hydro_slider'),
+              value: _sliding ?? thresholdPosition(threshold),
+              onChanged: (v) => setState(() => _sliding = v),
+              onChangeEnd: (v) => _change(() {
+                _threshold = thresholdAt(v);
+                _sliding = null;
+                _missed = false;
+              }),
+            ),
           ),
           Text(s['hydro_acc_legend'], style: text.bodySmall),
         ];
@@ -470,7 +476,10 @@ class _HydroPlayState extends State<HydroPlay> {
             value: _snap,
             onChanged: _sent ? null : (v) => _change(() => _snap = v),
           ),
-          if (_missed) Text(s['hydro_snap_missed'], style: TextStyle(color: scheme.error)),
+          if (_missed)
+            Live(
+              child: Text(s['hydro_snap_missed'], style: TextStyle(color: scheme.error)),
+            ),
           if (pour == null)
             Text(s['hydro_pour_none'])
           else ...[
@@ -482,7 +491,9 @@ class _HydroPlayState extends State<HydroPlay> {
               key: const Key('hydro_pour_info'),
             ),
             if (pourMask != null && touchesEdge(pourMask, flow.width, flow.height))
-              Text(s['hydro_pour_edge'], style: TextStyle(color: scheme.error)),
+              Live(
+                child: Text(s['hydro_pour_edge'], style: TextStyle(color: scheme.error)),
+              ),
           ],
         ];
       default:
@@ -519,7 +530,13 @@ class _HydroPlayState extends State<HydroPlay> {
       ]);
     } else {
       out.add(Text(s.f('hydro_draw_hint', [_poly.length]), key: const Key('hydro_draw_hint')));
-      if (_poly.length >= 3) out.add(Text(s['shed_crossing'], style: TextStyle(color: scheme.error)));
+      if (_poly.length >= 3) {
+        out.add(
+          Live(
+            child: Text(s['shed_crossing'], style: TextStyle(color: scheme.error)),
+          ),
+        );
+      }
     }
     if (!_sent && !_fromLevel1) {
       out.add(
@@ -557,7 +574,9 @@ class _HydroPlayState extends State<HydroPlay> {
     } else {
       final basin = _basin;
       out.addAll([
-        Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+        Live(
+          child: Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+        ),
         if (basin != null)
           Text(
             s.f('hydro_outlet_basin', [km2(cellsArea(grid, runCells(basin), settings.outlet.centre(grid)))]),

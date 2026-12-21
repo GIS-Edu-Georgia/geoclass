@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
@@ -50,11 +51,63 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
   ];
 }
 
-/// The always-visible attribution and scale bar.
+/// Zoom buttons, for those who can't pinch or have no wheel; Tab and Enter reach them too.
+class MapZoom extends StatelessWidget {
+  final double bottom;
+  final VoidCallback? onUsed;
+  const MapZoom({super.key, this.bottom = 60, this.onUsed});
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context), map = MapController.of(context);
+    final s = S(Localizations.localeOf(context).languageCode);
+    final scheme = Theme.of(context).colorScheme;
+    Widget button(String id, IconData icon, double by) {
+      final zoom = (camera.zoom + by).clamp(camera.minZoom ?? 0.0, camera.maxZoom ?? 20.0);
+      return IconButton(
+        key: Key('map_$id'),
+        tooltip: s[id],
+        icon: Icon(icon),
+        onPressed: (zoom - camera.zoom).abs() < 0.01
+            ? null
+            : () {
+                map.move(camera.center, zoom);
+                onUsed?.call();
+              },
+      );
+    }
+
+    // On the right: along the left side the grid has its latitudes, which students read.
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, 8, 8, bottom),
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: s['map'],
+          child: Material(
+            color: scheme.surface.withValues(alpha: 0.9),
+            elevation: 2,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [button('zoom_in', Icons.add, 1), button('zoom_out', Icons.remove, -1)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The zoom buttons and the always-visible attribution and scale bar.
 List<Widget> mapFurniture(BaseMap base) {
   final credits = baseSources[base]?.credits ?? const <Credit>[];
   return [
     const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 28)),
+    const MapZoom(),
     Builder(
       builder: (context) {
         final shown = [...credits, if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit];
@@ -133,7 +186,7 @@ class LayerPanel extends StatelessWidget {
                 ),
                 if (base != BaseMap.none) ...[
                   Text(s['opacity'], style: Theme.of(context).textTheme.bodySmall),
-                  Slider(value: opacity, min: 0.2, onChanged: onOpacity),
+                  Named(s['opacity'], child: Slider(value: opacity, min: 0.2, onChanged: onOpacity)),
                 ],
                 ...children,
               ],

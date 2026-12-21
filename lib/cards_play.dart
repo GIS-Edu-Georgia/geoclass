@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'cards.dart';
 import 'l10n.dart';
@@ -309,7 +310,7 @@ class _CardsPlayState extends State<CardsPlay> {
   }
 
   Widget _waiting() => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -329,41 +330,57 @@ class _CardsPlayState extends State<CardsPlay> {
   Widget _header() {
     final theme = Theme.of(context);
     final hurry = _running && !_done && _left <= 30;
-    return Material(
-      color: hurry ? theme.colorScheme.errorContainer : theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Row(
-          children: [
-            Icon(_running ? Icons.timer : Icons.timer_off),
-            const SizedBox(width: 8),
-            Text(_running ? formatClock(_left) : s['mapping_time_up'], style: theme.textTheme.titleLarge),
-            const SizedBox(width: 12),
-            // Georgian words are long: the counters shrink before they would overflow a narrow phone.
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: [
-                      if (_pending.isNotEmpty) ...[
-                        Tooltip(
-                          message: s['mapping_waiting_send'],
-                          child: const Icon(Icons.cloud_upload_outlined, size: 20),
+    return MediaQuery.withClampedTextScaling(
+      // Large already, and on one line on a phone.
+      maxScaleFactor: 1.3,
+      child: Material(
+        color: hurry ? theme.colorScheme.errorContainer : theme.colorScheme.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            children: [
+              Icon(_running ? Icons.timer : Icons.timer_off),
+              const SizedBox(width: 8),
+              Flexible(
+                // The clock is short; the words after it can be longer than a phone.
+                flex: _running ? 0 : 1,
+                child: Live(
+                  on: !_running,
+                  child: Text(_running ? formatClock(_left) : s['mapping_time_up'], style: theme.textTheme.titleLarge),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Georgian words are long: the counters shrink before they would overflow a narrow phone.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        if (_pending.isNotEmpty) ...[
+                          Tooltip(
+                            message: s['mapping_waiting_send'],
+                            child: const Icon(Icons.cloud_upload_outlined, size: 20),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Live(
+                          child: Text(
+                            s.f('cards_found', [_found.length ~/ 2, _pairs]),
+                            style: theme.textTheme.titleMedium,
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
+                        Icon(Icons.close, size: 18, color: theme.colorScheme.error, semanticLabel: s['a11y_mistakes']),
+                        Text('$_mistakes', style: theme.textTheme.titleMedium),
                       ],
-                      Text(s.f('cards_found', [_found.length ~/ 2, _pairs]), style: theme.textTheme.titleMedium),
-                      const SizedBox(width: 12),
-                      Icon(Icons.close, size: 18, color: theme.colorScheme.error),
-                      Text('$_mistakes', style: theme.textTheme.titleMedium),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -388,7 +405,9 @@ class _CardsPlayState extends State<CardsPlay> {
                     color: theme.colorScheme.primaryContainer,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text(message, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+                      child: Live(
+                        child: Text(message, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+                      ),
                     ),
                   )
                 else
@@ -405,6 +424,8 @@ class _CardsPlayState extends State<CardsPlay> {
                   children: [
                     for (final (i, card) in _cards.indexed)
                       CardTile(
+                        s: s,
+                        number: i + 1,
                         card: card,
                         arrow: _deck.showsArrow,
                         selected: _selected.contains(i) && !_wrong.contains(i),

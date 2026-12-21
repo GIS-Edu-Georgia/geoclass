@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'files.dart';
 import 'geo_map.dart';
@@ -339,7 +340,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
 
   Widget _mapView() => Stack(
         children: [
-          FlutterMap(
+          TouchSurface(child: FlutterMap(
             mapController: mapController,
             options: MapOptions(
               initialCenter: initialCenter,
@@ -361,7 +362,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
               ...mapLayers(),
               ...mapFurniture(_base),
             ],
-          ),
+          )),
           Positioned(
             top: 8,
             right: 8,
@@ -619,7 +620,7 @@ class _QrDialogState extends State<_QrDialog> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 8),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    Live(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                   ],
                 ],
               ),

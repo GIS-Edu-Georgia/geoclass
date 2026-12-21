@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../games/registry.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -84,6 +85,9 @@ enum SessionAction { open, qr, delete }
 /// One session in the list's grid: the game, the name, who made it and when, its status, an Open button and a
 /// menu. Every card is the same height ([sessionCardHeight]).
 const sessionCardHeight = 132.0;
+
+/// The height with the text as large as the reader has set it.
+double sessionCardHeightOf(BuildContext context) => sessionCardHeight * (1 + (textGrowth(context) - 1) / 2);
 
 class SessionCard extends StatelessWidget {
   final S s;
@@ -172,20 +176,20 @@ class SessionCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: Row(
                   children: [
-                    StatusBadge(s: s, status: x.status),
-                    const SizedBox(width: 6),
-                    if (x.archived)
-                      Text(s['archived'], style: muted)
-                    else
-                      Flexible(
-                        child: Text(
-                          s.f('answers_count', [x.responses ?? 0]),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: muted,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          children: [
+                            StatusBadge(s: s, status: x.status),
+                            const SizedBox(width: 6),
+                            Text(x.archived ? s['archived'] : s.f('answers_count', [x.responses ?? 0]), style: muted),
+                          ],
                         ),
                       ),
-                    const Spacer(),
+                    ),
+                    const SizedBox(width: 6),
                     FilledButton.tonal(
                       key: Key('session_open_${x.id}'),
                       style: FilledButton.styleFrom(

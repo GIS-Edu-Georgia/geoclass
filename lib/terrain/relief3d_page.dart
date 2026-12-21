@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import '../a11y.dart';
 import '../l10n.dart';
 import 'elevation.dart';
 import 'hillshade.dart';
@@ -210,40 +211,42 @@ class Relief3DPageState extends State<Relief3DPage> {
               height: capture.height,
               child: RepaintBoundary(
                 key: _captureKey,
-                child: FlutterMap(
-                  mapController: _captureMap,
-                  options: MapOptions(
-                    initialCameraFit: CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(outline),
-                      padding: EdgeInsets.zero,
+                child: TouchSurface(
+                  child: FlutterMap(
+                    mapController: _captureMap,
+                    options: MapOptions(
+                      initialCameraFit: CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(outline),
+                        padding: EdgeInsets.zero,
+                      ),
+                      interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                      backgroundColor: Colors.transparent,
                     ),
-                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-                    backgroundColor: Colors.transparent,
-                  ),
-                  children: [
-                    OverlayImageLayer(
-                      overlayImages: [
-                        RotatedOverlayImage(
-                          topLeftCorner: outline[3],
-                          bottomLeftCorner: outline[0],
-                          bottomRightCorner: outline[1],
-                          imageProvider: _base,
-                          gaplessPlayback: true,
-                        ),
-                        if (widget.reliefOpacity > 0)
+                    children: [
+                      OverlayImageLayer(
+                        overlayImages: [
                           RotatedOverlayImage(
                             topLeftCorner: outline[3],
                             bottomLeftCorner: outline[0],
                             bottomRightCorner: outline[1],
-                            imageProvider: _shade,
-                            opacity: widget.reliefOpacity,
+                            imageProvider: _base,
                             gaplessPlayback: true,
                           ),
-                      ],
-                    ),
-                    if (widget.slope != null) gridOverlay(outline, widget.slope!),
-                    ...widget.layers,
-                  ],
+                          if (widget.reliefOpacity > 0)
+                            RotatedOverlayImage(
+                              topLeftCorner: outline[3],
+                              bottomLeftCorner: outline[0],
+                              bottomRightCorner: outline[1],
+                              imageProvider: _shade,
+                              opacity: widget.reliefOpacity,
+                              gaplessPlayback: true,
+                            ),
+                        ],
+                      ),
+                      if (widget.slope != null) gridOverlay(outline, widget.slope!),
+                      ...widget.layers,
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -336,13 +339,16 @@ class Relief3DPageState extends State<Relief3DPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.f('relief3d_exaggeration', [view.exaggeration.toStringAsFixed(1)])),
-                      Slider(
-                        key: const Key('relief3d_exaggeration'),
-                        min: ReliefView.minExaggeration,
-                        max: ReliefView.maxExaggeration,
-                        divisions: 8,
-                        value: view.exaggeration,
-                        onChanged: (v) => setState(() => view = view.copyWith(exaggeration: v)),
+                      Named(
+                        s.f('relief3d_exaggeration', ['']).trim(),
+                        child: Slider(
+                          key: const Key('relief3d_exaggeration'),
+                          min: ReliefView.minExaggeration,
+                          max: ReliefView.maxExaggeration,
+                          divisions: 8,
+                          value: view.exaggeration,
+                          onChanged: (v) => setState(() => view = view.copyWith(exaggeration: v)),
+                        ),
                       ),
                       Wrap(
                         spacing: 12,

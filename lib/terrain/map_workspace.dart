@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../geo_map.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
@@ -195,99 +196,102 @@ class _MapWorkspaceState extends State<MapWorkspace> {
   ) {
     return Stack(
       children: [
-        FlutterMap(
-          mapController: _map,
-          options: MapOptions(
-            initialCenter: _bounds.center,
-            initialZoom: 12,
-            minZoom: 9,
-            maxZoom: 17,
-            // The area is all there is to see, so the map stays over it.
-            cameraConstraint: CameraConstraint.containCenter(bounds: _bounds),
-            onMapReady: () {
-              _ready = true;
-              _fitAfterMap();
-            },
-            onPositionChanged: (_, hasGesture) {
-              if (hasGesture) _moved = true;
-            },
-            onTap: (_, p) => _tap(p),
-            interactionOptions: InteractionOptions(flags: _flags),
-          ),
-          children: [
-            ...baseLayers(_base, _baseOpacity),
-            if (_relief && shade != null)
-              OverlayImageLayer(
-                overlayImages: [
-                  // Cell edges of the UTM grid; three corners also carry its slight turn against north.
-                  RotatedOverlayImage(
-                    topLeftCorner: _outline[3],
-                    bottomLeftCorner: _outline[0],
-                    bottomRightCorner: _outline[1],
-                    imageProvider: shade,
-                    opacity: _reliefOpacity,
-                    gaplessPlayback: true,
-                  ),
-                ],
-              ),
-            if (widget.slope != null && _slope && _slopeImage != null) gridOverlay(_outline, _slopeImage!),
-            PolylineLayer(
-              polylines: [
-                Polyline(points: [..._outline, _outline.first], color: colour, strokeWidth: 2),
-              ],
+        TouchSurface(
+          child: FlutterMap(
+            mapController: _map,
+            options: MapOptions(
+              initialCenter: _bounds.center,
+              initialZoom: 12,
+              minZoom: 9,
+              maxZoom: 17,
+              // The area is all there is to see, so the map stays over it.
+              cameraConstraint: CameraConstraint.containCenter(bounds: _bounds),
+              onMapReady: () {
+                _ready = true;
+                _fitAfterMap();
+              },
+              onPositionChanged: (_, hasGesture) {
+                if (hasGesture) _moved = true;
+              },
+              onTap: (_, p) => _tap(p),
+              interactionOptions: InteractionOptions(flags: _flags),
             ),
-            ...widget.layers,
-            if (picked != null)
-              CircleLayer(
-                circles: [
-                  CircleMarker(
-                    point: picked,
-                    radius: 6,
-                    color: colour,
-                    borderColor: Colors.white,
-                    borderStrokeWidth: 2,
-                  ),
+            children: [
+              ...baseLayers(_base, _baseOpacity),
+              if (_relief && shade != null)
+                OverlayImageLayer(
+                  overlayImages: [
+                    // Cell edges of the UTM grid; three corners also carry its slight turn against north.
+                    RotatedOverlayImage(
+                      topLeftCorner: _outline[3],
+                      bottomLeftCorner: _outline[0],
+                      bottomRightCorner: _outline[1],
+                      imageProvider: shade,
+                      opacity: _reliefOpacity,
+                      gaplessPlayback: true,
+                    ),
+                  ],
+                ),
+              if (widget.slope != null && _slope && _slopeImage != null) gridOverlay(_outline, _slopeImage!),
+              PolylineLayer(
+                polylines: [
+                  Polyline(points: [..._outline, _outline.first], color: colour, strokeWidth: 2),
                 ],
               ),
-            // High enough to clear the credits, which take two lines on a phone.
-            const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 48)),
-            // Not flutter_map's attribution row: two credits don't fit a phone's width on one line.
-            Align(
-              alignment: Alignment.bottomRight,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  child: InkWell(
-                    onTap: _showSource,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Builder(
-                              builder: (context) => Text(
-                                [
-                                  ...?baseSources[_base]?.credits.map((c) => c.text),
-                                  s.f('terrain_credit', [m.credit]),
-                                  if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit.text,
-                                ].join(' · '),
-                                style: const TextStyle(fontSize: 12, color: Colors.black87),
-                                textAlign: TextAlign.right,
+              ...widget.layers,
+              if (picked != null)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: picked,
+                      radius: 6,
+                      color: colour,
+                      borderColor: Colors.white,
+                      borderStrokeWidth: 2,
+                    ),
+                  ],
+                ),
+              // High enough to clear the credits, which take two lines on a phone.
+              const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 48)),
+              MapZoom(bottom: 80, onUsed: () => _moved = true),
+              // Not flutter_map's attribution row: two credits don't fit a phone's width on one line.
+              Align(
+                alignment: Alignment.bottomRight,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    child: InkWell(
+                      onTap: _showSource,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Builder(
+                                builder: (context) => Text(
+                                  [
+                                    ...?baseSources[_base]?.credits.map((c) => c.text),
+                                    s.f('terrain_credit', [m.credit]),
+                                    if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit.text,
+                                  ].join(' · '),
+                                  style: const TextStyle(fontSize: 12, color: Colors.black87),
+                                  textAlign: TextAlign.right,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(Icons.info_outline, size: 14, color: Colors.black87),
-                        ],
+                            const SizedBox(width: 4),
+                            const Icon(Icons.info_outline, size: 14, color: Colors.black87),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         Positioned(
           top: 8,
@@ -348,7 +352,14 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                     ),
                     if (_relief) ...[
                       Text(s['opacity'], style: Theme.of(context).textTheme.bodySmall),
-                      Slider(value: _reliefOpacity, min: 0.1, onChanged: (v) => setState(() => _reliefOpacity = v)),
+                      Named(
+                        '${s['terrain_relief']}, ${s['opacity']}',
+                        child: Slider(
+                          value: _reliefOpacity,
+                          min: 0.1,
+                          onChanged: (v) => setState(() => _reliefOpacity = v),
+                        ),
+                      ),
                     ],
                     if (widget.slope != null) ...[
                       SwitchListTile(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'l10n.dart';
 import 'terrain/dem_loader.dart';
 import 'terrain/elevation.dart';
@@ -136,14 +137,14 @@ class _OfflinePageState extends State<OfflinePage> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _list('offline_works', Icons.wifi_off, Colors.green, [
+                _list('offline_works', Icons.wifi_off, goodColour(context), [
                   'offline_works_screen',
                   'offline_works_duel',
                   'offline_works_mode',
                   'offline_works_queue',
                   'offline_works_app',
                 ]),
-                _list('offline_once', Icons.download_for_offline_outlined, Colors.orange, [
+                _list('offline_once', Icons.download_for_offline_outlined, halfColour(context), [
                   'offline_once_areas',
                   'offline_once_tiles',
                   'offline_once_session',
@@ -170,7 +171,7 @@ class _OfflinePageState extends State<OfflinePage> {
                         dense: true,
                         leading: Icon(
                           _saved.contains('${a.id}/${a.version}') ? Icons.offline_pin : Icons.cloud_outlined,
-                          color: _saved.contains('${a.id}/${a.version}') ? Colors.green : null,
+                          color: _saved.contains('${a.id}/${a.version}') ? goodColour(context) : null,
                         ),
                         title: Text(a.name(s.lang)),
                         subtitle: _saved.contains('${a.id}/${a.version}') ? Text(s['offline_area_saved']) : null,
@@ -178,7 +179,9 @@ class _OfflinePageState extends State<OfflinePage> {
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+                      child: Live(
+                        child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+                      ),
                     ),
                   if (_savedAll && _done == null)
                     Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s['offline_saved_all'])),

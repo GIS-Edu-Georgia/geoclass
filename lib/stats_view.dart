@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'l10n.dart';
 import 'usage_page.dart' show groupDigits;
@@ -93,7 +94,7 @@ class _StatsViewState extends State<StatsView> with AutomaticKeepAliveClientMixi
         ),
         const SizedBox(height: 16),
         if (_error != null)
-          Text(_error!)
+          Live(child: Text(_error!))
         else if (data == null)
           const Center(child: CircularProgressIndicator())
         else
@@ -195,7 +196,7 @@ class _WeekBars extends StatelessWidget {
     final colour = Theme.of(context).colorScheme.primary;
     final small = Theme.of(context).textTheme.labelSmall;
     return SizedBox(
-      height: 120,
+      height: 90 + 30 * textGrowth(context),
       child: LayoutBuilder(
         // A few weeks don't stretch into wide blocks.
         builder: (context, box) {
@@ -211,7 +212,13 @@ class _WeekBars extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${w['sessions']}', style: small),
+                        Text(
+                          '${w['sessions']}',
+                          style: small,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.visible,
+                        ),
                         Container(
                           height: 90 * (w['sessions'] as num) / top,
                           margin: const EdgeInsets.symmetric(horizontal: 2),

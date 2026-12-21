@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -367,7 +368,9 @@ class _ProfilePlayState extends State<ProfilePlay> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                child: Live(
+                  child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
               ),
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -396,7 +399,12 @@ class _ProfilePlayState extends State<ProfilePlay> {
             if (r == null)
               Text(s['play_checked_later'])
             else ...[
-              Text(s.f('result_score', [r.score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+              Live(
+                child: Text(
+                  s.f('result_score', [r.score]),
+                  style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
               Text(s.f('profile_yours', [profileValue(q.kind, r.value, s)])),
               if (r.answer != null) Text(s.f('profile_right', [profileValue(q.kind, r.answer!, s)])),
             ],

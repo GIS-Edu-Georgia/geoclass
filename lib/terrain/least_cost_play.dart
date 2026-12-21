@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -212,7 +213,7 @@ class _LeastCostPlayState extends State<LeastCostPlay> {
       },
       layers: [
         // The best route would give the answer away: shown only once the answer is sent.
-        if (best != null) routeLayer(grid, best, routeBestColour, width: 5),
+        if (best != null) routeLayer(grid, best, routeBestColour, width: 5, dotted: true),
         routeLayer(grid, cells, mine, width: 3),
         cornersLayer(grid, _via, mine),
         endsLayer(grid, st.start, st.end, scheme),
@@ -269,7 +270,12 @@ class _LeastCostPlayState extends State<LeastCostPlay> {
           ] else if (_score == null || best == null || _best == null || cost == null)
             Text(s['play_checked_later'])
           else ...[
-            Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            Live(
+              child: Text(
+                s.f('result_score', [_score]),
+                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
             Text(
               s.f('route_result_mine', [routeSummary(s, surface, cells, cost)]),
               key: const Key('route_result_mine'),
@@ -283,7 +289,9 @@ class _LeastCostPlayState extends State<LeastCostPlay> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              child: Live(
+                child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              ),
             ),
         ],
       ),

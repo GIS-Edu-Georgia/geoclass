@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'coords.dart';
 import 'geo_map.dart';
@@ -252,8 +253,8 @@ class _MappingPlayState extends State<MappingPlay> {
   }
 
   Widget _waiting() => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -273,7 +274,10 @@ class _MappingPlayState extends State<MappingPlay> {
     final theme = Theme.of(context);
     final left = _left;
     final hurry = _running && left <= 30;
-    return Material(
+    return MediaQuery.withClampedTextScaling(
+      // Large already, and on one line on a phone.
+      maxScaleFactor: 1.3,
+      child: Material(
       color: hurry ? theme.colorScheme.errorContainer : theme.colorScheme.surfaceContainerHigh,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -281,7 +285,11 @@ class _MappingPlayState extends State<MappingPlay> {
           children: [
             Icon(_running ? Icons.timer : Icons.timer_off),
             const SizedBox(width: 8),
-            Text(_running ? formatClock(left) : s['mapping_time_up'], style: theme.textTheme.titleLarge),
+            Flexible(
+              // The clock is short; the words after it can be longer than a phone.
+              flex: _running ? 0 : 1,
+              child: Live(on: !_running, child: Text(_running ? formatClock(left) : s['mapping_time_up'], style: theme.textTheme.titleLarge)),
+            ),
             const Spacer(),
             if (_pending.isNotEmpty) ...[
               Tooltip(message: s['mapping_waiting_send'], child: const Icon(Icons.cloud_upload_outlined, size: 20)),
@@ -291,7 +299,7 @@ class _MappingPlayState extends State<MappingPlay> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _map() {
@@ -299,7 +307,7 @@ class _MappingPlayState extends State<MappingPlay> {
     final draftColor = categoryColor(_category ?? 'other');
     return Stack(
       children: [
-        FlutterMap(
+        TouchSurface(child: FlutterMap(
           options: MapOptions(
             initialCenter: center == null ? _defaultCenter : LatLng((center[0] as num).toDouble(), (center[1] as num).toDouble()),
             initialZoom: (_settings['zoom'] as num?)?.toDouble() ?? 7,
@@ -333,7 +341,7 @@ class _MappingPlayState extends State<MappingPlay> {
             ]),
             ...mapFurniture(BaseMap.osm),
           ],
-        ),
+        )),
         if (!_running)
           Positioned(
             left: 16,
@@ -410,7 +418,7 @@ class _MappingPlayState extends State<MappingPlay> {
               ),
               if (error != null) ...[
                 const SizedBox(height: 4),
-                Text(s[error], textAlign: TextAlign.center, style: TextStyle(color: theme.colorScheme.error)),
+                Live(child: Text(s[error], textAlign: TextAlign.center, style: TextStyle(color: theme.colorScheme.error))),
               ],
               const SizedBox(height: 6),
               Row(

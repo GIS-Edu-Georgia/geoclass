@@ -260,6 +260,8 @@ class _LayoutPlayState extends State<LayoutPlay> {
             clipBehavior: Clip.none,
             children: [
               GestureDetector(
+                // The place of the touch matters: see TouchSurface.
+                excludeFromSemantics: true,
                 onTapUp: (d) => _tap(d.localPosition, size),
                 onPanStart: (d) => _panStart(d.localPosition, size),
                 onPanUpdate: (d) => _panUpdate(d.localPosition, size),

@@ -137,6 +137,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     onSelectionChanged: (v) => settings.setTheme(v.first),
                   ),
                   const SizedBox(height: 8),
+                  SwitchListTile(
+                    key: const Key('reduce_motion'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.motion_photos_off_outlined),
+                    title: Text(s['reduce_motion']),
+                    subtitle: Text(s['reduce_motion_hint']),
+                    value: settings.reduceMotion,
+                    onChanged: settings.setReduceMotion,
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.wifi_off),
@@ -297,6 +306,7 @@ class GithubCard extends StatelessWidget {
                 height: 111, // the animation is 1070 × 456
                 child: Lottie.asset(
                   'assets/lottie/playing_cat.json',
+                  animate: MediaQuery.disableAnimationsOf(context) ? false : null,
                   // A still cat instead of nothing, where the animation can't load.
                   errorBuilder: (_, _, _) => Icon(Icons.pets, size: 64, color: theme.colorScheme.primary),
                 ),
@@ -307,7 +317,7 @@ class GithubCard extends StatelessWidget {
                 children: [
                   Icon(Icons.code, size: 20, color: theme.colorScheme.primary),
                   const SizedBox(width: 6),
-                  Text(s['github'], style: theme.textTheme.titleMedium),
+                  Flexible(child: Text(s['github'], style: theme.textTheme.titleMedium)),
                 ],
               ),
               const SizedBox(height: 2),

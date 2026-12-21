@@ -133,6 +133,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
+                  tooltip: s['task_previous'],
                   icon: const Icon(Icons.chevron_left),
                   onPressed: _task > 0 ? () => _select(_task - 1) : null,
                 ),
@@ -152,6 +153,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
                   ],
                 ),
                 IconButton(
+                  tooltip: s['task_next'],
                   icon: const Icon(Icons.chevron_right),
                   onPressed: _task < tasks.length - 1 ? () => _select(_task + 1) : null,
                 ),

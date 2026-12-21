@@ -118,8 +118,13 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
           child: Row(
             children: [
-              Text(formatClock(_left), style: theme.textTheme.displaySmall),
-              const Spacer(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(formatClock(_left), style: theme.textTheme.displaySmall),
+                ),
+              ),
               TextButton(onPressed: _addMinute, child: Text(s['mapping_more'])),
               IconButton(tooltip: s['mapping_stop'], icon: const Icon(Icons.stop_circle_outlined), onPressed: _stop),
             ],

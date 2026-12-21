@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -221,13 +222,20 @@ class _SlopePlayState extends State<SlopePlay> {
           ] else if (_score == null)
             Text(s['play_checked_later'])
           else ...[
-            Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            Live(
+              child: Text(
+                s.f('result_score', [_score]),
+                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
             Text(s['slope_result_hint'], style: text.bodySmall),
           ],
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              child: Live(
+                child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              ),
             ),
         ],
       ),

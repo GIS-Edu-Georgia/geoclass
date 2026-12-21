@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'answer_mode.dart';
 import 'coords.dart';
 import 'evidence.dart';
@@ -367,7 +368,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
                     height: 260,
-                    child: FlutterMap(
+                    child: TouchSurface(child: FlutterMap(
                       mapController: _map,
                       options: MapOptions(
                         initialCenter: _point ?? const LatLng(42.2, 43.5),
@@ -394,7 +395,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                         ),
                         ...mapFurniture(BaseMap.osm),
                       ],
-                    ),
+                    )),
                   ),
                 ),
                 const SizedBox(height: 16),

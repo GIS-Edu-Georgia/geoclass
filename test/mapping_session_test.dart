@@ -127,7 +127,8 @@ void main() {
     testWidgets('choosing the time and starting sends it with the map position, at $size', (tester) async {
       final calls = await open(tester, size);
       expect(find.text(s.f('mapping_minutes', [3])), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.add));
+      // The panel's plus, not the map's zoom button.
+      await tester.tap(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.add).last);
       await tester.pump();
       expect(find.text(s.f('mapping_minutes', [4])), findsOneWidget);
 

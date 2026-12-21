@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'l10n.dart';
 
 const githubUrl = 'https://github.com/GIS-Edu-Georgia/geoclass';
@@ -12,11 +13,15 @@ const githubUrl = 'https://github.com/GIS-Edu-Georgia/geoclass';
 class Settings extends ChangeNotifier {
   String lang = 'ka';
   ThemeMode theme = ThemeMode.system;
+  bool reduceMotion = false;
   String? teacherKey;
   LatLng origin = const LatLng(41.691, 44.834); // Tbilisi until the teacher sets a start point
   Map<String, String> _tokens = {};
 
   S get s => S(lang);
+
+  /// No moving pictures: asked for here or in the browser. Android's own setting is in MediaQuery.
+  bool get still => reduceMotion || browserWantsLessMotion;
   bool get isTeacher => teacherKey != null;
 
   Future<void> load() async {
@@ -27,6 +32,7 @@ class Settings extends ChangeNotifier {
         (m) => m.name == p.getString('theme'),
         orElse: () => ThemeMode.system,
       );
+      reduceMotion = p.getBool('reduce_motion') ?? false;
       teacherKey = p.getString('teacher_key');
       final o = p.getStringList('origin');
       if (o != null && o.length == 2) origin = LatLng(double.parse(o[0]), double.parse(o[1]));
@@ -48,6 +54,14 @@ class Settings extends ChangeNotifier {
     notifyListeners();
     try {
       (await SharedPreferences.getInstance()).setString('theme', v.name);
+    } catch (_) {}
+  }
+
+  Future<void> setReduceMotion(bool v) async {
+    reduceMotion = v;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('reduce_motion', v);
     } catch (_) {}
   }
 

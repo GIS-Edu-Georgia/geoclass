@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'l10n.dart';
 
@@ -727,18 +728,21 @@ class CoordBoxes extends StatelessWidget {
           for (var i = 0; i < parts.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
-              child: TextField(
-                controller: boxes[first + i],
-                keyboardType: TextInputType.numberWithOptions(decimal: parts[i].$2),
-                textInputAction: TextInputAction.next,
-                maxLength: parts[i].$3,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(parts[i].$2 ? r'[0-9.,]' : r'[0-9]'))],
-                decoration: InputDecoration(
-                  suffixIcon: Align(widthFactor: 1, child: Text(parts[i].$1)),
-                  suffixIconConstraints: const BoxConstraints(minWidth: 28),
-                  counterText: '',
-                  isDense: true,
-                  border: const OutlineInputBorder(),
+              child: Named(
+                boxName(s, title, parts[i].$1),
+                child: TextField(
+                  controller: boxes[first + i],
+                  keyboardType: TextInputType.numberWithOptions(decimal: parts[i].$2),
+                  textInputAction: TextInputAction.next,
+                  maxLength: parts[i].$3,
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(parts[i].$2 ? r'[0-9.,]' : r'[0-9]'))],
+                  decoration: InputDecoration(
+                    suffixIcon: Align(widthFactor: 1, child: ExcludeSemantics(child: Text(parts[i].$1))),
+                    suffixIconConstraints: const BoxConstraints(minWidth: 28),
+                    counterText: '',
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
               ),
             ),

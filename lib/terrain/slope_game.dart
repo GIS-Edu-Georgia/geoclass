@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../coords.dart';
 import '../l10n.dart';
 import 'dem_loader.dart';
@@ -378,7 +379,9 @@ class _SlopeSetupPageState extends State<SlopeSetupPage> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+            child: Live(
+              child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+            ),
           ),
       ],
     );

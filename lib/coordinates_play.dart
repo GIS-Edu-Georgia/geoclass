@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'coords.dart';
 import 'geo_map.dart';
@@ -310,7 +311,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
         for (var i = 0; i < boxes.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: TextField(
+            child: Named(boxName(s, title, boxes[i].$1), child: TextField(
               controller: _boxes[first + i],
               keyboardType: TextInputType.numberWithOptions(decimal: boxes[i].$2),
               textInputAction: TextInputAction.next,
@@ -318,13 +319,13 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(boxes[i].$2 ? r'[0-9.,]' : r'[0-9]'))],
               decoration: InputDecoration(
                 // suffixText hides until the box is used, and these marks are what make the frame clear.
-                suffixIcon: Align(widthFactor: 1, child: Text(boxes[i].$1)),
+                suffixIcon: Align(widthFactor: 1, child: ExcludeSemantics(child: Text(boxes[i].$1))),
                 suffixIconConstraints: const BoxConstraints(minWidth: 28),
                 counterText: '',
                 isDense: true,
                 border: const OutlineInputBorder(),
               ),
-            ),
+            )),
           ),
         ],
       ]),
@@ -391,7 +392,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
         child: SizedBox(
           // Photo and map both fit on a phone, so the student can compare them.
           height: photoMode ? 300 : 360,
-          child: FlutterMap(
+          child: TouchSurface(child: FlutterMap(
             key: ValueKey(_round),
             options: MapOptions(
               initialCenter: center,
@@ -423,7 +424,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
               ]),
               ...mapFurniture(BaseMap.osm),
             ],
-          ),
+          )),
         ),
       ),
       const SizedBox(height: 12),
@@ -435,7 +436,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          child: Live(child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ),
       FilledButton.icon(
         onPressed: _busy ? null : _answer,
@@ -457,7 +458,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
     final target = LatLng(r.targetLat, r.targetLon);
     final yours = LatLng(r.lat, r.lon);
     return _page([
-      Text(s.f('result_score', [r.score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      Live(child: Text(s.f('result_score', [r.score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold))),
       const SizedBox(height: 4),
       Text(s.f('result_distance', [formatDistance(r.distance)]), style: text.titleMedium),
       if (r.label.isNotEmpty) Text(s.f('result_was', [r.labelFor(widget.lang)]), style: text.titleMedium),
@@ -470,7 +471,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           height: 260,
-          child: FlutterMap(
+          child: TouchSurface(child: FlutterMap(
             options: MapOptions(
               initialCameraFit: yours == target
                   ? null
@@ -505,7 +506,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
               ]),
               ...mapFurniture(BaseMap.osm),
             ],
-          ),
+          )),
         ),
       ),
       const SizedBox(height: 12),
@@ -515,7 +516,7 @@ class _CoordinatesPlayState extends State<CoordinatesPlay> {
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          child: Live(child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ),
       if (_pending > 0)
         Padding(

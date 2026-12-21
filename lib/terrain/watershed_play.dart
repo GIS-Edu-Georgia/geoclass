@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -273,7 +274,9 @@ class _WatershedPlayState extends State<WatershedPlay> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              child: Live(
+                child: Text(s[_error!], style: TextStyle(color: scheme.error)),
+              ),
             ),
         ],
       ),
@@ -290,7 +293,9 @@ class _WatershedPlayState extends State<WatershedPlay> {
     final c = BasinComparison.of(grid, _poly, basin, settings.outlet);
     String signed(double v) => '${v >= 0 ? '+' : '-'}${v.abs().round()}';
     return [
-      Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      Live(
+        child: Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      ),
       Text(s.f('shed_result_drawn', [km2(c.drawnArea), km(c.drawnPerimeter)]), key: const Key('shed_result_drawn')),
       Text(s.f('shed_result_basin', [km2(c.basinArea), km(c.basinPerimeter)]), key: const Key('shed_result_basin')),
       Text(s.f('shed_result_error', [signed(c.areaError), c.outside.round()]), key: const Key('shed_result_error')),

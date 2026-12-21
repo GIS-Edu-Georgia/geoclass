@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../l10n.dart';
 import 'frame_map.dart';
@@ -194,7 +195,10 @@ class _TimelapseSetupPageState extends State<TimelapseSetupPage> {
                 child: Padding(padding: const EdgeInsets.all(12), child: Text(s['timelapse_setup_hint'])),
               ),
               const SizedBox(height: 8),
-              if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              if (_error != null)
+                Live(
+                  child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
               if (list == null && _error == null) const Center(child: CircularProgressIndicator()),
               if (list != null && list.isEmpty)
                 Padding(padding: const EdgeInsets.all(16), child: Text(s['emergency_no_templates'])),
@@ -395,7 +399,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
         body: SafeArea(
           top: false,
           child: _error != null
-              ? Center(child: Text(_error!))
+              ? Center(child: Live(child: Text(_error!)))
               : name == null || data == null || site == null
               ? const Center(child: CircularProgressIndicator())
               : LayoutBuilder(

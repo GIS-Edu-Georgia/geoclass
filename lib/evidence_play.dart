@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'converter.dart';
 import 'coords.dart';
@@ -352,7 +353,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             height: 360,
-            child: FlutterMap(
+            child: TouchSurface(child: FlutterMap(
               key: ValueKey(_round),
               options: MapOptions(
                 initialCenter: const LatLng(42.2, 43.5),
@@ -380,7 +381,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
                 ),
                 ...mapFurniture(BaseMap.osm),
               ],
-            ),
+            )),
           ),
         ),
       ],
@@ -397,7 +398,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          child: Live(child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ),
       FilledButton.icon(
         onPressed: _busy ? null : _answer,
@@ -420,7 +421,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
       child: ListTile(
         leading: Icon(
           good ? Icons.check_circle : (score > 0 ? Icons.adjust : Icons.cancel),
-          color: good ? Colors.green : (score > 0 ? Colors.orange : theme.colorScheme.error),
+          color: good ? goodColour(context) : (score > 0 ? halfColour(context) : theme.colorScheme.error),
         ),
         title: Text(title),
         subtitle: Text(detail),
@@ -465,7 +466,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           height: 260,
-          child: FlutterMap(
+          child: TouchSurface(child: FlutterMap(
             mapController: _resultMap,
             options: MapOptions(
               // Fitted just after the map opens: fitted any sooner, its tiles stay unloaded until the map moves.
@@ -514,7 +515,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
               ),
               ...mapFurniture(BaseMap.osm),
             ],
-          ),
+          )),
         ),
       ),
       const SizedBox(height: 8),
@@ -530,7 +531,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          child: Live(child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ),
       if (_pending > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['done_pending'])),
       const SizedBox(height: 16),

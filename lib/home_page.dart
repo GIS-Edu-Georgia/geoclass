@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'a11y.dart';
 import 'cards.dart';
 import 'cards_setup_page.dart';
 import 'evidence.dart';
@@ -564,7 +565,7 @@ class _SessionListState extends State<_SessionList> {
                   sliver: SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
-                      mainAxisExtent: sessionCardHeight,
+                      mainAxisExtent: sessionCardHeightOf(context),
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
                     ),
@@ -634,7 +635,7 @@ class _SessionListState extends State<_SessionList> {
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(s[_error!]),
+                    Live(child: Text(s[_error!])),
                     const SizedBox(height: 12),
                     FilledButton(onPressed: _load, child: Text(s['retry'])),
                   ],

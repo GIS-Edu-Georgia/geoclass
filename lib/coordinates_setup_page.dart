@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'geo_map.dart';
 import 'l10n.dart';
@@ -156,7 +157,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
               }),
               const SizedBox(height: 8),
               Text(s.f('setup_count', [_count])),
-              Slider(
+              Named(s.f('setup_count', [_count]), child: Slider(
                 value: _count.toDouble(),
                 min: 1,
                 max: 20,
@@ -164,7 +165,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
                 label: '$_count',
                 onChanged: (v) => setState(() => _count = v.round()),
                 onChangeEnd: (_) => _generate(),
-              ),
+              )),
               OutlinedButton.icon(
                 onPressed: _index == null ? null : _generate,
                 icon: const Icon(Icons.casino),
@@ -177,7 +178,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   height: 300,
-                  child: FlutterMap(
+                  child: TouchSurface(child: FlutterMap(
                     options: MapOptions(
                       initialCenter: const LatLng(42.2, 43.5),
                       initialZoom: 6.5,
@@ -204,7 +205,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
                       ]),
                       ...mapFurniture(BaseMap.osm),
                     ],
-                  ),
+                  )),
                 ),
               ),
               const SizedBox(height: 12),

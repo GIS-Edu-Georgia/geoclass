@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../coords.dart';
 import '../games/game.dart';
 import '../geo_map.dart';
@@ -290,68 +291,76 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         height: 320,
-        child: FlutterMap(
-          key: ValueKey('emergency_map_$_index'),
-          options: MapOptions(
-            initialCenter: here,
-            initialZoom: 15,
-            minZoom: 8,
-            maxZoom: 18,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-          ),
-          children: [
-            ...baseLayers(BaseMap.osm, 1),
-            if (p.format == 'utm') UtmGridLayer(zone: utmZone(p.lon)) else GraticuleLayer(format: p.format),
-            if (at != null)
-              PolylineLayer(
-                polylines: [
-                  Polyline(points: [here, LatLng(at.lat, at.lon)], color: scheme.tertiary, strokeWidth: 2),
+        child: TouchSurface(
+          child: FlutterMap(
+            key: ValueKey('emergency_map_$_index'),
+            options: MapOptions(
+              initialCenter: here,
+              initialZoom: 15,
+              minZoom: 8,
+              maxZoom: 18,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+            ),
+            children: [
+              ...baseLayers(BaseMap.osm, 1),
+              if (p.format == 'utm') UtmGridLayer(zone: utmZone(p.lon)) else GraticuleLayer(format: p.format),
+              if (at != null)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(points: [here, LatLng(at.lat, at.lon)], color: scheme.tertiary, strokeWidth: 2),
+                  ],
+                ),
+              MarkerLayer(
+                markers: [
+                  if (at != null)
+                    Marker(
+                      point: LatLng(at.lat, at.lon),
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.topCenter,
+                      child: Icon(Icons.location_on, color: scheme.tertiary, size: 30),
+                    ),
+                  Marker(
+                    point: here,
+                    width: 140 * textGrowth(context),
+                    height: 40 + 24 * textGrowth(context),
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: scheme.error, borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            s['emergency_you_are_here'],
+                            style: TextStyle(color: scheme.onError, fontSize: 11),
+                          ),
+                        ),
+                        Icon(Icons.person_pin_circle, color: scheme.error, size: 32),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            MarkerLayer(
-              markers: [
-                if (at != null)
-                  Marker(
-                    point: LatLng(at.lat, at.lon),
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.topCenter,
-                    child: Icon(Icons.location_on, color: scheme.tertiary, size: 30),
-                  ),
-                Marker(
-                  point: here,
-                  width: 140,
-                  height: 64,
-                  alignment: Alignment.topCenter,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: scheme.error, borderRadius: BorderRadius.circular(6)),
-                        child: Text(s['emergency_you_are_here'], style: TextStyle(color: scheme.onError, fontSize: 11)),
-                      ),
-                      Icon(Icons.person_pin_circle, color: scheme.error, size: 32),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            ...mapFurniture(BaseMap.osm),
-          ],
+              ...mapFurniture(BaseMap.osm),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _picture(String id, {bool selected = false, bool best = false, VoidCallback? onTap, Key? key}) {
+  Widget _picture(String id, int number, {bool selected = false, bool best = false, VoidCallback? onTap, Key? key}) {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       key: key,
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: best ? Colors.green : (selected ? scheme.primary : Colors.transparent), width: 4),
+          border: Border.all(
+            color: best ? goodColour(context) : (selected ? scheme.primary : Colors.transparent),
+            width: 4,
+          ),
           borderRadius: BorderRadius.circular(8),
         ),
         child: ClipRRect(
@@ -360,6 +369,10 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
             aspectRatio: 4 / 3,
             child: Image.network(
               photoUrl(_template, id),
+              semanticLabel: [
+                s.f('photo_n', [number]),
+                if (selected) s['card_selected'],
+              ].join(', '),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image)),
             ),
@@ -408,9 +421,10 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
       crossAxisSpacing: 6,
       childAspectRatio: 4 / 3,
       children: [
-        for (final id in p.photos)
+        for (final (i, id) in p.photos.indexed)
           _picture(
             id,
+            i + 1,
             selected: id == _photo,
             onTap: () => setState(() => _photo = id),
             key: Key('emergency_photo_$id'),
@@ -418,7 +432,10 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
       ],
     ),
     const SizedBox(height: 12),
-    if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+    if (_error != null)
+      Live(
+        child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ),
     const SizedBox(height: 6),
     FilledButton.icon(
       key: const Key('emergency_call'),
@@ -479,7 +496,7 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
       const Divider(),
       Text(s['emergency_photos_explained'], style: theme.titleSmall),
       const SizedBox(height: 6),
-      for (final id in p.photos)
+      for (final (i, id) in p.photos.indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(
@@ -487,7 +504,7 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
             children: [
               SizedBox(
                 width: 140,
-                child: _picture(id, selected: id == a.photo, best: id == r.best),
+                child: _picture(id, i + 1, selected: id == a.photo, best: id == r.best),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -497,7 +514,7 @@ class _EmergencyPlayState extends State<EmergencyPlay> {
                     if (id == r.best)
                       Text(
                         s['emergency_best_photo'],
-                        style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: goodColour(context), fontWeight: FontWeight.bold),
                       ),
                     if (id == a.photo) Text(s['emergency_your_photo'], style: theme.labelMedium),
                     Text(r.notes[id] ?? ''),

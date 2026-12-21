@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../home_page.dart';
 import '../l10n.dart';
@@ -133,87 +134,91 @@ class _DuelRemotePageState extends State<DuelRemotePage> {
     final name = now[widget.lang == 'en' ? 'en' : 'ka'] as String?;
     final ok = now['ok'] as bool?;
     final asked = (phase == 'ask' || phase == 'shown') && !paused;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!_link.peer)
-            Card(
-              color: theme.colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    Text(
-                      s[_link.error ?? 'duel_remote_lost'],
-                      key: const Key('remote_lost'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: theme.colorScheme.onErrorContainer),
-                    ),
-                    _again(),
-                  ],
-                ),
-              ),
-            ),
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (ok != null && phase == 'told')
-                      Icon(
-                        ok ? Icons.check_circle : Icons.cancel,
-                        size: 40,
-                        color: ok ? Colors.green : theme.colorScheme.error,
-                      )
-                    else if (name != null)
-                      Text(s['duel_remote_answer'], style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      name ?? s[phase == 'over' ? 'duel_remote_over' : 'duel_remote_ready'],
-                      key: const Key('remote_answer'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    if (paused) ...[
-                      const SizedBox(height: 8),
-                      Text(s['duel_paused'], style: theme.textTheme.titleMedium),
+    return MediaQuery.withClampedTextScaling(
+      // The big buttons keep their place under the answer.
+      maxScaleFactor: 1.3,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_link.peer)
+              Card(
+                color: theme.colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text(
+                        s[_link.error ?? 'duel_remote_lost'],
+                        key: const Key('remote_lost'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                      ),
+                      _again(),
                     ],
-                  ],
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (ok != null && phase == 'told')
+                        Icon(
+                          ok ? Icons.check_circle : Icons.cancel,
+                          size: 40,
+                          color: ok ? goodColour(context) : theme.colorScheme.error,
+                        )
+                      else if (name != null)
+                        Text(s['duel_remote_answer'], style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(
+                        name ?? s[phase == 'over' ? 'duel_remote_over' : 'duel_remote_ready'],
+                        key: const Key('remote_answer'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      if (paused) ...[
+                        const SizedBox(height: 8),
+                        Text(s['duel_paused'], style: theme.textTheme.titleMedium),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          if (phase == 'ready')
-            _button('start', 'duel_start', Icons.play_arrow, on: true, color: Colors.green.shade700, height: 96)
-          else if (phase == 'over')
-            _button('again', 'duel_again', Icons.replay, on: true)
-          else if (paused)
-            _button('resume', 'duel_resume', Icons.play_arrow, on: true, color: Colors.green.shade700, height: 96)
-          else ...[
-            _button('right', 'duel_correct', Icons.check, on: asked, color: Colors.green.shade700, height: 96),
-            const SizedBox(height: 12),
-            phase == 'shown'
-                ? _button('pass', 'duel_wrong', Icons.close, on: asked)
-                : _button('pass', 'duel_pass', Icons.skip_next, on: asked),
-          ],
-          SizedBox(
-            height: 52,
-            child: now['last'] == null
-                ? null
-                : TextButton.icon(
-                    key: const Key('remote_undo'),
-                    onPressed: _sent == null && _link.peer ? () => _do('undo') : null,
-                    icon: const Icon(Icons.undo, size: 18),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(s[now['last'] == true ? 'duel_to_pass' : 'duel_to_correct']),
+            if (phase == 'ready')
+              _button('start', 'duel_start', Icons.play_arrow, on: true, color: Colors.green.shade700, height: 96)
+            else if (phase == 'over')
+              _button('again', 'duel_again', Icons.replay, on: true)
+            else if (paused)
+              _button('resume', 'duel_resume', Icons.play_arrow, on: true, color: Colors.green.shade700, height: 96)
+            else ...[
+              _button('right', 'duel_correct', Icons.check, on: asked, color: Colors.green.shade700, height: 96),
+              const SizedBox(height: 12),
+              phase == 'shown'
+                  ? _button('pass', 'duel_wrong', Icons.close, on: asked)
+                  : _button('pass', 'duel_pass', Icons.skip_next, on: asked),
+            ],
+            SizedBox(
+              height: 52,
+              child: now['last'] == null
+                  ? null
+                  : TextButton.icon(
+                      key: const Key('remote_undo'),
+                      onPressed: _sent == null && _link.peer ? () => _do('undo') : null,
+                      icon: const Icon(Icons.undo, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(s[now['last'] == true ? 'duel_to_pass' : 'duel_to_correct']),
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -462,12 +462,16 @@ double smoothHeading(double? old, double next) {
 
 /// A card on the table: the picture turned, the arrow if wanted, and a frame for its state.
 class CardTile extends StatelessWidget {
+  final S s;
+  final int number; // its place on the table, the only name it can have without giving the answer away
   final DeckCard card;
   final bool arrow, selected, found, wrong;
   final VoidCallback? onTap;
   final VoidCallback onZoom;
   const CardTile({
     super.key,
+    required this.s,
+    required this.number,
     required this.card,
     required this.arrow,
     required this.selected,
@@ -505,9 +509,16 @@ class CardTile extends StatelessWidget {
                   child: InkWell(
                     onTap: onTap,
                     onLongPress: onZoom,
-                    child: Opacity(
-                      opacity: found ? 0.55 : 1,
-                      child: TurnedImage(url: card.url, angle: card.angle.toDouble()),
+                    child: Semantics(
+                      button: true,
+                      label: [
+                        s.f('card_n', [number]),
+                        if (found) s['card_found'] else if (wrong) s['card_wrong'] else if (selected) s['card_selected'],
+                      ].join(', '),
+                      child: Opacity(
+                        opacity: found ? 0.55 : 1,
+                        child: ExcludeSemantics(child: TurnedImage(url: card.url, angle: card.angle.toDouble())),
+                      ),
                     ),
                   ),
                 ),
@@ -529,12 +540,15 @@ class CardTile extends StatelessWidget {
               iconSize: 20,
               color: Colors.white,
               style: IconButton.styleFrom(backgroundColor: Colors.black38),
+              tooltip: s.f('card_zoom', [number]),
               icon: const Icon(Icons.zoom_in),
               onPressed: onZoom,
             ),
           ),
           if (found)
-            const Positioned(right: 8, top: 8, child: Icon(Icons.check_circle, color: Color(0xFF66BB6A), size: 26)),
+            const Positioned(right: 8, top: 8, child: Icon(Icons.check_circle, color: Color(0xFF66BB6A), size: 26))
+          else if (wrong)
+            const Positioned(right: 8, top: 8, child: Icon(Icons.cancel, color: Color(0xFFFF8A80), size: 26)),
         ],
       ),
     );

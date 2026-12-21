@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'contact.dart';
 import 'l10n.dart';
@@ -318,7 +319,7 @@ class _TeachersPageState extends State<TeachersPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: _error != null
-                ? Center(child: Text(_error!))
+                ? Center(child: Live(child: Text(_error!)))
                 : teachers == null
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -445,6 +446,7 @@ class _ValidityDialogState extends State<ValidityDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.title ?? (widget.askName ? s['teacher_add'] : s['teacher_extend'])),
     content: SizedBox(
       width: 400,

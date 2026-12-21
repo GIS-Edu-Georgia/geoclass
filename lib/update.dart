@@ -113,7 +113,10 @@ class _UpdateNoticeState extends State<UpdateNotice> {
           Material(
             key: const Key('update_notice'),
             color: scheme.primaryContainer,
-            child: SafeArea(
+            child: MediaQuery.withClampedTextScaling(
+              // It must not cover the game.
+              maxScaleFactor: 1.3,
+              child: SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
@@ -133,7 +136,7 @@ class _UpdateNoticeState extends State<UpdateNotice> {
                   ],
                 ),
               ),
-            ),
+            )),
           ),
       ],
     );
