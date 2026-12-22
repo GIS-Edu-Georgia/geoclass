@@ -41,6 +41,8 @@ class MapDataPage extends StatelessWidget {
               children: [
                 Text(s['mapdata_title'], style: text.headlineSmall),
                 const SizedBox(height: 16),
+                _OccupiedCard(s),
+                const SizedBox(height: 20),
                 for (final p in paragraphs)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -63,6 +65,60 @@ class MapDataPage extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the law of Georgia says about the occupied territories, apart from the outlines on the map.
+class _OccupiedCard extends StatelessWidget {
+  final S s;
+  const _OccupiedCard(this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      key: const Key('occupied_territories'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(s['occupied_title'], style: theme.textTheme.titleMedium),
+            ),
+            for (final p in const ['occupied_maps', 'occupied_law', 'occupied_outlines'])
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(s[p], style: theme.textTheme.bodyLarge),
+              ),
+            const SizedBox(height: 8),
+            MergeSemantics(
+              child: Semantics(
+                link: true,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    s['occupied_link'],
+                    style: TextStyle(
+                      color: colors.primary,
+                      decoration: TextDecoration.underline,
+                      decorationColor: colors.primary,
+                    ),
+                  ),
+                  subtitle: Text(s['occupied_article']),
+                  trailing: Icon(Icons.open_in_new, size: 18, color: colors.primary),
+                  onTap: () => launchUrl(Uri.parse('https://matsne.gov.ge/${s.lang}/document/view/19132')),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
