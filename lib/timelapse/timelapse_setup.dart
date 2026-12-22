@@ -350,14 +350,17 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
     }
   }
 
-  Widget _yearPicker(int which, List<Frame> frames, int year) => DropdownButton<int>(
-    itemHeight: null, // as high as its text needs
-    key: Key('timelapse_year_${which == 0 ? 'a' : 'b'}'),
-    value: frames.any((f) => f.year == year) ? year : null,
-    items: [for (final f in frames) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
-    onChanged: (v) {
-      if (v != null) _year(which, v);
-    },
+  Widget _yearPicker(int which, List<Frame> frames, int year) => Named(
+    s[which == 0 ? 'timelapse_year_a' : 'timelapse_year_b'],
+    child: DropdownButton<int>(
+      itemHeight: null, // as high as its text needs
+      key: Key('timelapse_year_${which == 0 ? 'a' : 'b'}'),
+      value: frames.any((f) => f.year == year) ? year : null,
+      items: [for (final f in frames) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
+      onChanged: (v) {
+        if (v != null) _year(which, v);
+      },
+    ),
   );
 
   @override

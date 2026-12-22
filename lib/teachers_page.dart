@@ -455,13 +455,16 @@ class _ValidityDialogState extends State<ValidityDialog> {
         onChanged: (_) => setState(() {}),
       );
 
-  Widget _unitChoice(S s) => DropdownButton<String>(
-        itemHeight: null, // as high as its text needs
-        value: _unit,
-        items: [
-          for (final u in const ['day', 'month', 'year']) DropdownMenuItem(value: u, child: Text(s['unit_$u'])),
-        ],
-        onChanged: (v) => setState(() => _unit = v ?? 'day'),
+  Widget _unitChoice(S s) => Named(
+        s['teacher_valid_for'],
+        child: DropdownButton<String>(
+          itemHeight: null, // as high as its text needs
+          value: _unit,
+          items: [
+            for (final u in const ['day', 'month', 'year']) DropdownMenuItem(value: u, child: Text(s['unit_$u'])),
+          ],
+          onChanged: (v) => setState(() => _unit = v ?? 'day'),
+        ),
       );
 
   @override

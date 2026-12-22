@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'l10n.dart';
 import 'layout.dart';
 import 'puzzle.dart' show GeoUnits, loadGeoUnits;
@@ -66,26 +67,29 @@ class _LayoutSetupPageState extends State<LayoutSetupPage> {
                 const SizedBox(height: 16),
                 Text(s['layout_area'], style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
-                DropdownButtonFormField<String>(
-                  itemHeight: null, // as high as its text needs
-                  initialValue: _area,
-                  isExpanded: true,
-                  decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
-                  items: [
-                    for (final a in areas)
-                      DropdownMenuItem(
-                        value: a,
-                        child: Text(
-                          a == 'georgia'
-                              ? s['layout_area_georgia']
-                              : s.f('layout_area_region', [units.region(a)!.name(widget.lang)]),
+                Named(
+                  s['layout_area'],
+                  child: DropdownButtonFormField<String>(
+                    itemHeight: null, // as high as its text needs
+                    initialValue: _area,
+                    isExpanded: true,
+                    decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+                    items: [
+                      for (final a in areas)
+                        DropdownMenuItem(
+                          value: a,
+                          child: Text(
+                            a == 'georgia'
+                                ? s['layout_area_georgia']
+                                : s.f('layout_area_region', [units.region(a)!.name(widget.lang)]),
+                          ),
                         ),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _area = v ?? 'georgia';
-                    _legend = const [];
-                  }),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _area = v ?? 'georgia';
+                      _legend = const [];
+                    }),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Row(

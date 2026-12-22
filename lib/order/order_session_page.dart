@@ -269,20 +269,23 @@ class _AnswerPageState extends State<_AnswerPage> {
                 if (rows.isEmpty)
                   Text(s['order_nobody'])
                 else
-                  DropdownButton<String?>(
-                    itemHeight: null, // as high as its text needs
-                    key: const Key('order_who'),
-                    // A student whose answer was deleted meanwhile: back to the class.
-                    value: one?.participantId,
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(s['order_class'])),
-                      for (final r in rows)
-                        DropdownMenuItem(
-                          value: r.participantId,
-                          child: Text('${nickname(r.participantId, widget.lang)} · ${r.score}'),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => _student = v),
+                  Named(
+                    s['order_student'],
+                    child: DropdownButton<String?>(
+                      itemHeight: null, // as high as its text needs
+                      key: const Key('order_who'),
+                      // A student whose answer was deleted meanwhile: back to the class.
+                      value: one?.participantId,
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(s['order_class'])),
+                        for (final r in rows)
+                          DropdownMenuItem(
+                            value: r.participantId,
+                            child: Text('${nickname(r.participantId, widget.lang)} · ${r.score}'),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _student = v),
+                    ),
                   ),
                 const SizedBox(height: 8),
                 OrderAnswerView(

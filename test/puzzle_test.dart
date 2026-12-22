@@ -185,6 +185,8 @@ void widgetTests(GeoUnits units) {
 
     await tester.tap(find.text(_s['puzzle_kind_municipalities']));
     await tester.pumpAndSettle();
+    // A screen reader hears what is chosen, not only "Georgia".
+    expect(find.bySemanticsLabel('${_s['puzzle_area']}\n${_s['puzzle_georgia']}'), findsOneWidget);
     await tester.tap(find.text(_s['puzzle_georgia']));
     await tester.pumpAndSettle();
     await tester.tap(find.text('გურია').last);

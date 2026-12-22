@@ -97,6 +97,7 @@ void main() {
     expect(find.byKey(const Key('order_mark_right')), findsNWidgets(3));
     expect(find.byKey(const Key('order_mark_wrong')), findsNWidgets(1));
 
+    expect(find.bySemanticsLabel('${s['order_student']}\n${s['order_class']}'), findsOneWidget);
     await tester.tap(find.byKey(const Key('order_who')));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining(' · 83').last);

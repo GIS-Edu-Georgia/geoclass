@@ -205,6 +205,7 @@ void main() {
     await tester.pump();
     expect(create().onPressed, isNotNull); // 30 days by default
 
+    expect(find.bySemanticsLabel('${s['teacher_valid_for']}\n${s['unit_day']}'), findsOneWidget);
     await tester.tap(find.text(s['unit_day']));
     await tester.pumpAndSettle();
     await tester.tap(find.text(s['unit_year']).last);

@@ -307,6 +307,24 @@ void main() {
     },
   );
 
+  test('every drop-down has a name: a screen reader says "All" or "2015" of a nameless one, not what it is', () {
+    final named = RegExp(r'Named\((?:(?!child:)[\s\S])*child: (?:DropdownButtonHideUnderline\(\s*child: )?$');
+    final bare = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart') || f.path.contains('stage0')) continue;
+      final code = f.readAsStringSync();
+      for (final m in RegExp(r'\bDropdownButton(FormField)?<').allMatches(code)) {
+        if (named.hasMatch(code.substring(0, m.start))) continue;
+        // The label of a form field is read together with its value.
+        final own = code.substring(m.start, code.indexOf('onChanged:', m.start));
+        if (m[1] == null || !own.contains('labelText:')) {
+          bare.add('${f.path}:${'\n'.allMatches(code.substring(0, m.start)).length + 1}');
+        }
+      }
+    }
+    expect(bare, isEmpty);
+  });
+
   test('every map is a TouchSurface: else on the web an answer lands in the middle of the map', () {
     final bare = [
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>())

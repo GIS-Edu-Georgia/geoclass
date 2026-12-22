@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'l10n.dart';
 import 'puzzle.dart';
 
@@ -166,14 +167,17 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 ),
                 if (_kind != 'regions') ...[
                   _title(s['puzzle_area']),
-                  DropdownButtonFormField<String>(
-                    itemHeight: null, // as high as its text needs
-                    key: ValueKey(_kind),
-                    initialValue: _area,
-                    isExpanded: true,
-                    decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
-                    items: [for (final a in areas) DropdownMenuItem(value: a, child: Text(areaName(a)))],
-                    onChanged: (v) => setState(() => _area = v ?? 'georgia'),
+                  Named(
+                    s['puzzle_area'],
+                    child: DropdownButtonFormField<String>(
+                      itemHeight: null, // as high as its text needs
+                      key: ValueKey(_kind),
+                      initialValue: _area,
+                      isExpanded: true,
+                      decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+                      items: [for (final a in areas) DropdownMenuItem(value: a, child: Text(areaName(a)))],
+                      onChanged: (v) => setState(() => _area = v ?? 'georgia'),
+                    ),
                   ),
                 ],
                 if (_kind == 'grid') ...[

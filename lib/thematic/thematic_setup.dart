@@ -269,17 +269,20 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(s['thematic_name_column']),
-                DropdownButton<int>(
-                  itemHeight: null, // as high as its text needs
-                  value: _nameColumn,
-                  items: [
-                    for (var c = 0; c < t.columns.length; c++) DropdownMenuItem(value: c, child: Text(t.columns[c])),
-                  ],
-                  onChanged: (c) => setState(() {
-                    _nameColumn = c!;
-                    _rowUnits = matchColumn(t, c, _units);
-                    _columns.remove(c);
-                  }),
+                Named(
+                  s['thematic_name_column'],
+                  child: DropdownButton<int>(
+                    itemHeight: null, // as high as its text needs
+                    value: _nameColumn,
+                    items: [
+                      for (var c = 0; c < t.columns.length; c++) DropdownMenuItem(value: c, child: Text(t.columns[c])),
+                    ],
+                    onChanged: (c) => setState(() {
+                      _nameColumn = c!;
+                      _rowUnits = matchColumn(t, c, _units);
+                      _columns.remove(c);
+                    }),
+                  ),
                 ),
               ],
             ),
@@ -295,16 +298,19 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
                   children: [
                     Expanded(child: Text(t.rows[i][_nameColumn] ?? '—', overflow: TextOverflow.ellipsis)),
                     Expanded(
-                      child: DropdownButton<String>(
-                        itemHeight: null, // as high as its text needs
-                        key: Key('thematic_fix_$i'),
-                        isExpanded: true,
-                        hint: Text(s['thematic_pick_unit']),
-                        items: [
-                          for (final u in _units)
-                            if (!used.contains(u.id)) DropdownMenuItem(value: u.id, child: Text(u.name(lang))),
-                        ],
-                        onChanged: (id) => setState(() => _rowUnits = [..._rowUnits]..[i] = id),
+                      child: Named(
+                        t.rows[i][_nameColumn] ?? '—',
+                        child: DropdownButton<String>(
+                          itemHeight: null, // as high as its text needs
+                          key: Key('thematic_fix_$i'),
+                          isExpanded: true,
+                          hint: Text(s['thematic_pick_unit']),
+                          items: [
+                            for (final u in _units)
+                              if (!used.contains(u.id)) DropdownMenuItem(value: u.id, child: Text(u.name(lang))),
+                          ],
+                          onChanged: (id) => setState(() => _rowUnits = [..._rowUnits]..[i] = id),
+                        ),
                       ),
                     ),
                   ],
