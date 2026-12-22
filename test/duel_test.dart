@@ -205,6 +205,38 @@ void main() {
   });
 
   group('screen', () {
+    testWidgets('a screen reader gets the source as a small link, and each clock and score with its name', (t) async {
+      final handle = t.ensureSemantics();
+      t.view.physicalSize = const Size(360, 740);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: DuelPage(
+            s: const S('ka'),
+            lang: 'ka',
+            names: const ['ანა', 'ლუკა'],
+            seconds: 45,
+            map: DuelMap.of('world', world, units),
+            api: Api(client: MockClient((_) async => fail('Nothing is sent without the phone'))),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.tap(find.byKey(const Key('duel_start')));
+      await t.pump();
+      final link = find.semantics.byLabel('Natural Earth').evaluate().single;
+      expect(link.getSemanticsData().flagsCollection.isLink, isTrue);
+      expect(link.rect.width, lessThan(200));
+      expect(link.rect.height, lessThan(60));
+      expect(find.semantics.byLabel('ჯერი: ანა'), findsOne);
+      expect(find.semantics.byLabel('ანა. დრო: 45 წამი. ქულა: 0'), findsOne);
+      expect(find.semantics.byLabel('ლუკა. დრო: 45 წამი. ქულა: 0'), findsOne);
+      expect(find.semantics.byLabel('45'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      handle.dispose();
+    });
+
     for (final (name, size) in [('phone', const Size(360, 740)), ('projector', const Size(1280, 720))]) {
       for (final lang in ['ka', 'en']) {
         testWidgets('a whole game on a $name, $lang', (tester) async {

@@ -316,7 +316,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     final on = _active == i && _phase != _Phase.over && p.out == null;
     final low = p.left <= 10000;
     final ink = on ? scheme.onPrimary : scheme.onSurface;
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       key: Key('duel_card_$i'),
       duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
       padding: EdgeInsets.symmetric(horizontal: big ? 16 : 10, vertical: big ? 8 : 4),
@@ -371,6 +371,13 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
         ],
       ),
     );
+    // Bare numbers say nothing by themselves.
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: s.f('duel_card', [p.name, '${(p.left / 1000).ceil()}', '${p.score}']),
+      child: card,
+    );
   }
 
   /// The answer, once judged or asked for; until then whose turn it is.
@@ -378,34 +385,37 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     final theme = Theme.of(context);
     final told = _phase == _Phase.told ? _told : null;
     final name = told != null ? told.$1 : (_phase == _Phase.shown ? _duel.item : null);
-    return SizedBox(
-      height: 44,
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: name != null
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (told != null) ...[
-                      Icon(
-                        told.$2 ? Icons.check_circle : Icons.cancel,
-                        color: told.$2 ? goodColour(context) : theme.colorScheme.error,
-                        size: 30,
+    return Semantics(
+      container: true,
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: name != null
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (told != null) ...[
+                        Icon(
+                          told.$2 ? Icons.check_circle : Icons.cancel,
+                          color: told.$2 ? goodColour(context) : theme.colorScheme.error,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        map.asked[name].name(widget.lang)!,
+                        style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 8),
                     ],
-                    Text(
-                      map.asked[name].name(widget.lang)!,
-                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                )
-              : Text(
-                  _paused ? s['duel_paused'] : s.f('duel_turn', [_duel.players[_duel.turn].name]),
-                  key: const Key('duel_turn'),
-                  style: theme.textTheme.titleLarge,
-                ),
+                  )
+                : Text(
+                    _paused ? s['duel_paused'] : s.f('duel_turn', [_duel.players[_duel.turn].name]),
+                    key: const Key('duel_turn'),
+                    style: theme.textTheme.titleLarge,
+                  ),
+          ),
         ),
       ),
     );
@@ -600,7 +610,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
                           Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
                           const Icon(Icons.star, size: 16),
                           const SizedBox(width: 4),
-                          Text('${p.score}'),
+                          Text('${p.score}', semanticsLabel: s.f('points', ['${p.score}'])),
                         ],
                       ),
                     ),
