@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 19 games, live at https://geoclass.qgis.ge (version 1.5.3). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.5.0, archived on Zenodo ([10.5281/zenodo.25458781](https://doi.org/10.5281/zenodo.25458781)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 19 games, live at https://geoclass.qgis.ge (version 1.5.4). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.5.0, archived on Zenodo ([10.5281/zenodo.25458781](https://doi.org/10.5281/zenodo.25458781)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 19 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.5.3). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.5.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 19 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.5.4). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.5.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -62,7 +62,7 @@ All games teach working alone on a small problem and talking the results over wi
 
 - Flutter app for Web (PWA), Android, Windows and Linux, from one codebase
 - Georgian and English, light and dark themes
-- Accessibility settings: text size up to 200%, high contrast and less motion (see [Accessibility](#accessibility); in the code, not yet in the live version 1.5.3)
+- Accessibility settings: text size up to 200%, high contrast and less motion (see [Accessibility](#accessibility))
 - A 3D view of the relief in the terrain games
 - Works on a weak connection: a bar says when the server can't be reached, and the Android app can save all terrain areas before class
 - Students need no account: no name, email or phone, only a random id made on the device
@@ -439,14 +439,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.5.3},
+  version     = {1.5.4},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.5.3) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.5.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
