@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../duel/duel_setup_page.dart';
 import '../games/registry.dart';
@@ -130,7 +131,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: oneColumn ? 520 : 240,
-        mainAxisExtent: 64,
+        mainAxisExtent: 64 * textGrowth(context),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
@@ -150,7 +151,10 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
             onTap: () => _pick(g),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
+              child: Semantics(
+                button: true,
+                selected: selected,
+                child: Row(
                 children: [
                   GameCover(game: g, size: 40),
                   const SizedBox(width: 8),
@@ -164,7 +168,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
                   ),
                   if (selected) Icon(Icons.check_circle, color: scheme.primary, size: 20),
                 ],
-              ),
+              )),
             ),
           ),
         );
@@ -249,11 +253,11 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
             children: [
               TextButton(onPressed: () => Navigator.pop(context), child: Text(s['cancel'])),
-              const SizedBox(width: 8),
               FilledButton(
                 key: const Key('create_submit'),
                 onPressed: _ready ? _done : null,

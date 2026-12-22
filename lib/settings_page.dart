@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'a11y.dart';
+import 'accessibility_page.dart';
 import 'api.dart';
 import 'citation.dart';
 import 'files.dart';
@@ -116,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   _title(s['language']),
-                  SegmentedButton<String>(
+                  Segments<String>(
                     segments: const [
                       ButtonSegment(value: 'ka', label: Text('ქართული')),
                       ButtonSegment(value: 'en', label: Text('English')),
@@ -125,7 +127,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     onSelectionChanged: (v) => settings.setLang(v.first),
                   ),
                   _title(s['theme']),
-                  SegmentedButton<ThemeMode>(
+                  Segments<ThemeMode>(
                     // The tick takes room the three words need on a phone; the filled segment shows the choice.
                     showSelectedIcon: false,
                     segments: [
@@ -137,6 +139,27 @@ class _SettingsPageState extends State<SettingsPage> {
                     onSelectionChanged: (v) => settings.setTheme(v.first),
                   ),
                   const SizedBox(height: 8),
+                  Card(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      key: const Key('accessibility'),
+                      // Large text needs the whole width, or its words are broken.
+                      leading: textGrowth(context) > 1.4
+                          ? null
+                          : Icon(Icons.accessibility_new, color: Theme.of(context).colorScheme.primary),
+                      title: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(s['access_title']),
+                      ),
+                      subtitle: Text(s['access_hint']),
+                      trailing: textGrowth(context) > 1.4 ? null : const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => AccessibilityPage(settings: settings)),
+                      ),
+                    ),
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.wifi_off),
@@ -297,6 +320,7 @@ class GithubCard extends StatelessWidget {
                 height: 111, // the animation is 1070 × 456
                 child: Lottie.asset(
                   'assets/lottie/playing_cat.json',
+                  animate: MediaQuery.disableAnimationsOf(context) ? false : null,
                   // A still cat instead of nothing, where the animation can't load.
                   errorBuilder: (_, _, _) => Icon(Icons.pets, size: 64, color: theme.colorScheme.primary),
                 ),
@@ -307,7 +331,7 @@ class GithubCard extends StatelessWidget {
                 children: [
                   Icon(Icons.code, size: 20, color: theme.colorScheme.primary),
                   const SizedBox(width: 6),
-                  Text(s['github'], style: theme.textTheme.titleMedium),
+                  Flexible(child: Text(s['github'], style: theme.textTheme.titleMedium)),
                 ],
               ),
               const SizedBox(height: 2),

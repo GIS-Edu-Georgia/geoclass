@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'cards.dart';
 import 'export.dart';
 import 'mapping.dart' show formatClock;
@@ -73,8 +74,13 @@ class _CardsSessionPageState extends SessionPageState<CardsSessionPage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
           child: Row(
             children: [
-              Text(formatClock(_left), style: theme.textTheme.displaySmall),
-              const Spacer(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(formatClock(_left), style: theme.textTheme.displaySmall),
+                ),
+              ),
               TextButton(onPressed: _addMinute, child: Text(s['mapping_more'])),
               IconButton(tooltip: s['mapping_stop'], icon: const Icon(Icons.stop_circle_outlined), onPressed: _stop),
             ],
@@ -132,7 +138,7 @@ class _CardsSessionPageState extends SessionPageState<CardsSessionPage> {
         children: [
           _clock(),
           const SizedBox(height: 8),
-          SegmentedButton<bool>(
+          Segments<bool>(
             segments: [
               ButtonSegment(value: false, label: Text(s['leaderboard'])),
               ButtonSegment(value: true, label: Text(s['cards_pairs'])),
@@ -160,7 +166,7 @@ class _CardsSessionPageState extends SessionPageState<CardsSessionPage> {
           leading: CircleAvatar(child: Text('${i + 1}')),
           title: Text(nickname(r.participantId, lang), style: text.titleMedium),
           subtitle: Text(s.f('cards_mistakes', [r.mistakes])),
-          trailing: Text('${r.found} / $total', style: text.titleLarge),
+          trailing: RowEnd(child: Text('${r.found} / $total', style: text.titleLarge)),
         ),
     ];
   }

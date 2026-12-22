@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coordinates_session_page.dart' show scoreColor;
 import 'coords.dart';
 import 'evidence.dart';
@@ -52,7 +53,7 @@ class _EvidenceSessionPageState extends SessionPageState<EvidenceSessionPage> {
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            SegmentedButton<bool>(
+            Segments<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s['leaderboard'])),
                 ButtonSegment(value: true, label: Text(s['ev_review'])),
@@ -79,7 +80,7 @@ class _EvidenceSessionPageState extends SessionPageState<EvidenceSessionPage> {
           leading: CircleAvatar(child: Text('${i + 1}')),
           title: Text(nickname(r.participantId, lang), style: text.titleMedium),
           subtitle: Text(s.f('ev_answers_count', [r.answers])),
-          trailing: Text('${r.points} / $max', style: text.titleLarge),
+          trailing: RowEnd(child: Text('${r.points} / $max', style: text.titleLarge)),
         ),
     ];
   }
@@ -149,11 +150,11 @@ class _EvidenceSessionPageState extends SessionPageState<EvidenceSessionPage> {
                       Text('${nickname(a.participantId, lang)} · ${s['ev_short_${a.question}']}', style: theme.textTheme.titleSmall),
                       SelectableText(_given(a)),
                       if (a.accepted)
-                        Text(s.f('ev_accepted_note', [a.score]), style: theme.textTheme.bodySmall?.copyWith(color: Colors.green[800])),
+                        Text(s.f('ev_accepted_note', [a.score]), style: theme.textTheme.bodySmall?.copyWith(color: textColour(context, Colors.green[800]!))),
                     ],
                   ),
                 ),
-                Text('${a.points}', style: theme.textTheme.titleLarge?.copyWith(color: scoreColor(a.points))),
+                Text('${a.points}', style: theme.textTheme.titleLarge?.copyWith(color: textColour(context, scoreColor(a.points)))),
                 const SizedBox(width: 8),
                 if (a.accepted)
                   TextButton(onPressed: () => _accept(a, false), child: Text(s['ev_unaccept']))

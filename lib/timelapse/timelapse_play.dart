@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../games/game.dart';
 import '../l10n.dart';
@@ -228,7 +229,7 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
         const SizedBox(height: 4),
         Text(s.f(r == null ? 'timelapse_task' : 'timelapse_task_done', [_yearA, _yearB])),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
+        Segments<int>(
           key: const Key('timelapse_mode'),
           segments: [
             ButtonSegment(value: 0, icon: const Icon(Icons.slideshow), label: Text(s['timelapse_watch'])),
@@ -274,7 +275,10 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
           Text(s.f('timelapse_truth_change', [changeText(outlineArea(r.truthA), outlineArea(r.truthB))])),
           Text(s['timelapse_legend'], style: theme.textTheme.bodySmall),
         ],
-        if (_error != null) Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+        if (_error != null)
+          Live(
+            child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+          ),
         const SizedBox(height: 8),
         Text(frames.attribution.join(' · '), style: theme.textTheme.bodySmall),
       ],

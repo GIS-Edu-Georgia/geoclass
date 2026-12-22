@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'answer_mode.dart';
 import 'coords.dart';
 import 'evidence.dart';
@@ -274,7 +275,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
     children: [
       Text(title, style: Theme.of(context).textTheme.titleSmall),
       const SizedBox(height: 6),
-      SegmentedButton<String>(
+      Segments<String>(
         showSelectedIcon: false,
         segments: [for (final f in evidenceFormats) ButtonSegment(value: f, label: Text(f.toUpperCase()))],
         selected: {value},
@@ -313,7 +314,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
               children: [
                 Text(s['ev_kind'], style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
-                SegmentedButton<String>(
+                Segments<String>(
                   showSelectedIcon: false,
                   segments: [
                     for (final k in evidenceKinds)
@@ -329,6 +330,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                 if (_kind == 'receipt') ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
+                    itemHeight: null, // as high as its text needs
                     key: const Key('ev_offence'),
                     initialValue: _offence,
                     isExpanded: true,
@@ -367,7 +369,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
                     height: 260,
-                    child: FlutterMap(
+                    child: TouchSurface(child: FlutterMap(
                       mapController: _map,
                       options: MapOptions(
                         initialCenter: _point ?? const LatLng(42.2, 43.5),
@@ -394,7 +396,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                         ),
                         ...mapFurniture(BaseMap.osm),
                       ],
-                    ),
+                    )),
                   ),
                 ),
                 const SizedBox(height: 16),

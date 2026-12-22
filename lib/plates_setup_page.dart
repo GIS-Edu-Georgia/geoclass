@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
 import 'plates.dart';
@@ -73,7 +74,7 @@ class _PlatesSetupPageState extends State<PlatesSetupPage> {
                       ),
                       const SizedBox(height: 20),
                       _title(s['plates_count']),
-                      SegmentedButton<int>(
+                      Segments<int>(
                         showSelectedIcon: false,
                         segments: [for (final c in plateCounts) ButtonSegment(value: c, label: Text('$c'))],
                         selected: {_count},
@@ -81,7 +82,7 @@ class _PlatesSetupPageState extends State<PlatesSetupPage> {
                       ),
                       const SizedBox(height: 20),
                       _title(s['plates_palette']),
-                      SegmentedButton<String>(
+                      Segments<String>(
                         showSelectedIcon: false,
                         segments: [
                           for (final p in ['mix', for (final p in platePalettes) p.id])

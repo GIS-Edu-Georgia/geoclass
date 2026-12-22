@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../duel/duel.dart' show DuelMap;
 import '../l10n.dart';
 import 'order.dart';
@@ -96,7 +97,7 @@ class _OrderScreenPageState extends State<OrderScreenPage> {
         for (final (i, score) in _scores.indexed)
           ListTile(
             title: Text(s.f('order_question', [i + 1]), style: text.titleLarge),
-            trailing: Text('$score', style: text.titleLarge),
+            trailing: RowEnd(child: Text('$score', style: text.titleLarge)),
           ),
         const Divider(),
         ListTile(title: Text(s.f('order_average', [total]), style: text.headlineSmall)),

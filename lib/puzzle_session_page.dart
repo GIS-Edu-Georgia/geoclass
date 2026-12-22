@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'export.dart';
 import 'mapping.dart' show formatClock;
 import 'nicknames.dart';
@@ -118,8 +119,13 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
           child: Row(
             children: [
-              Text(formatClock(_left), style: theme.textTheme.displaySmall),
-              const Spacer(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(formatClock(_left), style: theme.textTheme.displaySmall),
+                ),
+              ),
               TextButton(onPressed: _addMinute, child: Text(s['mapping_more'])),
               IconButton(tooltip: s['mapping_stop'], icon: const Icon(Icons.stop_circle_outlined), onPressed: _stop),
             ],
@@ -203,7 +209,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
               onChanged: _setSample,
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
+            Segments<int>(
               segments: [
                 ButtonSegment(value: 0, label: Text(s['leaderboard'])),
                 ButtonSegment(value: 1, label: Text(s['puzzle_hard'])),
@@ -246,7 +252,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
               if (r.seconds != null) s.f('puzzle_time', [formatClock(r.seconds!)]),
             ].join(' · '),
           ),
-          trailing: Text('${r.placed} / $_pieces', style: text.titleLarge),
+          trailing: RowEnd(child: Text('${r.placed} / $_pieces', style: text.titleLarge)),
         ),
     ];
   }

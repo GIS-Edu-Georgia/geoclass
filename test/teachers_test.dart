@@ -166,6 +166,20 @@ void main() {
     expect(dayOf(DateTime(2027, 3, 5, 9).millisecondsSinceEpoch ~/ 1000), '2027-03-05');
   });
 
+  for (final lang in ['ka', 'en']) {
+    testWidgets('the validity dialog has room for the number at 200% on a 320 px phone, $lang', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final s = S(lang);
+      await tester.pumpWidget(MaterialApp(home: ValidityDialog(s: s, askName: true)));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.widgetWithText(TextField, s['teacher_valid_for'])).width, greaterThan(150));
+    });
+  }
+
   testWidgets('the validity dialog needs a name and a validity of at most five years', (tester) async {
     (String, int, String, String?)? picked;
     final s = S('en');
@@ -191,6 +205,7 @@ void main() {
     await tester.pump();
     expect(create().onPressed, isNotNull); // 30 days by default
 
+    expect(find.bySemanticsLabel('${s['teacher_valid_for']}\n${s['unit_day']}'), findsOneWidget);
     await tester.tap(find.text(s['unit_day']));
     await tester.pumpAndSettle();
     await tester.tap(find.text(s['unit_year']).last);

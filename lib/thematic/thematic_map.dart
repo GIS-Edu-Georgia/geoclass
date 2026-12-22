@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../a11y.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../puzzle.dart' show GeoUnit, GeoUnits, canvasFont, mercator;
@@ -207,6 +208,8 @@ class _ChoroplethViewState extends State<ChoroplethView> {
       builder: (context, box) => Stack(
         children: [
           GestureDetector(
+            // The place of the touch matters: see TouchSurface.
+            excludeFromSemantics: true,
             onTapUp: (d) => _tap(d.localPosition, box.biggest),
             child: CustomPaint(key: const Key('thematic_map'), size: box.biggest, painter: _painter),
           ),
@@ -527,7 +530,9 @@ class _ThematicChoiceEditorState extends State<ThematicChoiceEditor> {
                     ),
                   ),
                 if (_breakError != null)
-                  Text(_breakError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Live(
+                    child: Text(_breakError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ),
               ],
             ),
           ),
@@ -542,9 +547,12 @@ class _ThematicChoiceEditorState extends State<ThematicChoiceEditor> {
                 key: Key('thematic_ramp_$r'),
                 selected: r == c.ramp,
                 onSelected: (_) => _change(c.copyWith(ramp: r)),
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [for (final col in thematicRamps[r]![5]!) Container(width: 10, height: 14, color: col)],
+                label: Semantics(
+                  label: s['ramp_$r'],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [for (final col in thematicRamps[r]![5]!) Container(width: 10, height: 14, color: col)],
+                  ),
                 ),
               ),
           ],

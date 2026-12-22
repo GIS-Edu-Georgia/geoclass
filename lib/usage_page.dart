@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'l10n.dart';
 import 'settings.dart';
@@ -153,7 +154,7 @@ class _UsagePageState extends State<UsagePage> {
   Widget _body(BuildContext context) {
     final data = _data;
     if (data == null) {
-      return Center(child: _error != null ? Text(_error!) : const CircularProgressIndicator());
+      return Center(child: _error != null ? Live(child: Text(_error!)) : const CircularProgressIndicator());
     }
     final limits = (data['limits'] as Map).cast<String, num>();
     final today = (data['today'] as Map).cast<String, dynamic>();
@@ -243,11 +244,14 @@ class _UsagePageState extends State<UsagePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // The numbers go under the name when both don't fit on one line.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
             children: [
-              Expanded(child: Text(m.label)),
+              Text(m.label),
               Text(
                 m.value == null ? '— / ${show(m.limit)}' : '${show(m.value!)} / ${show(m.limit)}$percent',
                 style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),

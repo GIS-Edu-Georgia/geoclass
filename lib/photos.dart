@@ -100,16 +100,20 @@ class TaskPhoto extends StatelessWidget {
             color: Colors.black,
             child: InkWell(
               onTap: () => _open(context),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _image(BoxFit.contain),
-                  const Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
-                  ),
-                ],
+              child: Semantics(
+                button: true,
+                label: s['photo_open'],
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _image(BoxFit.contain),
+                    const Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Icon(Icons.zoom_in, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

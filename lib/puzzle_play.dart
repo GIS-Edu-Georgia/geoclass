@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'l10n.dart';
 import 'mapping.dart' show formatClock;
@@ -374,7 +375,12 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
             ],
           ),
         ),
-        if (_tray.isNotEmpty && _running) _trayView(),
+        // On a phone held sideways very large text would leave no room for the board itself.
+        if (_tray.isNotEmpty && _running)
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: MediaQuery.sizeOf(context).height < 480 ? 1.2 : double.infinity,
+            child: _trayView(),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: PuzzleCredit(spec: _spec, map: _mapShown),
@@ -384,7 +390,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   }
 
   Widget _waiting() => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -404,43 +410,54 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
   Widget _header() {
     final theme = Theme.of(context);
     final hurry = _running && !_done && _left <= 30;
-    return Material(
-      color: hurry ? theme.colorScheme.errorContainer : theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Row(
-          children: [
-            Icon(_running ? Icons.timer : Icons.timer_off),
-            const SizedBox(width: 8),
-            Text(_running ? formatClock(_left) : s['mapping_time_up'], style: theme.textTheme.titleLarge),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: [
-                      if (_pending.isNotEmpty) ...[
-                        Tooltip(
-                          message: s['mapping_waiting_send'],
-                          child: const Icon(Icons.cloud_upload_outlined, size: 20),
+    return MediaQuery.withClampedTextScaling(
+      // Large already, and on one line on a phone.
+      maxScaleFactor: 1.3,
+      child: Material(
+        color: hurry ? theme.colorScheme.errorContainer : theme.colorScheme.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            children: [
+              Icon(_running ? Icons.timer : Icons.timer_off),
+              const SizedBox(width: 8),
+              Flexible(
+                // The clock is short; the words after it can be longer than a phone.
+                flex: _running ? 0 : 1,
+                child: Live(
+                  on: !_running,
+                  child: Text(_running ? formatClock(_left) : s['mapping_time_up'], style: theme.textTheme.titleLarge),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        if (_pending.isNotEmpty) ...[
+                          Tooltip(
+                            message: s['mapping_waiting_send'],
+                            child: const Icon(Icons.cloud_upload_outlined, size: 20),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          s.f('puzzle_placed', [_placed.length, _board!.pieces.length]),
+                          style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
+                        Icon(Icons.close, size: 18, color: theme.colorScheme.error, semanticLabel: s['a11y_mistakes']),
+                        Text('$_mistakes', style: theme.textTheme.titleMedium),
                       ],
-                      Text(
-                        s.f('puzzle_placed', [_placed.length, _board!.pieces.length]),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(width: 12),
-                      Icon(Icons.close, size: 18, color: theme.colorScheme.error),
-                      Text('$_mistakes', style: theme.textTheme.titleMedium),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -461,7 +478,9 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
       color: bad ? theme.colorScheme.errorContainer : theme.colorScheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(text, textAlign: TextAlign.center, style: theme.textTheme.titleSmall),
+        child: Live(
+          child: Text(text, textAlign: TextAlign.center, style: theme.textTheme.titleSmall),
+        ),
       ),
     );
   }
@@ -627,6 +646,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
     final most = max(_traySizes.first, MediaQuery.sizeOf(context).height * 0.25);
     final box = min(_traySizes[_traySize], most);
     final names = _spec.names && !_spec.cut;
+    final room = MediaQuery.sizeOf(context).height >= 480;
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Column(
@@ -661,7 +681,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
             ),
           ),
           SizedBox(
-            height: box + (names ? 40 : 16),
+            height: box + (names ? 8 + 32 * (room ? textGrowth(context) : min(1.2, textGrowth(context))) : 16),
             // A mouse drags the tray sideways too, like a finger.
             child: ScrollConfiguration(
               behavior: ScrollConfiguration.of(
@@ -726,7 +746,7 @@ class _PuzzlePlayState extends State<PuzzlePlay> {
               ),
               childWhenDragging: Opacity(opacity: 0.25, child: thumb),
               child: Semantics(
-                label: names ? piece.name(widget.lang) : null,
+                label: names ? piece.name(widget.lang) : s.f('puzzle_piece_n', [_tray.indexOf(piece.index) + 1]),
                 button: true,
                 child: GestureDetector(
                   onTap: () => _spec.step > 0 ? _turn(piece.index) : _browse(piece.index),

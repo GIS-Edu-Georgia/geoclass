@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'files.dart';
 import 'l10n.dart';
@@ -260,6 +261,8 @@ class _LayoutPlayState extends State<LayoutPlay> {
             clipBehavior: Clip.none,
             children: [
               GestureDetector(
+                // The place of the touch matters: see TouchSurface.
+                excludeFromSemantics: true,
                 onTapUp: (d) => _tap(d.localPosition, size),
                 onPanStart: (d) => _panStart(d.localPosition, size),
                 onPanUpdate: (d) => _panUpdate(d.localPosition, size),
@@ -372,7 +375,7 @@ class _LayoutPlayState extends State<LayoutPlay> {
           const Divider(height: 24),
           Text(s['layout_grid'], style: theme.textTheme.titleSmall),
           const SizedBox(height: 6),
-          SegmentedButton<double>(
+          Segments<double>(
             segments: [
               for (final g in layoutGrids)
                 ButtonSegment(value: g, label: Text(g == 0 ? s['layout_grid_none'] : (g == 1 ? '1°' : '0.5°'))),

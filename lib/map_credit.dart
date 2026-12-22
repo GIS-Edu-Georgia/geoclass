@@ -35,7 +35,9 @@ class MapCredit extends StatelessWidget {
       spacing: 8,
       children: [
         for (final c in credits)
+          // A node of its own: else a page with no other button becomes one big link to the source.
           Semantics(
+            container: true,
             link: true,
             child: InkWell(
               onTap: () => launchUrl(Uri.parse(c.url)),

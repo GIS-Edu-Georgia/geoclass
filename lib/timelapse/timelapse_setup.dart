@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../l10n.dart';
 import 'frame_map.dart';
@@ -194,7 +195,10 @@ class _TimelapseSetupPageState extends State<TimelapseSetupPage> {
                 child: Padding(padding: const EdgeInsets.all(12), child: Text(s['timelapse_setup_hint'])),
               ),
               const SizedBox(height: 8),
-              if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              if (_error != null)
+                Live(
+                  child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
               if (list == null && _error == null) const Center(child: CircularProgressIndicator()),
               if (list != null && list.isEmpty)
                 Padding(padding: const EdgeInsets.all(16), child: Text(s['emergency_no_templates'])),
@@ -346,13 +350,17 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
     }
   }
 
-  Widget _yearPicker(int which, List<Frame> frames, int year) => DropdownButton<int>(
-    key: Key('timelapse_year_${which == 0 ? 'a' : 'b'}'),
-    value: frames.any((f) => f.year == year) ? year : null,
-    items: [for (final f in frames) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
-    onChanged: (v) {
-      if (v != null) _year(which, v);
-    },
+  Widget _yearPicker(int which, List<Frame> frames, int year) => Named(
+    s[which == 0 ? 'timelapse_year_a' : 'timelapse_year_b'],
+    child: DropdownButton<int>(
+      itemHeight: null, // as high as its text needs
+      key: Key('timelapse_year_${which == 0 ? 'a' : 'b'}'),
+      value: frames.any((f) => f.year == year) ? year : null,
+      items: [for (final f in frames) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
+      onChanged: (v) {
+        if (v != null) _year(which, v);
+      },
+    ),
   );
 
   @override
@@ -395,7 +403,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
         body: SafeArea(
           top: false,
           child: _error != null
-              ? Center(child: Text(_error!))
+              ? Center(child: Live(child: Text(_error!)))
               : name == null || data == null || site == null
               ? const Center(child: CircularProgressIndicator())
               : LayoutBuilder(
@@ -422,7 +430,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
                         if (data.yearA >= data.yearB)
                           Text(s['timelapse_unfinished_years'], style: TextStyle(color: scheme.error)),
                         const SizedBox(height: 12),
-                        SegmentedButton<int>(
+                        Segments<int>(
                           key: const Key('timelapse_which'),
                           segments: [
                             ButtonSegment(value: 0, label: Text('${s['timelapse_year_a']} ${data.yearA}')),

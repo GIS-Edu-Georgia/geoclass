@@ -185,6 +185,8 @@ void widgetTests(GeoUnits units) {
 
     await tester.tap(find.text(_s['puzzle_kind_municipalities']));
     await tester.pumpAndSettle();
+    // A screen reader hears what is chosen, not only "Georgia".
+    expect(find.bySemanticsLabel('${_s['puzzle_area']}\n${_s['puzzle_georgia']}'), findsOneWidget);
     await tester.tap(find.text(_s['puzzle_georgia']));
     await tester.pumpAndSettle();
     await tester.tap(find.text('გურია').last);
@@ -460,16 +462,20 @@ void widgetTests(GeoUnits units) {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('student: fits a phone held sideways, with the largest pieces', (tester) async {
-    await play(tester, guria, size: const Size(740, 360));
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.byTooltip(_s['puzzle_pieces_bigger']), warnIfMissed: false);
-      await tester.pump();
-    }
-    expect(tester.takeException(), isNull);
-    expect(tester.getSize(paint).height, greaterThan(90));
-    await tester.pumpWidget(const SizedBox());
-  });
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('student: fits a phone held sideways, with the largest pieces, text x$scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await play(tester, guria, size: const Size(740, 360));
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byTooltip(_s['puzzle_pieces_bigger']), warnIfMissed: false);
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(paint).height, greaterThan(scale == 1 ? 90 : 80));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets('student: the finished picture is there unless the teacher turned it off', (tester) async {
     // As in a session made before there was a choice.

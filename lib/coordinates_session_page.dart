@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'export.dart';
 import 'geo_map.dart';
@@ -133,6 +134,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
+                  tooltip: s['task_previous'],
                   icon: const Icon(Icons.chevron_left),
                   onPressed: _task > 0 ? () => _select(_task - 1) : null,
                 ),
@@ -152,6 +154,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
                   ],
                 ),
                 IconButton(
+                  tooltip: s['task_next'],
                   icon: const Icon(Icons.chevron_right),
                   onPressed: _task < tasks.length - 1 ? () => _select(_task + 1) : null,
                 ),
@@ -197,7 +200,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
-            child: SegmentedButton<bool>(
+            child: Segments<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s['leaderboard'])),
                 ButtonSegment(value: true, label: Text(s['tasks'])),
@@ -222,7 +225,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
           leading: CircleAvatar(child: Text('${i + 1}')),
           title: Text(nickname(r.participantId, lang)),
           subtitle: Text(s.f('answered_of', [r.answered, total])),
-          trailing: Text(s.f('points', [r.score]), style: Theme.of(context).textTheme.titleSmall),
+          trailing: RowEnd(child: Text(s.f('points', [r.score]), style: Theme.of(context).textTheme.titleSmall)),
         );
       },
     );

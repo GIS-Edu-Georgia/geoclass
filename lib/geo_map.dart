@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
@@ -50,11 +51,63 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
   ];
 }
 
-/// The always-visible attribution and scale bar.
+/// Zoom buttons, for those who can't pinch or have no wheel; Tab and Enter reach them too.
+class MapZoom extends StatelessWidget {
+  final double bottom;
+  final VoidCallback? onUsed;
+  const MapZoom({super.key, this.bottom = 60, this.onUsed});
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context), map = MapController.of(context);
+    final s = S(Localizations.localeOf(context).languageCode);
+    final scheme = Theme.of(context).colorScheme;
+    Widget button(String id, IconData icon, double by) {
+      final zoom = (camera.zoom + by).clamp(camera.minZoom ?? 0.0, camera.maxZoom ?? 20.0);
+      return IconButton(
+        key: Key('map_$id'),
+        tooltip: s[id],
+        icon: Icon(icon),
+        onPressed: (zoom - camera.zoom).abs() < 0.01
+            ? null
+            : () {
+                map.move(camera.center, zoom);
+                onUsed?.call();
+              },
+      );
+    }
+
+    // On the right: along the left side the grid has its latitudes, which students read.
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, 8, 8, bottom),
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: s['map'],
+          child: Material(
+            color: scheme.surface.withValues(alpha: 0.9),
+            elevation: 2,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [button('zoom_in', Icons.add, 1), button('zoom_out', Icons.remove, -1)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The zoom buttons and the always-visible attribution and scale bar.
 List<Widget> mapFurniture(BaseMap base) {
   final credits = baseSources[base]?.credits ?? const <Credit>[];
   return [
     const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.fromLTRB(8, 8, 8, 28)),
+    const MapZoom(),
     Builder(
       builder: (context) {
         final shown = [...credits, if (StateBorderLayer.showsOn(MapCamera.of(context))) borderCredit];
@@ -133,7 +186,7 @@ class LayerPanel extends StatelessWidget {
                 ),
                 if (base != BaseMap.none) ...[
                   Text(s['opacity'], style: Theme.of(context).textTheme.bodySmall),
-                  Slider(value: opacity, min: 0.2, onChanged: onOpacity),
+                  Named(s['opacity'], child: Slider(value: opacity, min: 0.2, onChanged: onOpacity)),
                 ],
                 ...children,
               ],
@@ -198,7 +251,10 @@ class GraticuleLayer extends StatelessWidget {
     final north = b.north.clamp(-85.0, 85.0);
     final west = b.west.clamp(-180.0, 180.0);
     final east = b.east.clamp(-180.0, 180.0);
-    final labelWidth = switch (format) { 'dms' => 78.0, 'dm' => 72.0, _ => 56.0 };
+    // Larger text needs more room, so fewer lines.
+    final growth = textGrowth(context);
+    final labelHeight = _labelHeight * growth;
+    final labelWidth = switch (format) { 'dms' => 78.0, 'dm' => 72.0, _ => 56.0 } * growth;
     final steps = switch (format) { 'dms' => _niceDms, 'dm' => _niceDm, _ => _niceDegrees };
     final step = _niceStep(north - south, steps);
     final decimals = step >= 1 ? 0 : (step >= 0.1 ? 1 : (step >= 0.01 ? 2 : 3));
@@ -212,14 +268,14 @@ class GraticuleLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(lat, west),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, switch (format) { 'dms' => dmsTick(lat), 'dm' => dmTick(lat), _ => '${lat.toStringAsFixed(decimals)}°' }),
       ));
     }
     final lonStep = _fittingStep(east - west, steps, size.width, labelWidth);
     final lonDecimals = lonStep >= 1 ? 0 : (lonStep >= 0.1 ? 1 : (lonStep >= 0.01 ? 2 : 3));
-    final labelLat = north - (north - south) * (_labelHeight / 2 + 2) / size.height;
+    final labelLat = north - (north - south) * (labelHeight / 2 + 2) / size.height;
     for (var i = (west / lonStep).ceil(); i * lonStep <= east; i++) {
       final lon = i * lonStep;
       lines.add(Polyline(points: [LatLng(south, lon), LatLng(north, lon)], color: _gridColor, strokeWidth: 1));
@@ -227,7 +283,7 @@ class GraticuleLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(labelLat, lon),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, switch (format) { 'dms' => dmsTick(lon), 'dm' => dmTick(lon), _ => '${lon.toStringAsFixed(lonDecimals)}°' }),
       ));
@@ -258,9 +314,12 @@ class UtmGridLayer extends StatelessWidget {
     final maxE = corners.map((u) => u.easting).reduce((a, c) => a > c ? a : c);
     final minN = corners.map((u) => u.northing).reduce((a, c) => a < c ? a : c);
     final maxN = corners.map((u) => u.northing).reduce((a, c) => a > c ? a : c);
-    const labelWidth = 100.0;
+    // Larger text needs more room, so fewer lines.
+    final growth = textGrowth(context);
+    final labelHeight = _labelHeight * growth;
+    final labelWidth = 100.0 * growth;
     // One step for both directions keeps the squares square, and the easting labels (about 78 px) must fit.
-    final step = _fittingStep(maxN - minN, _niceMetres, size.width * (maxN - minN) / (maxE - minE), 78);
+    final step = _fittingStep(maxN - minN, _niceMetres, size.width * (maxN - minN) / (maxE - minE), 78 * growth);
 
     final lines = <Polyline>[];
     final labels = <Marker>[];
@@ -270,9 +329,9 @@ class UtmGridLayer extends StatelessWidget {
       final lon = fromUtm(zone, e, (minN + maxN) / 2).longitude;
       if (lon < b.west + (b.east - b.west) * labelWidth / size.width) continue; // the northing labels are here
       labels.add(Marker(
-        point: LatLng(b.north - (b.north - b.south) * (_labelHeight / 2 + 2) / size.height, lon),
+        point: LatLng(b.north - (b.north - b.south) * (labelHeight / 2 + 2) / size.height, lon),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, 'E ${e.round()}'),
       ));
@@ -285,7 +344,7 @@ class UtmGridLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(lat, b.west),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, 'N ${n.round()}'),
       ));

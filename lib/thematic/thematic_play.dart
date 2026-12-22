@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../files.dart';
 import '../games/game.dart';
 import '../l10n.dart';
@@ -253,7 +254,12 @@ class _ThematicPlayState extends State<ThematicPlay> {
           else if (_score == null || target == null)
             Text(s['play_checked_later'])
           else ...[
-            Text(s.f('result_score', [_score]), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            Live(
+              child: Text(
+                s.f('result_score', [_score]),
+                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
             Text(
               s.f('thematic_target_line', [
                 st.fields[target.field].name,
@@ -282,7 +288,9 @@ class _ThematicPlayState extends State<ThematicPlay> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            child: Live(
+              child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
           ),
       ],
     );

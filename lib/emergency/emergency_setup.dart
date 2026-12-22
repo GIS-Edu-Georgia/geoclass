@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../coords.dart';
 import '../geo_map.dart';
@@ -181,7 +182,10 @@ class _EmergencySetupPageState extends State<EmergencySetupPage> {
                 child: Padding(padding: const EdgeInsets.all(12), child: Text(s['emergency_setup_hint'])),
               ),
               const SizedBox(height: 8),
-              if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              if (_error != null)
+                Live(
+                  child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
               if (list == null && _error == null) const Center(child: CircularProgressIndicator()),
               if (list != null && list.isEmpty)
                 Padding(padding: const EdgeInsets.all(16), child: Text(s['emergency_no_templates'])),
@@ -358,7 +362,7 @@ class _TemplateEditorPageState extends State<TemplateEditorPage> {
         body: SafeArea(
           top: false,
           child: _error != null
-              ? Center(child: Text(_error!))
+              ? Center(child: Live(child: Text(_error!)))
               : name == null
               ? const Center(child: CircularProgressIndicator())
               : Center(
@@ -558,32 +562,34 @@ class _PointEditorPageState extends State<PointEditorPage> {
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
                     height: 280,
-                    child: FlutterMap(
-                      options: MapOptions(
-                        initialCenter: at ?? const LatLng(42.2, 43.5),
-                        initialZoom: at == null ? 6.5 : 15,
-                        minZoom: 5,
-                        onTap: (_, p) => _place(p),
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                        ),
-                      ),
-                      children: [
-                        ...baseLayers(BaseMap.osm, 1),
-                        if (at != null)
-                          MarkerLayer(
-                            markers: [
-                              Marker(
-                                point: at,
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.topCenter,
-                                child: Icon(Icons.location_on, color: scheme.error, size: 36),
-                              ),
-                            ],
+                    child: TouchSurface(
+                      child: FlutterMap(
+                        options: MapOptions(
+                          initialCenter: at ?? const LatLng(42.2, 43.5),
+                          initialZoom: at == null ? 6.5 : 15,
+                          minZoom: 5,
+                          onTap: (_, p) => _place(p),
+                          interactionOptions: const InteractionOptions(
+                            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                           ),
-                        ...mapFurniture(BaseMap.osm),
-                      ],
+                        ),
+                        children: [
+                          ...baseLayers(BaseMap.osm, 1),
+                          if (at != null)
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: at,
+                                  width: 36,
+                                  height: 36,
+                                  alignment: Alignment.topCenter,
+                                  child: Icon(Icons.location_on, color: scheme.error, size: 36),
+                                ),
+                              ],
+                            ),
+                          ...mapFurniture(BaseMap.osm),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -602,6 +608,7 @@ class _PointEditorPageState extends State<PointEditorPage> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
+                  itemHeight: null, // as high as its text needs
                   key: const Key('emergency_point_format'),
                   initialValue: _format,
                   isExpanded: true,
@@ -737,6 +744,7 @@ Widget factsFields({
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
     DropdownButtonFormField<String>(
+      itemHeight: null, // as high as its text needs
       key: Key('${keyPrefix}_kind'),
       initialValue: kind,
       isExpanded: true,
@@ -752,15 +760,17 @@ Widget factsFields({
         Expanded(child: Text(s['emergency_people'])),
         IconButton(
           key: Key('${keyPrefix}_people_minus'),
+          tooltip: s['people_less'],
           icon: const Icon(Icons.remove_circle_outline),
           onPressed: people == null || people <= minPeople ? null : () => onPeople(people - 1),
         ),
-        SizedBox(
-          width: 32,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 32),
           child: Text(people == null ? '–' : '$people', key: Key('${keyPrefix}_people'), textAlign: TextAlign.center),
         ),
         IconButton(
           key: Key('${keyPrefix}_people_plus'),
+          tooltip: s['people_more'],
           icon: const Icon(Icons.add_circle_outline),
           onPressed: (people ?? minPeople - 1) >= maxPeople
               ? null
@@ -772,7 +782,7 @@ Widget factsFields({
     Row(
       children: [
         Expanded(child: Text(s['emergency_injured'])),
-        SegmentedButton<bool>(
+        Segments<bool>(
           key: Key('${keyPrefix}_injured'),
           emptySelectionAllowed: true,
           selected: {?injured},

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
@@ -202,15 +203,18 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
       _go(_Phase.over);
     } else {
       _from = _view;
-      _go(_Phase.fly);
+      _depart();
     }
   }
+
+  /// The flight to the next place, or straight there for those who asked for less motion.
+  void _depart() => _go(MediaQuery.disableAnimationsOf(context) ? _Phase.ask : _Phase.fly);
 
   void _start() => setState(() {
     _from = _view;
     _before = Duration.zero;
     if (!_ticker.isActive) _ticker.start();
-    _go(_Phase.fly);
+    _depart();
   });
 
   bool get _canJudge => (_phase == _Phase.ask || _phase == _Phase.shown) && !_paused;
@@ -312,9 +316,9 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     final on = _active == i && _phase != _Phase.over && p.out == null;
     final low = p.left <= 10000;
     final ink = on ? scheme.onPrimary : scheme.onSurface;
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       key: Key('duel_card_$i'),
-      duration: const Duration(milliseconds: 200),
+      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
       padding: EdgeInsets.symmetric(horizontal: big ? 16 : 10, vertical: big ? 8 : 4),
       decoration: BoxDecoration(
         color: on ? scheme.primary : scheme.surfaceContainerHighest,
@@ -332,37 +336,47 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: big ? 20 : 14, fontWeight: FontWeight.w600, color: ink),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(color: low ? scheme.error : null, borderRadius: BorderRadius.circular(8)),
-                child: Text(
-                  '${(p.left / 1000).ceil()}',
-                  key: Key('duel_clock_$i'),
-                  style: TextStyle(
-                    fontSize: big ? 48 : 26,
-                    height: 1.15,
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: low ? scheme.onError : ink,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(color: low ? scheme.error : null, borderRadius: BorderRadius.circular(8)),
+                  child: Text(
+                    '${(p.left / 1000).ceil()}',
+                    key: Key('duel_clock_$i'),
+                    style: TextStyle(
+                      fontSize: big ? 48 : 26,
+                      height: 1.15,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: low ? scheme.onError : ink,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.star, size: big ? 24 : 16, color: ink),
-              const SizedBox(width: 2),
-              Text(
-                '${p.score}',
-                key: Key('duel_score_$i'),
-                style: TextStyle(fontSize: big ? 24 : 16, fontWeight: FontWeight.w600, color: ink),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Icon(Icons.star, size: big ? 24 : 16, color: ink),
+                const SizedBox(width: 2),
+                Text(
+                  '${p.score}',
+                  key: Key('duel_score_$i'),
+                  style: TextStyle(fontSize: big ? 24 : 16, fontWeight: FontWeight.w600, color: ink),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+    // Bare numbers say nothing by themselves.
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: s.f('duel_card', [p.name, '${(p.left / 1000).ceil()}', '${p.score}']),
+      child: card,
     );
   }
 
@@ -371,34 +385,37 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
     final theme = Theme.of(context);
     final told = _phase == _Phase.told ? _told : null;
     final name = told != null ? told.$1 : (_phase == _Phase.shown ? _duel.item : null);
-    return SizedBox(
-      height: 44,
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: name != null
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (told != null) ...[
-                      Icon(
-                        told.$2 ? Icons.check_circle : Icons.cancel,
-                        color: told.$2 ? Colors.green : theme.colorScheme.error,
-                        size: 30,
+    return Semantics(
+      container: true,
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: name != null
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (told != null) ...[
+                        Icon(
+                          told.$2 ? Icons.check_circle : Icons.cancel,
+                          color: told.$2 ? goodColour(context) : theme.colorScheme.error,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        map.asked[name].name(widget.lang)!,
+                        style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 8),
                     ],
-                    Text(
-                      map.asked[name].name(widget.lang)!,
-                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                )
-              : Text(
-                  _paused ? s['duel_paused'] : s.f('duel_turn', [_duel.players[_duel.turn].name]),
-                  key: const Key('duel_turn'),
-                  style: theme.textTheme.titleLarge,
-                ),
+                  )
+                : Text(
+                    _paused ? s['duel_paused'] : s.f('duel_turn', [_duel.players[_duel.turn].name]),
+                    key: const Key('duel_turn'),
+                    style: theme.textTheme.titleLarge,
+                  ),
+          ),
         ),
       ),
     );
@@ -499,7 +516,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.check_circle, color: Colors.green),
+                    Icon(Icons.check_circle, color: goodColour(context)),
                     const SizedBox(width: 8),
                     Flexible(child: Text(s['duel_phone_on'], key: const Key('duel_phone_on'))),
                   ],
@@ -593,7 +610,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
                           Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
                           const Icon(Icons.star, size: 16),
                           const SizedBox(width: 4),
-                          Text('${p.score}'),
+                          Text('${p.score}', semanticsLabel: s.f('points', ['${p.score}'])),
                         ],
                       ),
                     ),
@@ -628,7 +645,7 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
             tooltip: s[_connected ? 'duel_phone_on' : 'duel_phone'],
             icon: Icon(
               _connected ? Icons.phonelink_ring : Icons.phone_android,
-              color: _connected ? Colors.green : null,
+              color: _connected ? goodColour(context) : null,
             ),
             onPressed: _phone,
           ),
@@ -670,7 +687,14 @@ class _DuelPageState extends State<DuelPage> with SingleTickerProviderStateMixin
                       ],
                     ),
                   ),
-                  Padding(padding: const EdgeInsets.all(8), child: _panel(MediaQuery.sizeOf(context).width >= 760)),
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: MediaQuery.withClampedTextScaling(
+                      // Already large, and it must leave room for the map.
+                      maxScaleFactor: 1.2,
+                      child: Builder(builder: (context) => _panel(MediaQuery.sizeOf(context).width >= 760)),
+                    ),
+                  ),
                 ],
               ),
             ),

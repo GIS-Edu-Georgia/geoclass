@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../games/registry.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -84,6 +85,9 @@ enum SessionAction { open, qr, delete }
 /// One session in the list's grid: the game, the name, who made it and when, its status, an Open button and a
 /// menu. Every card is the same height ([sessionCardHeight]).
 const sessionCardHeight = 132.0;
+
+/// The height with the text as large as the reader has set it.
+double sessionCardHeightOf(BuildContext context) => sessionCardHeight * (1 + (textGrowth(context) - 1) / 2);
 
 class SessionCard extends StatelessWidget {
   final S s;
@@ -172,20 +176,20 @@ class SessionCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: Row(
                   children: [
-                    StatusBadge(s: s, status: x.status),
-                    const SizedBox(width: 6),
-                    if (x.archived)
-                      Text(s['archived'], style: muted)
-                    else
-                      Flexible(
-                        child: Text(
-                          s.f('answers_count', [x.responses ?? 0]),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: muted,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          children: [
+                            StatusBadge(s: s, status: x.status),
+                            const SizedBox(width: 6),
+                            Text(x.archived ? s['archived'] : s.f('answers_count', [x.responses ?? 0]), style: muted),
+                          ],
                         ),
                       ),
-                    const Spacer(),
+                    ),
+                    const SizedBox(width: 6),
                     FilledButton.tonal(
                       key: Key('session_open_${x.id}'),
                       style: FilledButton.styleFrom(
@@ -260,7 +264,7 @@ class SessionToolbar extends StatelessWidget {
             onChanged: (v) => onChanged(f.copyWith(status: () => v == 'all' ? null : v)),
           )
         else
-          SegmentedButton<String>(
+          Segments<String>(
             key: const Key('session_status'),
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -312,25 +316,32 @@ class SessionToolbar extends StatelessWidget {
     required T value,
     required Map<T, String> items,
     required ValueChanged<T> onChanged,
-  }) => SizedBox(
-    width: width,
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
-        border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          key: key,
-          value: value,
+  }) => Builder(
+    builder: (context) => SizedBox(
+      width: width * textGrowth(context),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          // Read with the value, as one button: alone, "All" doesn't say what it is about.
+          label: ExcludeSemantics(child: Text(label, overflow: TextOverflow.ellipsis)),
           isDense: true,
-          isExpanded: true,
-          items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        ),
+        child: Named(
+          label,
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              itemHeight: null, // as high as its text needs
+              key: key,
+              value: value,
+              isDense: true,
+              isExpanded: true,
+              items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) {
+                if (v != null) onChanged(v);
+              },
+            ),
+          ),
         ),
       ),
     ),

@@ -84,6 +84,23 @@ void main() {
     expect(find.text('87'), findsOneWidget);
   });
 
+  testWidgets('fits a phone with text twice as large', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final settings = await _settings(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: UsagePage(settings: settings, load: (_) async => _data()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('2 340 / 100 000 · 2%'), findsOneWidget);
+  });
+
   testWidgets('says when the analytics token is missing, and still shows the rest', (tester) async {
     final settings = await _settings(tester);
     await tester.pumpWidget(

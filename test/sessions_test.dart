@@ -308,6 +308,42 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('SessionToolbar: each drop-down says its own name together with its value', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final handle = t.ensureSemantics();
+    final search = TextEditingController();
+    addTearDown(search.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SessionToolbar(
+            s: s,
+            filter: const SessionFilter(),
+            creators: const [mine, 'Nino'],
+            search: search,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    for (final (key, name, value) in [
+      ('session_status', s['filter_status'], s['filter_all']),
+      ('session_creator', s['filter_creator'], s['filter_everyone']),
+      ('session_sort', s['sort'], s['sort_${SessionSort.values.first.name}']),
+    ]) {
+      final data = t.getSemantics(find.byKey(Key(key))).getSemanticsData();
+      expect(data.label, '$name\n$value');
+      expect(data.flagsCollection.isButton, isTrue, reason: key);
+      expect(data.hasAction(SemanticsAction.tap), isTrue, reason: key);
+      // The name is seen as before, but not read a second time by itself.
+      expect(find.text(name), findsOneWidget);
+      expect(find.bySemanticsLabel(name), findsNothing);
+    }
+    handle.dispose();
+  });
+
   testWidgets('SessionToolbar: reset clears the search and the filters', (t) async {
     final search = TextEditingController(text: 'riv');
     addTearDown(search.dispose);

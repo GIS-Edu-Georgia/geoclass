@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../api.dart';
 import '../l10n.dart';
 import 'assignment.dart';
@@ -126,13 +127,16 @@ class _AssignmentPageState extends State<AssignmentPage> {
 
   List<Widget> _amount(String label, int value, int least, int most, ValueChanged<int> onChanged) => [
     Text(label),
-    Slider(
-      value: value.toDouble().clamp(least.toDouble(), most.toDouble()),
-      min: least.toDouble(),
-      max: most.toDouble(),
-      divisions: most - least,
-      label: '$value',
-      onChanged: (v) => onChanged(v.round()),
+    Named(
+      label,
+      child: Slider(
+        value: value.toDouble().clamp(least.toDouble(), most.toDouble()),
+        min: least.toDouble(),
+        max: most.toDouble(),
+        divisions: most - least,
+        label: '$value',
+        onChanged: (v) => onChanged(v.round()),
+      ),
     ),
   ];
 
@@ -142,6 +146,7 @@ class _AssignmentPageState extends State<AssignmentPage> {
     final days = [for (var i = 0; i <= _dueDays; i++) DateTime(now.year, now.month, now.day + i)];
     final due = _due;
     return DropdownButtonFormField<DateTime?>(
+      itemHeight: null, // as high as its text needs
       key: const Key('assignment_due'),
       initialValue: due,
       isExpanded: true,
@@ -221,7 +226,9 @@ class _AssignmentPageState extends State<AssignmentPage> {
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(_error!, style: TextStyle(color: scheme.error)),
+                      child: Live(
+                        child: Text(_error!, style: TextStyle(color: scheme.error)),
+                      ),
                     ),
                   FilledButton.icon(
                     key: const Key('assignment_send'),

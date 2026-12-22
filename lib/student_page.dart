@@ -186,7 +186,10 @@ class _StudentPageState extends State<StudentPage> {
           actions: [
             TextButton(
               onPressed: () => widget.settings.setLang(widget.settings.lang == 'ka' ? 'en' : 'ka'),
-              child: Text(widget.settings.lang == 'ka' ? 'EN' : 'KA'),
+              child: Text(
+                widget.settings.lang == 'ka' ? 'EN' : 'KA',
+                semanticsLabel: widget.settings.lang == 'ka' ? 'English' : 'ქართული',
+              ),
             ),
             if (_stage == _Stage.form)
               PopupMenuButton<String>(

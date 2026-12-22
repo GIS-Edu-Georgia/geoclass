@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../geo_map.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -462,33 +463,35 @@ class _TravelPlayState extends State<TravelPlay> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   height: 300,
-                  child: FlutterMap(
-                    mapController: _map,
-                    options: MapOptions(
-                      initialCenter: _point ?? const LatLng(30, 30),
-                      initialZoom: _point == null ? 2 : 9,
-                      minZoom: 2,
-                      onTap: (_, point) => _tapMap(point),
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      ),
-                    ),
-                    children: [
-                      ...baseLayers(BaseMap.osm, 1),
-                      if (_point != null)
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: _point!,
-                              width: 44,
-                              height: 44,
-                              alignment: Alignment.topCenter,
-                              child: Icon(Icons.location_pin, size: 44, color: Theme.of(context).colorScheme.error),
-                            ),
-                          ],
+                  child: TouchSurface(
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: _point ?? const LatLng(30, 30),
+                        initialZoom: _point == null ? 2 : 9,
+                        minZoom: 2,
+                        onTap: (_, point) => _tapMap(point),
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                         ),
-                      ...mapFurniture(BaseMap.osm),
-                    ],
+                      ),
+                      children: [
+                        ...baseLayers(BaseMap.osm, 1),
+                        if (_point != null)
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: _point!,
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.topCenter,
+                                child: Icon(Icons.location_pin, size: 44, color: Theme.of(context).colorScheme.error),
+                              ),
+                            ],
+                          ),
+                        ...mapFurniture(BaseMap.osm),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -517,7 +520,9 @@ class _TravelPlayState extends State<TravelPlay> with WidgetsBindingObserver {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  child: Live(
+                    child: Text(s[_error!], style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ),
                 ),
               FilledButton.icon(
                 onPressed: _busy ? null : _submit,

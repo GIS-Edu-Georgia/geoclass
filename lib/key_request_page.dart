@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'api.dart';
 import 'l10n.dart';
 import 'settings.dart';
@@ -102,7 +103,9 @@ class _KeyRequestPageState extends State<KeyRequestPage> {
                     Text(s['key_request_privacy'], style: Theme.of(context).textTheme.bodySmall),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
-                      Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      Live(
+                        child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     FilledButton(onPressed: _ok && !_busy ? _send : null, child: Text(s['key_request_send'])),

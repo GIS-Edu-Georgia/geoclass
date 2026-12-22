@@ -2,6 +2,8 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/geo_map.dart';
@@ -112,7 +114,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(MapDataPage), findsOneWidget);
-      tester.view.physicalSize = const Size(320, 4000);
+      tester.view.physicalSize = const Size(320, 8000);
       await tester.pump();
       for (final k in [...MapDataPage.paragraphs, ...MapDataPage.sources.keys]) {
         expect(s[k], isNot(k), reason: 'missing $k');
@@ -123,6 +125,70 @@ void main() {
       expect(launcher.opened.last, osmCopyright);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final (lang, dark) in [('ka', false), ('ka', true), ('en', false), ('en', true)]) {
+    testWidgets('the law on the occupied territories: whole on a narrow phone at 200% ($lang, dark: $dark)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final font in ['Roboto', 'NotoSansGeorgian']) {
+        await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf'))).load();
+      }
+      tester.view.physicalSize = const Size(320, 9000);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final s = S(lang);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            fontFamily: 'NotoSansGeorgian',
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.teal,
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ),
+          ),
+          home: MapDataPage(s: s),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final card = find.byKey(const Key('occupied_territories'));
+      for (final k in ['occupied_title', 'occupied_maps', 'occupied_law', 'occupied_outlines', 'occupied_link']) {
+        expect(s[k], isNot(k), reason: 'missing $k');
+        expect(
+          find.descendant(of: card, matching: find.text(s[k])),
+          findsOneWidget,
+          reason: k,
+        );
+      }
+      if (lang == 'en') {
+        for (final k in ['occupied_title', 'occupied_maps', 'occupied_law', 'occupied_outlines', 'occupied_link']) {
+          expect(s[k], isNot(matches(RegExp('[ა-ჰ]'))), reason: 'not translated: $k');
+        }
+      }
+      for (final p in tester.renderObjectList<RenderParagraph>(
+        find.descendant(of: card, matching: find.byType(RichText)),
+      )) {
+        expect(p.getMinIntrinsicHeight(p.size.width), lessThanOrEqualTo(p.size.height + 1));
+      }
+
+      // A screen reader: a heading, then a link that says where it leads and which article to look for.
+      expect(
+        tester.getSemantics(find.text(s['occupied_title'])),
+        isSemantics(label: s['occupied_title'], isHeader: true),
+      );
+      final link = find.bySemanticsLabel('${s['occupied_link']}\n${s['occupied_article']}');
+      expect(tester.getSemantics(link), isSemantics(isLink: true, hasTapAction: true));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await tester.tap(find.text(s['occupied_link']));
+      expect(launcher.opened.last, 'https://matsne.gov.ge/$lang/document/view/19132');
+      handle.dispose();
     });
   }
 }

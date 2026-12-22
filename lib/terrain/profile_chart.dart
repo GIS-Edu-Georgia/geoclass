@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../l10n.dart';
 import 'profile.dart';
 
@@ -45,7 +46,14 @@ class ProfileChart extends StatelessWidget {
       height: height,
       child: LayoutBuilder(
         builder: (context, box) {
-          final painter = ProfilePainter(profile, s, style, cursor, marks: marks);
+          final painter = ProfilePainter(
+            profile,
+            s,
+            style,
+            cursor,
+            marks: marks,
+            growth: math.min(2, textGrowth(context)),
+          );
           void point(Offset at) => onCursor?.call(painter.sampleAt(at, box.biggest));
           return Semantics(
             // Without the marks the lowest and highest are what the student is asked for: the label leaves them out.
@@ -113,7 +121,10 @@ class ProfilePainter extends CustomPainter {
 
   final bool marks;
 
-  ProfilePainter(this.profile, this.s, this.style, this.cursor, {this.marks = true});
+  /// How much larger than normal the numbers are; the room for them grows with it.
+  final double growth;
+
+  ProfilePainter(this.profile, this.s, this.style, this.cursor, {this.marks = true, this.growth = 1});
 
   static const left = 48.0, right = 12.0, top = 14.0, bottom = 22.0;
 
@@ -124,8 +135,12 @@ class ProfilePainter extends CustomPainter {
     return (lo - 2 * pad, hi + pad);
   }
 
-  Rect _plot(Size size) =>
-      Rect.fromLTRB(left, top, math.max(left + 1, size.width - right), math.max(top + 1, size.height - bottom));
+  Rect _plot(Size size) => Rect.fromLTRB(
+    left * growth,
+    top * growth,
+    math.max(left * growth + 1, size.width - right),
+    math.max(top * growth + 1, size.height - bottom * growth),
+  );
 
   /// The sample under a point of the chart, by its distance; null outside the plot's width.
   ProfileSample? sampleAt(Offset at, Size size) {
@@ -139,6 +154,7 @@ class ProfilePainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(text: text, style: style.text),
       textDirection: TextDirection.ltr,
+      textScaler: TextScaler.linear(growth),
     )..layout();
     tp.paint(canvas, at - Offset((align.x + 1) / 2 * tp.width, (align.y + 1) / 2 * tp.height));
   }
@@ -155,13 +171,13 @@ class ProfilePainter extends CustomPainter {
       ..strokeWidth = 1;
 
     // Height lines and labels.
-    final hStep = niceStep(hi - lo, 4);
+    final hStep = niceStep(hi - lo, growth > 1.4 ? 2 : 4);
     for (var h = (lo / hStep).ceil() * hStep; h <= hi; h += hStep) {
       canvas.drawLine(Offset(plot.left, yOf(h)), Offset(plot.right, yOf(h)), gridPaint);
       _label(canvas, s.f('profile_m', [h.round()]), Offset(plot.left - 4, yOf(h)), align: Alignment.centerRight);
     }
     // Distance labels.
-    final dStep = niceStep(length, math.max(2, (plot.width / 90).floor()));
+    final dStep = niceStep(length, math.max(growth > 1.4 ? 1 : 2, (plot.width / (90 * growth)).floor()));
     for (var d = 0.0; d <= length + 1e-6; d += dStep) {
       canvas.drawLine(Offset(xOf(d), plot.bottom), Offset(xOf(d), plot.bottom + 3), gridPaint);
       _label(canvas, profileDistance(d, s), Offset(xOf(d), plot.bottom + 4), align: Alignment.topCenter);
@@ -228,9 +244,9 @@ class ProfilePainter extends CustomPainter {
       if (sample == null) continue;
       final at = Offset(xOf(sample.distance), yOf(sample.height!));
       canvas.drawCircle(at, 4, markPaint);
-      final align = at.dx < plot.left + 40
+      final align = at.dx < plot.left + 40 * growth
           ? (above ? Alignment.bottomLeft : Alignment.topLeft)
-          : at.dx > plot.right - 40
+          : at.dx > plot.right - 40 * growth
           ? (above ? Alignment.bottomRight : Alignment.topRight)
           : (above ? Alignment.bottomCenter : Alignment.topCenter);
       _label(canvas, s.f('profile_m', [sample.height!.round()]), at + Offset(0, above ? -5 : 5), align: align);
@@ -252,6 +268,7 @@ class ProfilePainter extends CustomPainter {
       !identical(old.profile, profile) ||
       old.cursor != cursor ||
       old.marks != marks ||
+      old.growth != growth ||
       old.style.line != style.line ||
       old.s.lang != s.lang;
 }

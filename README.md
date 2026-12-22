@@ -12,26 +12,17 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** Nine games work from QR code to live map: travel, coordinates, aerial photo, mapping race, cards, coordinate detective, colour plates, map puzzle and map layout. Live at https://geoclass.qgis.ge. Version 1.0.0 is [released](https://github.com/GIS-Edu-Georgia/geoclass/releases/tag/v1.0.0) and archived on Zenodo ([10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115)). The Android build is ready to publish, see [docs/play-store.md](docs/play-store.md).
+**Status:** 19 games, live at https://geoclass.qgis.ge (version 1.5.3). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.5.0, archived on Zenodo ([10.5281/zenodo.25458781](https://doi.org/10.5281/zenodo.25458781)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-| Stage | Contents | Status |
-|---|---|---|
-| 1 | Sessions, QR, "Where would you travel?", live map, layers, search, backup, reset | Done |
-| 2 | Coordinates game (DD, DM, DMS, UTM 37N/38N), leaderboard, links to Google Maps and OpenStreetMap | Done |
-| 3 | Aerial photo guessing game, from our own photos | Done |
-| 4 | Android release build for Google Play | Built, not published |
-| 5 | Mapping race: draw points, lines and polygons against a clock the teacher sets | Done |
-| 6 | Cards game: find pairs of map cards against a clock | Done |
-| 7 | Coordinate detective: read coordinates from a training picture, convert them, find and name the place | Done |
-| 8 | Colour plates, with Georgia's regions and municipalities | Done |
-| 9 | Privacy: ⓘ dialog, sessions deleted after 6 months, students erase their own answers | Done |
-| 10 | Map puzzle: regions, municipalities or a jigsaw of the live map | Done |
-| 11 | Map layout: colour by a legend, lay out the sheet, print an A4 PDF | Done |
-| 12 | About text, citation (`CITATION.cff`, in-app dialog), release 1.0.0 with a Zenodo DOI | Done |
+**მდგომარეობა:** 19 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.5.3). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.5.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+
+[For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
 ## Games
 
-Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live.
+Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order* can also be played together on the big screen, without a session.
+
+### Maps and coordinates
 
 | Game | What students do | What it practises |
 |---|---|---|
@@ -45,6 +36,25 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Map puzzle | Put Georgia together from its regions or municipalities | The shapes and positions of regions and municipalities |
 | Map layout | Colour the units by a legend, place title, north arrow, legend, scale and grid, print on A4 | The parts of a map, scale, grids and care with detail |
 | Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
+| Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
+
+### GIS lab: terrain, water and data
+
+| Game | What students do | What it practises |
+|---|---|---|
+| Terrain profile | Read a height profile along the teacher's line: highest and lowest point, length, steepest part | Reading a cross-section |
+| Steep slopes | Mark the squares steeper than 5°, 15° or 30° | Reading contours and shaded relief |
+| What can be seen | Say what an observer on a peak or a tower sees | Visibility, and what hides behind a mountain |
+| Drainage basin (two levels) | Draw the basin of a stream by hand; then find it from the elevation model, step by step | Water divides, flow direction and accumulation |
+| The easiest way | Draw a route through the mountains and compare it with the least-cost path | Slope, distance and effort |
+| Thematic map | Make a map from the teacher's table: field, classes, method and colours | Equal intervals, quantiles and Jenks; choosing a fair map |
+
+### Life skills
+
+| Game | What students do | What it practises |
+|---|---|---|
+| 112: reporting your location | Read their position from a map, fill in the message and pick the most useful photo. An exercise only: nothing reaches 112 | Telling a rescuer where you are |
+| Satellite time-lapse | Watch a place from 1984 until today and outline what changed between two years | Reading satellite pictures, measuring change |
 
 All games teach working alone on a small problem and talking the results over with the class.
 
@@ -52,6 +62,9 @@ All games teach working alone on a small problem and talking the results over wi
 
 - Flutter app for Web (PWA), Android, Windows and Linux, from one codebase
 - Georgian and English, light and dark themes
+- Accessibility settings: text size up to 200%, high contrast and less motion (see [Accessibility](#accessibility); in the code, not yet in the live version 1.5.3)
+- A 3D view of the relief in the terrain games
+- Works on a weak connection: a bar says when the server can't be reached, and the Android app can save all terrain areas before class
 - Students need no account: no name, email or phone, only a random id made on the device
 - Answers wait on the device when the connection drops, and are sent later without duplicates
 - OpenStreetMap and OpenTopoMap base maps, layer control, opacity, marker clusters, lesson mode
@@ -61,6 +74,8 @@ All games teach working alone on a small problem and talking the results over wi
 - A clock the teacher starts for timed games (mapping race, cards, map puzzle), and leaderboards by random nicknames
 - Coordinate converter for students (DD, DM, DMS, UTM 37N/38N), which the teacher can turn off per task
 - A4 PDF of a map layout sheet, made on the device
+- Teachers ask for a key in the app; the owner approves, and the key comes by email
+- A notice when a new version is out, with how to update
 - Privacy ⓘ dialog on every page; sessions deleted after 6 months
 - About text and a citation dialog (APA and BibTeX) in the settings
 - Teacher and Student modes on the first screen; the Android app scans the session's QR code itself
@@ -93,6 +108,14 @@ adb shell pm get-app-links ge.qgis.geoclass
 ```
 
 `geoclass.qgis.ge: verified` means links open in the app; `adb shell pm verify-app-links --re-verify ge.qgis.geoclass` asks Android to check again.
+
+## Accessibility
+
+Settings → Accessibility has three settings, kept only on the device: text size from 100% to 200%, high contrast, and less motion. The same page says how far each thing is supported and which games can be played with a screen reader, with tips for teachers.
+
+**What is not there yet.** Most games need the map or the picture to be seen: a screen reader can't read maps and photos, and no game has a text version of its map. TalkBack was tried on one phone, in Georgian, on the main page and in the settings; inside the games only automated tests have checked it. Nobody with a disability has tried the app yet. If something doesn't work for a student, please write to aigroegsig@gmail.com.
+
+The shared pieces are in `lib/a11y.dart`, the page in `lib/accessibility_page.dart`. `test/a11y_test.dart` checks, among other things, that every drop-down has a name for screen readers.
 
 ## The travel game
 
@@ -239,6 +262,50 @@ The world is `assets/world.json`: Natural Earth 1:10m in its Ukrainian point of 
 node tool/build_world.mjs ne_10m_admin_0_countries_ukr.geojson ne_50m_admin_0_countries.geojson
 ```
 
+## Put in order
+
+Students see the names of 4 to 6 places, shuffled, and drag them into order: north to south, south to north, west to east or east to west. The teacher picks the map (the world, a continent, the regions or the municipalities of Georgia), the direction and up to 10 questions. The app chooses the places and never takes two that lie too close to order without doubt; the teacher can swap any of them.
+
+The score is the share of pairs in the right order, worked out by the Worker. The right order and the class's order show together, as a list and on a map. It is played on the phones in a session, or together on the big screen, where nothing is sent or stored.
+
+## The terrain games
+
+Terrain profile, Steep slopes, What can be seen, the two Drainage basin games and The easiest way use real heights on a 30 m grid for five areas: Kazbegi and Gergeti, the Rioni near Kutaisi, Mestia, Tbilisi and Mtatsminda, and the Borjomi gorge. The areas are in Cloudflare R2, not in Git; the Worker serves them at `/areas/*` (`worker/src/areas.ts`).
+
+| Game | Score out of 100 |
+|---|---|
+| Terrain profile | Each question: heights and the top's place within a tolerance, length within 10% |
+| Steep slopes | How much the student's squares overlap the steep ones |
+| What can be seen | The share of points judged right, or the overlap of the marked squares |
+| Drainage basin | How much the student's basin overlaps the computed one |
+| The easiest way | The best route's cost over the student's; the cost grows with slope, or is walking time by Tobler's formula |
+
+The first answer counts, and the right answer isn't sent to a phone before the student has answered. Every terrain map has a **3D** button: a model to turn, tilt and zoom, to look at only; answers stay on the flat map. The Android app can keep all areas for a lesson without internet (Settings → Online and offline).
+
+To build an area, add it to `tool/areas/areas.json`; both scripts say at the top what they need:
+
+```bash
+python3 tool/areas/build_area.py <id>
+```
+
+```bash
+python3 tool/areas/build_watershed.py <id>
+```
+
+## The thematic map
+
+The teacher brings a table of numbers by region or municipality, and the app matches its rows to the map. Students choose the field, whether to show it per km², the method (equal intervals, quantiles, Jenks or their own breaks), the number of classes and the colours. Either the teacher sets a target choice, worth 25 points for each of field, per km², method and number of classes, or everyone makes their own map without a score.
+
+## 112: reporting your location
+
+An exercise, never a call: nothing here reaches 112. The teacher prepares up to 8 points once, as a template: a short story, the facts to report, the coordinate format the operator asks for, and 2 to 4 photos. The student reads "you are here" from the map, writes the coordinates, fills in the message and picks the most useful photo. Out of 100: 40 for the place, 20 for the format, 20 for the message and 20 for the photo. The app makes the photos small before sending them; they are deleted with their template.
+
+## Satellite time-lapse
+
+One clear satellite picture a year, from 1984, for four places: the Chiatura manganese pits, the Chorokhi delta and Batumi, the Madneuli pit at Kazreti, and Tbilisi. A few years are missing where no clear picture was found. The teacher picks two years and outlines what is to be found; the student does the same on both pictures and sees the areas and the change. The score is how well the outlines overlap.
+
+The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelapse/build_timelapse.py` and kept in R2.
+
 ## Privacy and GDPR
 
 GeoClass asks students for no name or contact; answers are linked only by a random code made on the device. What it keeps, why and for how long is in the privacy policy, `web/privacy/index.html`, written for the GDPR and the Law of Georgia on Personal Data Protection.
@@ -246,22 +313,25 @@ GeoClass asks students for no name or contact; answers are linked only by a rand
 - Sessions and their answers are deleted automatically 6 months after they were made: a cron trigger in `worker/wrangler.jsonc` runs `deleteOld` every night. Change `KEEP_SEC` in `worker/src/retention.ts` and the policy together.
 - A student can delete their own answers in a session from the ⓘ dialog on the student page (`POST /api/forget` with the session token and the device's random code). That also clears the session from the device.
 - Cloudflare's request logs (`observability` in `worker/wrangler.jsonc`) are kept for up to 7 days; the policy says so.
+- A teacher who asks for a key gives a name, an email and, if they like, a phone. The request is deleted once it is decided, or after 30 days. The email of a teacher with a key is used only for letters about that key.
 - The app sets no cookies; browser storage holds only what the app needs.
 - The camera is used only by the Android app's QR scanner, only while it is open, and frames stay on the phone. No GPS, no microphone.
 
 ## How it fits together
 
 ```
-Flutter app ──HTTP──> Cloudflare Worker (worker/) ──> D1 (SQLite)
+Flutter app ──HTTP──> Cloudflare Worker (worker/) ──> D1 (SQLite): sessions, answers, teachers
+                                                  ├─> R2: terrain areas, satellite frames, 112 photos
+                                                  └─> Durable Object: the map duel's phone and big screen
 ```
 
-The same Worker also serves the web build, so the app and `/api` share one origin.
+The same Worker also serves the web build, so the app and `/api` share one origin. A newer game is one module in `lib/games/` and one in `worker/src/games/`; the older ones are handled in the pages and in `worker/src/index.ts`. The VR client in `vr/` is a separate Unity project, see [vr/README.md](vr/README.md).
 
 | Decision | Why |
 |---|---|
 | A **session** is the only grouping | One teacher, one list. A new class gets a new session and old ones stay. |
 | **Teacher key** instead of a password | Free Workers allow 10 ms CPU per request, too little for slow password hashing. A long random key is safe with plain SHA-256. |
-| **Owner and teachers** | The owner's key (the `TEACHER_KEY_HASH` secret) can do everything. In Settings → Teachers the owner adds a teacher with a validity in days, months or years (at most 5 years); the app shows the new key once, with a message to send in Georgian and English, and the server keeps only its hash. A teacher sees, backs up and restores only their own sessions, and can't restore into someone else's. The owner sees every session, with the teacher's name, and can revoke a key, give it back or change its validity. |
+| **Owner and teachers** | The owner's key (the `TEACHER_KEY_HASH` secret) can do everything. In Settings → Teachers the owner adds a teacher with a validity in days, months or years (at most 5 years); the app shows the new key once, with a message to send in Georgian and English, or sends it by email, and the server keeps only its hash. A teacher can also ask for a key in the app; the owner approves or refuses. A teacher sees, backs up and restores only their own sessions, and can't restore into someone else's. The owner sees every session, with the teacher's name, and can revoke a key, give it back or change its validity. |
 | **Only the QR token's hash** is stored | A leaked database doesn't reveal working links. The token itself stays on the teacher's device. Showing the QR on another device means creating a new one, which cancels the old one. |
 | **Polling every 3 seconds** instead of WebSockets | Works the same on all platforms. An unchanged session costs one row read. Polling slows after 10 idle minutes and stops in a hidden tab. |
 | **All writes go through the Worker** | Students can't read each other's answers. Answers are validated on the server, and unknown fields are dropped. |
@@ -299,14 +369,17 @@ Open http://localhost:8787 and enter the teacher key. Phones on the same network
 ```bash
 flutter analyze
 flutter test
-cd worker && npm run check && npm test
+cd worker && npm run check && npm test && npm run check:migration
 ```
+
+GitHub runs the same checks on every pull request and every push to `main` (`.github/workflows/`).
 
 ## Deploy to Cloudflare
 
 ```bash
 cd worker
 npx wrangler d1 create geoclass
+npx wrangler r2 bucket create geoclass-areas
 ```
 
 Put the printed id into `database_id` in `wrangler.jsonc`, then:
@@ -318,11 +391,13 @@ flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href
 npx wrangler deploy
 ```
 
-Run the `flutter build` line from the repository root. The migrations in `worker/migrations` (0001 to 0009 add one game each, 0010 the sign-in limit, 0011 teacher accounts); before applying a new one to the live database, keep a copy with `npx wrangler d1 export geoclass --remote --output <file>.sql`. Native apps use `https://geoclass.qgis.ge` unless built with `--dart-define=API_BASE=<url>`.
+Run the `flutter build` line from the repository root. The migrations in `worker/migrations` (0001 to 0009 the first nine games, 0010 the sign-in limit, 0011 teacher accounts, 0012 the tables for the newer games, 0013 templates, 0014 and 0015 the owner's statistics, 0016 key requests); before applying a new one to the live database, keep a copy with `npx wrangler d1 export geoclass --remote --output <file>.sql`. Native apps use `https://geoclass.qgis.ge` unless built with `--dart-define=API_BASE=<url>`.
+
+The terrain games and the satellite time-lapse stay empty until their packages are built (`tool/areas/`, `tool/timelapse/`) and uploaded to the R2 bucket. Letters to teachers need the owner's one-time Gmail setup, [docs/gmail-setup.md](docs/gmail-setup.md) (in Georgian); without it everything else works.
 
 ### Resource page
 
-Settings → Resources (owner only) shows today's use against Cloudflare's free daily limits, storage, 30 days of requests and today's classes (`GET /api/usage`, `worker/src/usage.ts`; numbers are kept for 5 minutes). Classes and storage need nothing more. Request and row counts come from Cloudflare's analytics and need two optional secrets: an account API token with only **Account Analytics: Read**, and the account id.
+Settings → Resources (owner only) shows today's use against Cloudflare's free daily limits, storage, 30 days of requests and today's classes (`GET /api/usage`, `worker/src/usage.ts`; numbers are kept for 5 minutes). A second tab has the statistics: sessions, students and answers by teacher and by game (`GET /api/stats`, `worker/src/stats.ts`). Only counts are kept after a session is deleted, no student data. Classes and storage need nothing more. Request and row counts come from Cloudflare's analytics and need two optional secrets: an account API token with only **Account Analytics: Read**, and the account id.
 
 ```bash
 npx wrangler secret put CF_ANALYTICS_TOKEN
@@ -343,6 +418,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`) and the map duel (`assets/world.json`).
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
+- Satellite pictures in the time-lapse: Landsat, courtesy of the U.S. Geological Survey (public domain); Sentinel-2, contains modified Copernicus Sentinel data.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).
 - Font: Roboto, reduced to Latin, Greek, Cyrillic and punctuation (Apache 2.0, `assets/fonts/Roboto_LICENSE.txt`).

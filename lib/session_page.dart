@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'a11y.dart';
 import 'cards_session_page.dart';
 import 'coordinates_session_page.dart';
 import 'evidence_session_page.dart';
@@ -247,7 +248,7 @@ class _TravelSessionPageState extends SessionPageState<TravelSessionPage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
-            child: SegmentedButton<bool>(
+            child: Segments<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text('${s['answers']} (${_answers.length})')),
                 ButtonSegment(value: true, label: Text(s['stats'])),

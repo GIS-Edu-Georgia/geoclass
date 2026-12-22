@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../a11y.dart';
 import '../coordinates_session_page.dart' show scoreColor;
 import '../nicknames.dart';
 import '../session_base.dart';
@@ -225,7 +226,7 @@ class _TimelapseSessionPageState extends SessionPageState<TimelapseSessionPage> 
       children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: SegmentedButton<bool>(
+          child: Segments<bool>(
             key: const Key('timelapse_session_year'),
             segments: [
               ButtonSegment(value: false, label: Text('${s['timelapse_year_a']} ${d.yearA}')),

@@ -99,7 +99,10 @@ class _ConnectionBarState extends State<ConnectionBar> {
           Material(
             key: const Key('connection_bar'),
             color: scheme.errorContainer,
-            child: SafeArea(
+            child: MediaQuery.withClampedTextScaling(
+              // It must not cover the game.
+              maxScaleFactor: 1.3,
+              child: SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
@@ -121,7 +124,7 @@ class _ConnectionBarState extends State<ConnectionBar> {
                   ],
                 ),
               ),
-            ),
+            )),
           ),
       ],
     );

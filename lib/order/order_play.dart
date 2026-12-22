@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
@@ -184,8 +186,20 @@ class _OrderPlayState extends State<OrderPlay> {
     _at = _firstOpen();
   });
 
+  void _move(List<_Item> list, int from, int to) {
+    final place = list[from];
+    setState(() => list.insert(to, list.removeAt(from)));
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      s.f('order_moved', [place.name(widget.ctx.lang), to + 1]),
+      Directionality.of(context),
+    );
+  }
+
   Widget _ordering(TextTheme text) {
     final list = _orders[_at];
+    // On a phone the arrows leave less room: long names must not be cut in the middle of a word.
+    final narrow = MediaQuery.sizeOf(context).width < 420;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -198,10 +212,7 @@ class _OrderPlayState extends State<OrderPlay> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
-          onReorder: (from, to) => setState(() {
-            if (to > from) to--;
-            list.insert(to, list.removeAt(from));
-          }),
+          onReorder: (from, to) => _move(list, from, to > from ? to - 1 : to),
           children: [
             for (final (i, p) in list.indexed)
               ReorderableDelayedDragStartListener(
@@ -211,8 +222,28 @@ class _OrderPlayState extends State<OrderPlay> {
                   child: ListTile(
                     minTileHeight: 64,
                     leading: Text('${i + 1}', style: text.titleLarge),
-                    title: Text(p.name(widget.ctx.lang), style: text.titleLarge),
-                    trailing: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle, size: 30)),
+                    horizontalTitleGap: 8,
+                    title: Text(p.name(widget.ctx.lang), style: narrow ? text.titleMedium : text.titleLarge),
+                    contentPadding: const EdgeInsets.only(left: 12, right: 8),
+                    // The arrows do the same as dragging: for the keyboard, a screen reader, or a hand that can't drag.
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: Key('order_up_${p.id}'),
+                          tooltip: s.f('order_up', [p.name(widget.ctx.lang)]),
+                          onPressed: i == 0 ? null : () => _move(list, i, i - 1),
+                          icon: const Icon(Icons.arrow_upward),
+                        ),
+                        IconButton(
+                          key: Key('order_down_${p.id}'),
+                          tooltip: s.f('order_down', [p.name(widget.ctx.lang)]),
+                          onPressed: i == list.length - 1 ? null : () => _move(list, i, i + 1),
+                          icon: const Icon(Icons.arrow_downward),
+                        ),
+                        ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle, size: 30)),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -263,7 +294,13 @@ class _OrderPlayState extends State<OrderPlay> {
                 _ordering(text)
               else ...[
                 if (_scores[_at] != null)
-                  Text(s.f('order_score', [_scores[_at]]), key: const Key('order_score'), style: text.headlineMedium),
+                  Live(
+                    child: Text(
+                      s.f('order_score', [_scores[_at]]),
+                      key: const Key('order_score'),
+                      style: text.headlineMedium,
+                    ),
+                  ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   key: const Key('order_next'),
@@ -276,7 +313,9 @@ class _OrderPlayState extends State<OrderPlay> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                child: Live(
+                  child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
               ),
           ],
         ),
