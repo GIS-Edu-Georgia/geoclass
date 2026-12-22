@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../duel/duel.dart';
 import '../duel/duel_page.dart' show duelCredits;
 import '../l10n.dart';
@@ -125,7 +126,16 @@ class _OrderAnswerViewState extends State<OrderAnswerView> {
           child: ClipRect(
             child: CustomPaint(
               key: const Key('order_answer_map'),
-              painter: _AnswerPainter(map, widget.items, right, widget.marks, widget.direction, s, _markText),
+              painter: _AnswerPainter(
+                map,
+                widget.items,
+                right,
+                widget.marks,
+                widget.direction,
+                s,
+                _markText,
+                min(1.5, textGrowth(context)),
+              ),
             ),
           ),
         ),
@@ -197,13 +207,13 @@ List<Rect> placeLabels(List<Offset> points, List<Size> sizes, Size area) {
     Rect? best;
     var least = double.infinity;
     for (final by in [
-      const Offset(0, 14),
+      Offset(0, max(14, 6 + size.height / 2)),
       Offset(side, 0),
       Offset(-side, 0),
       Offset(side, -18),
       Offset(-side, -18),
       Offset(0, -34 - size.height / 2),
-      const Offset(0, 30),
+      Offset(0, max(30, 22 + size.height / 2)),
     ]) {
       var spot = Rect.fromCenter(center: p + by, width: size.width, height: size.height);
       // Pushed back in where it would run off the map.
@@ -231,7 +241,10 @@ class _AnswerPainter extends CustomPainter {
   final String direction;
   final S s;
   final String Function(int) markText;
-  _AnswerPainter(this.map, this.items, this.right, this.marks, this.direction, this.s, this.markText);
+
+  /// How much larger than normal the names are.
+  final double growth;
+  _AnswerPainter(this.map, this.items, this.right, this.marks, this.direction, this.s, this.markText, this.growth);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -308,7 +321,7 @@ class _AnswerPainter extends CustomPainter {
           _ => p.name(s.lang),
         },
     ];
-    final names = [for (final l in labels) _painter(l, 12, color: Colors.black)];
+    final names = [for (final l in labels) _painter(l, 12 * growth, color: Colors.black)];
     final spots = placeLabels(at, [for (final n in names) n.size], size);
     for (final (i, p) in items.indexed) {
       final pos = right.indexOf(p.id) + 1;
@@ -333,7 +346,7 @@ class _AnswerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..color = Colors.white;
-      _painter(labels[i], 12, foreground: halo).paint(canvas, spots[i].topLeft);
+      _painter(labels[i], 12 * growth, foreground: halo).paint(canvas, spots[i].topLeft);
       name.paint(canvas, spots[i].topLeft);
     }
   }
@@ -360,5 +373,5 @@ class _AnswerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AnswerPainter old) =>
-      old.map != map || old.items != items || old.marks != marks || old.direction != direction;
+      old.map != map || old.items != items || old.marks != marks || old.growth != growth || old.direction != direction;
 }

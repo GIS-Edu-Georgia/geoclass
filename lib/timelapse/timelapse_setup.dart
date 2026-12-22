@@ -351,6 +351,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
   }
 
   Widget _yearPicker(int which, List<Frame> frames, int year) => DropdownButton<int>(
+    itemHeight: null, // as high as its text needs
     key: Key('timelapse_year_${which == 0 ? 'a' : 'b'}'),
     value: frames.any((f) => f.year == year) ? year : null,
     items: [for (final f in frames) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
@@ -426,7 +427,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
                         if (data.yearA >= data.yearB)
                           Text(s['timelapse_unfinished_years'], style: TextStyle(color: scheme.error)),
                         const SizedBox(height: 12),
-                        SegmentedButton<int>(
+                        Segments<int>(
                           key: const Key('timelapse_which'),
                           segments: [
                             ButtonSegment(value: 0, label: Text('${s['timelapse_year_a']} ${data.yearA}')),

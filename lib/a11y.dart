@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -15,13 +17,125 @@ double textGrowth(BuildContext context) {
   return k < 1 ? 1 : k;
 }
 
+/// A [SegmentedButton]; at large text its choices stand one under the other, each as high as its words need. Beside
+/// each other the words would be cut.
+class Segments<T> extends StatelessWidget {
+  final List<ButtonSegment<T>> segments;
+  final Set<T> selected;
+  final ValueChanged<Set<T>>? onSelectionChanged;
+  final bool emptySelectionAllowed, showSelectedIcon;
+  final ButtonStyle? style;
+
+  const Segments({
+    super.key,
+    required this.segments,
+    required this.selected,
+    this.onSelectionChanged,
+    this.emptySelectionAllowed = false,
+    this.showSelectedIcon = true,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (textGrowth(context) <= 1.2) {
+      return SegmentedButton<T>(
+        segments: segments,
+        selected: selected,
+        onSelectionChanged: onSelectionChanged,
+        emptySelectionAllowed: emptySelectionAllowed,
+        showSelectedIcon: showSelectedIcon,
+        style: style,
+      );
+    }
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [for (final x in segments) _choice(x, selected.contains(x.value), colors)],
+    );
+  }
+
+  Widget _choice(ButtonSegment<T> x, bool on, ColorScheme colors) => MergeSemantics(
+    child: Semantics(
+      selected: on,
+      inMutuallyExclusiveGroup: true,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          foregroundColor: on ? colors.onSecondaryContainer : colors.onSurface,
+          backgroundColor: on ? colors.secondaryContainer : null,
+        ),
+        onPressed: onSelectionChanged == null || !x.enabled
+            ? null
+            : () {
+                if (!on) {
+                  onSelectionChanged!({x.value});
+                } else if (emptySelectionAllowed) {
+                  onSelectionChanged!({});
+                }
+              },
+        icon: Icon(on ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+        label: x.label ?? x.icon!,
+      ),
+    ),
+  );
+}
+
+/// The app's own text size on top of the phone's: up to twice the normal size, and never smaller than the phone asks.
+class BiggerText extends TextScaler {
+  final TextScaler system;
+  final double by;
+  const BiggerText(this.system, this.by);
+
+  @override
+  double scale(double fontSize) {
+    final own = system.scale(fontSize);
+    return math.max(own, math.min(own * by, fontSize * 2));
+  }
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) => other is BiggerText && other.system == system && other.by == by;
+
+  @override
+  int get hashCode => Object.hash(system, by);
+}
+
+/// "Reduce motion" for everything Flutter moves by itself (dialogs, menus, messages): the same shortcut it takes when
+/// Android asks for less motion. MediaQuery alone does not reach those.
+mixin LessMotionBinding on SemanticsBinding {
+  static bool still = false;
+
+  @override
+  bool get disableAnimations => still || super.disableAnimations;
+}
+
+class AppBinding extends WidgetsFlutterBinding with LessMotionBinding {}
+
+/// A fixed colour of a text that also says what it means; with high contrast the page's own text colour.
+Color textColour(BuildContext context, Color usual) =>
+    MediaQuery.highContrastOf(context) ? Theme.of(context).colorScheme.onSurface : usual;
+
 /// "Right" in text and thin marks: Colors.green is too pale on a light page (2.65:1).
-Color goodColour(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
+Color goodColour(BuildContext context) => switch ((Theme.of(context).brightness, MediaQuery.highContrastOf(context))) {
+  (Brightness.dark, false) => const Color(0xFF81C784),
+  (Brightness.dark, true) => const Color(0xFFA5D6A7),
+  (Brightness.light, false) => const Color(0xFF2E7D32),
+  (Brightness.light, true) => const Color(0xFF0F4D14),
+};
 
 /// "Partly right", for the same reason.
-Color halfColour(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? Colors.orange : const Color(0xFFA84300);
+Color halfColour(BuildContext context) => switch ((Theme.of(context).brightness, MediaQuery.highContrastOf(context))) {
+  (Brightness.dark, _) => Colors.orange,
+  (Brightness.light, false) => const Color(0xFFA84300),
+  (Brightness.light, true) => const Color(0xFF6B2A00),
+};
 
 /// The name of a box for a part of a coordinate: "Latitude (N), degrees". On the screen only its mark is shown.
 String boxName(S s, String title, String mark) =>

@@ -608,6 +608,7 @@ class _PointEditorPageState extends State<PointEditorPage> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
+                  itemHeight: null, // as high as its text needs
                   key: const Key('emergency_point_format'),
                   initialValue: _format,
                   isExpanded: true,
@@ -743,6 +744,7 @@ Widget factsFields({
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
     DropdownButtonFormField<String>(
+      itemHeight: null, // as high as its text needs
       key: Key('${keyPrefix}_kind'),
       initialValue: kind,
       isExpanded: true,
@@ -762,8 +764,8 @@ Widget factsFields({
           icon: const Icon(Icons.remove_circle_outline),
           onPressed: people == null || people <= minPeople ? null : () => onPeople(people - 1),
         ),
-        SizedBox(
-          width: 32,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 32),
           child: Text(people == null ? '–' : '$people', key: Key('${keyPrefix}_people'), textAlign: TextAlign.center),
         ),
         IconButton(
@@ -780,7 +782,7 @@ Widget factsFields({
     Row(
       children: [
         Expanded(child: Text(s['emergency_injured'])),
-        SegmentedButton<bool>(
+        Segments<bool>(
           key: Key('${keyPrefix}_injured'),
           emptySelectionAllowed: true,
           selected: {?injured},

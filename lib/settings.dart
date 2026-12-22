@@ -9,11 +9,17 @@ import 'l10n.dart';
 
 const githubUrl = 'https://github.com/GIS-Edu-Georgia/geoclass';
 
+/// The text sizes to choose from: how many times larger than normal.
+const textSizes = [1.0, 1.3, 1.6, 2.0];
+
 /// Device preferences. The teacher key and QR tokens stay on this device only.
 class Settings extends ChangeNotifier {
   String lang = 'ka';
   ThemeMode theme = ThemeMode.system;
-  bool reduceMotion = false;
+  bool reduceMotion = false, highContrast = false;
+
+  /// One of [textSizes]. The size chosen on the phone itself is never made smaller (lib/a11y.dart).
+  double textSize = 1;
   String? teacherKey;
   LatLng origin = const LatLng(41.691, 44.834); // Tbilisi until the teacher sets a start point
   Map<String, String> _tokens = {};
@@ -33,6 +39,9 @@ class Settings extends ChangeNotifier {
         orElse: () => ThemeMode.system,
       );
       reduceMotion = p.getBool('reduce_motion') ?? false;
+      highContrast = p.getBool('high_contrast') ?? false;
+      final size = p.getDouble('text_size');
+      if (textSizes.contains(size)) textSize = size!;
       teacherKey = p.getString('teacher_key');
       final o = p.getStringList('origin');
       if (o != null && o.length == 2) origin = LatLng(double.parse(o[0]), double.parse(o[1]));
@@ -62,6 +71,22 @@ class Settings extends ChangeNotifier {
     notifyListeners();
     try {
       (await SharedPreferences.getInstance()).setBool('reduce_motion', v);
+    } catch (_) {}
+  }
+
+  Future<void> setHighContrast(bool v) async {
+    highContrast = v;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('high_contrast', v);
+    } catch (_) {}
+  }
+
+  Future<void> setTextSize(double v) async {
+    textSize = v;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setDouble('text_size', v);
     } catch (_) {}
   }
 

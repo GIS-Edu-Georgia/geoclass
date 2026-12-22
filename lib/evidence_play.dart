@@ -333,7 +333,7 @@ class _EvidencePlayState extends State<EvidencePlay> {
       if (task.asks('coords')) ...[
         _question('${_letter('coords')}) ${s.f('ev_q_coords', [s['format_${task.ask}']])}'),
         if (task.ask == 'utm') ...[
-          SegmentedButton<int>(
+          Segments<int>(
             emptySelectionAllowed: true,
             showSelectedIcon: false,
             segments: const [

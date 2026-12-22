@@ -103,6 +103,7 @@ class _CoordinatesSetupPageState extends State<CoordinatesSetupPage> {
 
   Widget _choice(String label, String value, List<(String, String)> items, ValueChanged<String> onChanged) =>
       DropdownButtonFormField<String>(
+        itemHeight: null, // as high as its text needs
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true),

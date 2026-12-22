@@ -13,7 +13,7 @@ import 'student_page.dart';
 import 'terrain/areas_page.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  AppBinding();
   // On the web Flutter leaves screen readers out until a hidden button, only in English, is pressed.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   registerLicences();
@@ -22,11 +22,25 @@ Future<void> main() async {
   runApp(App(settings: settings));
 }
 
-ThemeData _theme(Brightness brightness, {required bool still}) => ThemeData(
-      colorSchemeSeed: const Color(0xFF00796B),
+ColorScheme _colours(Brightness brightness, {required bool high}) => ColorScheme.fromSeed(
+      seedColor: const Color(0xFF00796B),
       brightness: brightness,
+      contrastLevel: high ? 1 : 0,
+    );
+
+ThemeData _theme(Brightness brightness, {required bool still, required bool high}) => ThemeData(
+      colorScheme: _colours(brightness, high: high),
       useMaterial3: true,
       fontFamily: 'NotoSansGeorgian',
+      // With high contrast a card has a line around it, not only a slightly different shade.
+      cardTheme: high
+          ? CardThemeData(
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: _colours(brightness, high: true).outline),
+                borderRadius: BorderRadius.circular(12),
+              ),
+            )
+          : null,
       pageTransitionsTheme: still
           ? PageTransitionsTheme(builders: {for (final p in TargetPlatform.values) p: const NoTransitions()})
           : null,
@@ -74,25 +88,35 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: settings,
-        builder: (_, _) => MaterialApp(
-          // On the web this is the page title search results show, so it says what the app is.
-          title: settings.s[kIsWeb ? 'app_web_title' : 'app_title'],
-          debugShowCheckedModeBanner: false,
-          themeMode: settings.theme,
-          theme: _theme(Brightness.light, still: settings.still),
-          darkTheme: _theme(Brightness.dark, still: settings.still),
-          locale: Locale(settings.lang),
-          supportedLocales: const [Locale('ka'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          // Under every screen while the server can't be reached (lib/connection.dart).
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              disableAnimations: settings.still || MediaQuery.disableAnimationsOf(context),
+        builder: (_, _) {
+          LessMotionBinding.still = settings.still;
+          return MaterialApp(
+            // On the web this is the page title search results show, so it says what the app is.
+            title: settings.s[kIsWeb ? 'app_web_title' : 'app_title'],
+            debugShowCheckedModeBanner: false,
+            themeMode: settings.theme,
+            theme: _theme(Brightness.light, still: settings.still, high: settings.highContrast),
+            darkTheme: _theme(Brightness.dark, still: settings.still, high: settings.highContrast),
+            // For those whose device itself asks for high contrast.
+            highContrastTheme: _theme(Brightness.light, still: settings.still, high: true),
+            highContrastDarkTheme: _theme(Brightness.dark, still: settings.still, high: true),
+            locale: Locale(settings.lang),
+            supportedLocales: const [Locale('ka'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            // Under every screen while the server can't be reached (lib/connection.dart).
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: settings.still || MediaQuery.disableAnimationsOf(context),
+                highContrast: settings.highContrast || MediaQuery.highContrastOf(context),
+                textScaler: settings.textSize > 1
+                    ? BiggerText(MediaQuery.textScalerOf(context), settings.textSize)
+                    : null,
+              ),
+              child: FocusRing(child: ConnectionBar(s: settings.s, child: child!)),
             ),
-            child: FocusRing(child: ConnectionBar(s: settings.s, child: child!)),
-          ),
-          onGenerateInitialRoutes: (name) => [_route(name)],
-          onGenerateRoute: (r) => _route(r.name),
-        ),
+            onGenerateInitialRoutes: (name) => [_route(name)],
+            onGenerateRoute: (r) => _route(r.name),
+          );
+        },
       );
 }

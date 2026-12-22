@@ -375,7 +375,7 @@ class _MappingPlayState extends State<MappingPlay> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<String>(
+              Segments<String>(
                 showSelectedIcon: false,
                 // Georgian words are long, and all three must fit a narrow phone.
                 style: SegmentedButton.styleFrom(

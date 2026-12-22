@@ -200,7 +200,7 @@ class _CoordinatesSessionPageState extends SessionPageState<CoordinatesSessionPa
         children: [
           Padding(
             padding: const EdgeInsets.all(8),
-            child: SegmentedButton<bool>(
+            child: Segments<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s['leaderboard'])),
                 ButtonSegment(value: true, label: Text(s['tasks'])),

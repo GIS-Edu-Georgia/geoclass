@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../l10n.dart';
 import '../puzzle.dart' show GeoUnit, GeoUnits, loadGeoUnits;
 import 'thematic.dart';
@@ -269,6 +270,7 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
               children: [
                 Text(s['thematic_name_column']),
                 DropdownButton<int>(
+                  itemHeight: null, // as high as its text needs
                   value: _nameColumn,
                   items: [
                     for (var c = 0; c < t.columns.length; c++) DropdownMenuItem(value: c, child: Text(t.columns[c])),
@@ -294,6 +296,7 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
                     Expanded(child: Text(t.rows[i][_nameColumn] ?? '—', overflow: TextOverflow.ellipsis)),
                     Expanded(
                       child: DropdownButton<String>(
+                        itemHeight: null, // as high as its text needs
                         key: Key('thematic_fix_$i'),
                         isExpanded: true,
                         hint: Text(s['thematic_pick_unit']),
@@ -333,7 +336,7 @@ class _ThematicSetupPageState extends State<ThematicSetupPage> {
                   ),
                   const SizedBox(width: 8),
                   if (_columns.contains(c))
-                    SegmentedButton<String>(
+                    Segments<String>(
                       segments: [
                         for (final k in thematicKinds) ButtonSegment(value: k, label: Text(s['thematic_kind_$k'])),
                       ],

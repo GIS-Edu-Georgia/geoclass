@@ -138,7 +138,7 @@ class _CardsSessionPageState extends SessionPageState<CardsSessionPage> {
         children: [
           _clock(),
           const SizedBox(height: 8),
-          SegmentedButton<bool>(
+          Segments<bool>(
             segments: [
               ButtonSegment(value: false, label: Text(s['leaderboard'])),
               ButtonSegment(value: true, label: Text(s['cards_pairs'])),

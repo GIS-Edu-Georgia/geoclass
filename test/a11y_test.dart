@@ -77,7 +77,7 @@ void main() {
     expect(ring.rect, tester.getRect(find.byType(InputDecorator)));
   });
 
-  testWidgets('less motion: the switch is kept, and the cat stands still', (tester) async {
+  testWidgets('less motion: the choice is kept, and the cat stands still', (tester) async {
     final settings = Settings();
     await tester.binding.setSurfaceSize(const Size(500, 4000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -89,7 +89,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(tester.widget<LottieBuilder>(find.byType(LottieBuilder)).animate, isNot(isFalse));
-    await tester.tap(find.byKey(const Key('reduce_motion')));
+    await settings.setReduceMotion(true); // its switch: test/accessibility_page_test.dart
     await tester.pumpAndSettle();
     expect(tester.widget<LottieBuilder>(find.byType(LottieBuilder)).animate, isFalse);
     final again = Settings();

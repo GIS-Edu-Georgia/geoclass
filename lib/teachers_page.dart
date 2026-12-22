@@ -447,6 +447,23 @@ class _ValidityDialogState extends State<ValidityDialog> {
     super.dispose();
   }
 
+  Widget _amountField(S s) => TextField(
+        controller: _amount,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(labelText: s['teacher_valid_for'], border: const OutlineInputBorder()),
+        onChanged: (_) => setState(() {}),
+      );
+
+  Widget _unitChoice(S s) => DropdownButton<String>(
+        itemHeight: null, // as high as its text needs
+        value: _unit,
+        items: [
+          for (final u in const ['day', 'month', 'year']) DropdownMenuItem(value: u, child: Text(s['unit_$u'])),
+        ],
+        onChanged: (v) => setState(() => _unit = v ?? 'day'),
+      );
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
@@ -474,27 +491,19 @@ class _ValidityDialogState extends State<ValidityDialog> {
             ),
             const SizedBox(height: 16),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _amount,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(labelText: s['teacher_valid_for'], border: const OutlineInputBorder()),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 8),
-              DropdownButton<String>(
-                value: _unit,
-                items: [
-                  for (final u in const ['day', 'month', 'year']) DropdownMenuItem(value: u, child: Text(s['unit_$u'])),
-                ],
-                onChanged: (v) => setState(() => _unit = v ?? 'day'),
-              ),
-            ],
-          ),
+          // Side by side; at large text one under the other, or no room is left for the number.
+          if (textGrowth(context) > 1.4) ...[
+            _amountField(s),
+            const SizedBox(height: 8),
+            _unitChoice(s),
+          ] else
+            Row(
+              children: [
+                Expanded(child: _amountField(s)),
+                const SizedBox(width: 8),
+                _unitChoice(s),
+              ],
+            ),
           const SizedBox(height: 6),
           Text(s['teacher_valid_note'], style: Theme.of(context).textTheme.bodySmall),
         ],

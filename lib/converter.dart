@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'a11y.dart';
 import 'coords.dart';
 import 'l10n.dart';
 
@@ -78,7 +79,7 @@ class _CoordConverterState extends State<CoordConverter> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<bool>(
+        Segments<bool>(
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: false, label: Text('DD / DM / DMS → UTM')),
@@ -89,7 +90,7 @@ class _CoordConverterState extends State<CoordConverter> {
         ),
         const SizedBox(height: 12),
         if (_fromUtm) ...[
-          SegmentedButton<int>(
+          Segments<int>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 37, label: Text('UTM 37N')),

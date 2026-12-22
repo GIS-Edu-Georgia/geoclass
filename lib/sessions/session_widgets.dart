@@ -264,7 +264,7 @@ class SessionToolbar extends StatelessWidget {
             onChanged: (v) => onChanged(f.copyWith(status: () => v == 'all' ? null : v)),
           )
         else
-          SegmentedButton<String>(
+          Segments<String>(
             key: const Key('session_status'),
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -316,25 +316,28 @@ class SessionToolbar extends StatelessWidget {
     required T value,
     required Map<T, String> items,
     required ValueChanged<T> onChanged,
-  }) => SizedBox(
-    width: width,
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
-        border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          key: key,
-          value: value,
+  }) => Builder(
+    builder: (context) => SizedBox(
+      width: width * textGrowth(context),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
           isDense: true,
-          isExpanded: true,
-          items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            itemHeight: null, // as high as its text needs
+            key: key,
+            value: value,
+            isDense: true,
+            isExpanded: true,
+            items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) {
+              if (v != null) onChanged(v);
+            },
+          ),
         ),
       ),
     ),

@@ -146,6 +146,7 @@ class _AssignmentPageState extends State<AssignmentPage> {
     final days = [for (var i = 0; i <= _dueDays; i++) DateTime(now.year, now.month, now.day + i)];
     final due = _due;
     return DropdownButtonFormField<DateTime?>(
+      itemHeight: null, // as high as its text needs
       key: const Key('assignment_due'),
       initialValue: due,
       isExpanded: true,

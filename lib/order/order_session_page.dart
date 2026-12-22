@@ -270,6 +270,7 @@ class _AnswerPageState extends State<_AnswerPage> {
                   Text(s['order_nobody'])
                 else
                   DropdownButton<String?>(
+                    itemHeight: null, // as high as its text needs
                     key: const Key('order_who'),
                     // A student whose answer was deleted meanwhile: back to the class.
                     value: one?.participantId,

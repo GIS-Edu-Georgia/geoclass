@@ -67,6 +67,7 @@ class _LayoutSetupPageState extends State<LayoutSetupPage> {
                 Text(s['layout_area'], style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
+                  itemHeight: null, // as high as its text needs
                   initialValue: _area,
                   isExpanded: true,
                   decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),

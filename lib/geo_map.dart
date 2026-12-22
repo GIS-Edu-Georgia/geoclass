@@ -251,7 +251,10 @@ class GraticuleLayer extends StatelessWidget {
     final north = b.north.clamp(-85.0, 85.0);
     final west = b.west.clamp(-180.0, 180.0);
     final east = b.east.clamp(-180.0, 180.0);
-    final labelWidth = switch (format) { 'dms' => 78.0, 'dm' => 72.0, _ => 56.0 };
+    // Larger text needs more room, so fewer lines.
+    final growth = textGrowth(context);
+    final labelHeight = _labelHeight * growth;
+    final labelWidth = switch (format) { 'dms' => 78.0, 'dm' => 72.0, _ => 56.0 } * growth;
     final steps = switch (format) { 'dms' => _niceDms, 'dm' => _niceDm, _ => _niceDegrees };
     final step = _niceStep(north - south, steps);
     final decimals = step >= 1 ? 0 : (step >= 0.1 ? 1 : (step >= 0.01 ? 2 : 3));
@@ -265,14 +268,14 @@ class GraticuleLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(lat, west),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, switch (format) { 'dms' => dmsTick(lat), 'dm' => dmTick(lat), _ => '${lat.toStringAsFixed(decimals)}°' }),
       ));
     }
     final lonStep = _fittingStep(east - west, steps, size.width, labelWidth);
     final lonDecimals = lonStep >= 1 ? 0 : (lonStep >= 0.1 ? 1 : (lonStep >= 0.01 ? 2 : 3));
-    final labelLat = north - (north - south) * (_labelHeight / 2 + 2) / size.height;
+    final labelLat = north - (north - south) * (labelHeight / 2 + 2) / size.height;
     for (var i = (west / lonStep).ceil(); i * lonStep <= east; i++) {
       final lon = i * lonStep;
       lines.add(Polyline(points: [LatLng(south, lon), LatLng(north, lon)], color: _gridColor, strokeWidth: 1));
@@ -280,7 +283,7 @@ class GraticuleLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(labelLat, lon),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, switch (format) { 'dms' => dmsTick(lon), 'dm' => dmTick(lon), _ => '${lon.toStringAsFixed(lonDecimals)}°' }),
       ));
@@ -311,9 +314,12 @@ class UtmGridLayer extends StatelessWidget {
     final maxE = corners.map((u) => u.easting).reduce((a, c) => a > c ? a : c);
     final minN = corners.map((u) => u.northing).reduce((a, c) => a < c ? a : c);
     final maxN = corners.map((u) => u.northing).reduce((a, c) => a > c ? a : c);
-    const labelWidth = 100.0;
+    // Larger text needs more room, so fewer lines.
+    final growth = textGrowth(context);
+    final labelHeight = _labelHeight * growth;
+    final labelWidth = 100.0 * growth;
     // One step for both directions keeps the squares square, and the easting labels (about 78 px) must fit.
-    final step = _fittingStep(maxN - minN, _niceMetres, size.width * (maxN - minN) / (maxE - minE), 78);
+    final step = _fittingStep(maxN - minN, _niceMetres, size.width * (maxN - minN) / (maxE - minE), 78 * growth);
 
     final lines = <Polyline>[];
     final labels = <Marker>[];
@@ -323,9 +329,9 @@ class UtmGridLayer extends StatelessWidget {
       final lon = fromUtm(zone, e, (minN + maxN) / 2).longitude;
       if (lon < b.west + (b.east - b.west) * labelWidth / size.width) continue; // the northing labels are here
       labels.add(Marker(
-        point: LatLng(b.north - (b.north - b.south) * (_labelHeight / 2 + 2) / size.height, lon),
+        point: LatLng(b.north - (b.north - b.south) * (labelHeight / 2 + 2) / size.height, lon),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, 'E ${e.round()}'),
       ));
@@ -338,7 +344,7 @@ class UtmGridLayer extends StatelessWidget {
       labels.add(Marker(
         point: LatLng(lat, b.west),
         width: labelWidth,
-        height: _labelHeight,
+        height: labelHeight,
         alignment: Alignment.centerRight,
         child: _gridLabel(context, 'N ${n.round()}'),
       ));

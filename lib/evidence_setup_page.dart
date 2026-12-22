@@ -275,7 +275,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
     children: [
       Text(title, style: Theme.of(context).textTheme.titleSmall),
       const SizedBox(height: 6),
-      SegmentedButton<String>(
+      Segments<String>(
         showSelectedIcon: false,
         segments: [for (final f in evidenceFormats) ButtonSegment(value: f, label: Text(f.toUpperCase()))],
         selected: {value},
@@ -314,7 +314,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
               children: [
                 Text(s['ev_kind'], style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
-                SegmentedButton<String>(
+                Segments<String>(
                   showSelectedIcon: false,
                   segments: [
                     for (final k in evidenceKinds)
@@ -330,6 +330,7 @@ class _EvidenceTaskEditorState extends State<EvidenceTaskEditor> {
                 if (_kind == 'receipt') ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
+                    itemHeight: null, // as high as its text needs
                     key: const Key('ev_offence'),
                     initialValue: _offence,
                     isExpanded: true,

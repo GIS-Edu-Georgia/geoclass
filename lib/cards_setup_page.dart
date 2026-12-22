@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'a11y.dart';
 import 'answer_mode.dart';
 import 'api.dart';
 import 'cards.dart';
@@ -138,7 +139,7 @@ class _CardsSetupPageState extends State<CardsSetupPage> {
                     children: [
                       Text(s['cards_rotation'], style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 8),
-                      SegmentedButton<String>(
+                      Segments<String>(
                         showSelectedIcon: false,
                         style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2)),
                         segments: [

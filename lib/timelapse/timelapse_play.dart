@@ -229,7 +229,7 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
         const SizedBox(height: 4),
         Text(s.f(r == null ? 'timelapse_task' : 'timelapse_task_done', [_yearA, _yearB])),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
+        Segments<int>(
           key: const Key('timelapse_mode'),
           segments: [
             ButtonSegment(value: 0, icon: const Icon(Icons.slideshow), label: Text(s['timelapse_watch'])),

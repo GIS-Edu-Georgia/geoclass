@@ -141,7 +141,7 @@ class _ProfileSessionPageState extends SessionPageState<ProfileSessionPage> {
     children: [
       Padding(
         padding: const EdgeInsets.all(8),
-        child: SegmentedButton<bool>(
+        child: Segments<bool>(
           segments: [
             ButtonSegment(value: false, label: Text(s['leaderboard'])),
             ButtonSegment(value: true, label: Text(s['profile_questions'])),

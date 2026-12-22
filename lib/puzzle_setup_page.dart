@@ -167,6 +167,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 if (_kind != 'regions') ...[
                   _title(s['puzzle_area']),
                   DropdownButtonFormField<String>(
+                    itemHeight: null, // as high as its text needs
                     key: ValueKey(_kind),
                     initialValue: _area,
                     isExpanded: true,

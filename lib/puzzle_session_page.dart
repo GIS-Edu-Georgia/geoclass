@@ -209,7 +209,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
               onChanged: _setSample,
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
+            Segments<int>(
               segments: [
                 ButtonSegment(value: 0, label: Text(s['leaderboard'])),
                 ButtonSegment(value: 1, label: Text(s['puzzle_hard'])),

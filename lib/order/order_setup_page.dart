@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../a11y.dart';
 import '../duel/duel.dart';
 import '../duel/duel_page.dart' show duelCredits;
 import '../l10n.dart';
@@ -207,7 +208,10 @@ class _OrderSetupPageState extends State<OrderSetupPage> {
               if (_places != null && _max < orderCounts.first)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(s['order_count_off'], style: text.bodySmall?.copyWith(color: Colors.red.shade700)),
+                  child: Text(
+                    s['order_count_off'],
+                    style: text.bodySmall?.copyWith(color: textColour(context, Colors.red.shade700)),
+                  ),
                 ),
               _title(s['order_questions']),
               _chips(

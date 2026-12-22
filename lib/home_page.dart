@@ -66,28 +66,36 @@ class _ModePage extends StatelessWidget {
     required WidgetBuilder page,
   }) {
     final theme = Theme.of(context);
+    final large = textGrowth(context) > 1.4;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: key,
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(large ? 10 : 20),
           child: Row(
             children: [
-              Icon(icon, size: 40, color: theme.colorScheme.primary),
-              const SizedBox(width: 16),
+              if (!large) ...[
+                Icon(icon, size: 40, color: theme.colorScheme.primary),
+                const SizedBox(width: 16),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleLarge),
+                    // Large text needs the whole width, or its words are broken.
+                    if (large) ...[
+                      Icon(icon, size: 40, color: theme.colorScheme.primary),
+                      const SizedBox(height: 8),
+                    ],
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(title, style: theme.textTheme.titleLarge)),
                     const SizedBox(height: 4),
                     Text(hint, style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              if (!large) const Icon(Icons.chevron_right),
             ],
           ),
         ),
