@@ -321,22 +321,26 @@ class SessionToolbar extends StatelessWidget {
       width: width * textGrowth(context),
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: label,
+          // Read with the value, as one button: alone, "All" doesn't say what it is about.
+          label: ExcludeSemantics(child: Text(label, overflow: TextOverflow.ellipsis)),
           isDense: true,
           border: const OutlineInputBorder(),
           contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            itemHeight: null, // as high as its text needs
-            key: key,
-            value: value,
-            isDense: true,
-            isExpanded: true,
-            items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
+        child: Named(
+          label,
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              itemHeight: null, // as high as its text needs
+              key: key,
+              value: value,
+              isDense: true,
+              isExpanded: true,
+              items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) {
+                if (v != null) onChanged(v);
+              },
+            ),
           ),
         ),
       ),

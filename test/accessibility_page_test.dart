@@ -77,6 +77,38 @@ void main() {
     expect(const BiggerText(TextScaler.noScaling, 2).clamp(maxScaleFactor: 1.3).scale(10), 13);
   });
 
+  // TalkBack loses its place when the chosen button jumps, or is out of sight for even one frame.
+  for (final (from, to) in [(1.0, 1.3), (1.0, 2.0), (2.0, 1.0)]) {
+    for (final below in [30.0, 300.0]) {
+      testWidgets('the text size $from → $to is chosen $below under the bar: the button stays there', (t) async {
+        size(t, const Size(384, 853));
+        final handle = t.ensureSemantics();
+        final settings = Settings();
+        await settings.setTextSize(from);
+        await t.pumpWidget(App(settings: settings));
+        await t.pumpAndSettle();
+        Navigator.of(
+          t.element(find.byType(Scaffold).first),
+        ).push(MaterialPageRoute<void>(builder: (_) => AccessibilityPage(settings: settings)));
+        await t.pumpAndSettle();
+        final chip = find.byKey(Key('text_size_${(to * 100).round()}'));
+        final position = Scrollable.of(t.element(chip)).position;
+        position.jumpTo(position.pixels + t.getTopLeft(chip).dy - kToolbarHeight - below);
+        await t.pumpAndSettle();
+        final y = t.getTopLeft(chip).dy;
+        await t.tap(chip);
+        for (var frame = 0; frame < 5; frame++) {
+          await t.pump(Duration(milliseconds: frame == 0 ? 0 : 100));
+          expect(t.getTopLeft(chip).dy, closeTo(y, 1), reason: 'frame $frame');
+          final flags = t.getSemantics(chip).getSemanticsData().flagsCollection;
+          expect(flags.isHidden, isFalse, reason: 'frame $frame');
+        }
+        expect(settings.textSize, to);
+        handle.dispose();
+      });
+    }
+  }
+
   testWidgets('off, nothing changes', (t) async {
     final seen = await everywhere(t, Settings());
     for (final MapEntry(:key, value: c) in seen.entries) {

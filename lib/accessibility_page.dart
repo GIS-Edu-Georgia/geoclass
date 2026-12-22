@@ -442,8 +442,7 @@ class AccessibilityPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             // Not a ListView: the page's height changes under the finger when the text size does.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+            child: _SteadyScroll(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -470,11 +469,9 @@ class AccessibilityPage extends StatelessWidget {
                             tooltip: s.f('text_size_name', [(size * 100).round()]),
                             selected: settings.textSize == size,
                             onSelected: (_) {
+                              // The text above grows too, and would push the choice away.
+                              _SteadyScroll.hold(chip);
                               settings.setTextSize(size);
-                              // The text above grows too: keep the choice where it can be seen.
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (chip.mounted) Scrollable.ensureVisible(chip, alignment: 0.4);
-                              });
                             },
                           ),
                         ),
@@ -520,5 +517,80 @@ class AccessibilityPage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A scrolled page in which a held widget keeps its place on the screen while the text above it changes size.
+///
+/// The page is moved in the same frame that lays out the new text. A frame later is too late for a screen reader: it has
+/// already seen its button jump, or leave the screen, and starts reading from another place.
+class _SteadyScroll extends StatefulWidget {
+  final Widget child;
+  const _SteadyScroll({required this.child});
+
+  /// Keeps [widget] where it is now, during the next frame only.
+  static void hold(BuildContext widget) => widget.findAncestorStateOfType<_SteadyScrollState>()?._hold(widget);
+
+  @override
+  State<_SteadyScroll> createState() => _SteadyScrollState();
+}
+
+class _SteadyScrollState extends State<_SteadyScroll> {
+  final _content = GlobalKey();
+  late final _controller = _SteadyController(_heldOffset);
+  BuildContext? _held;
+  double _y = 0;
+
+  void _hold(BuildContext widget) {
+    _held = widget;
+    _y = _top(widget)! - _controller.offset;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _held = null);
+  }
+
+  /// How far down the page [widget] is.
+  double? _top(BuildContext widget) {
+    final box = widget.mounted ? widget.findRenderObject() : null;
+    return box == null
+        ? null
+        : MatrixUtils.transformPoint(box.getTransformTo(_content.currentContext!.findRenderObject()), Offset.zero).dy;
+  }
+
+  double? _heldOffset() {
+    final held = _held;
+    final top = held == null ? null : _top(held);
+    return top == null ? null : top - _y;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    controller: _controller,
+    child: Padding(key: _content, padding: const EdgeInsets.all(16), child: widget.child),
+  );
+}
+
+class _SteadyController extends ScrollController {
+  final double? Function() heldOffset;
+  _SteadyController(this.heldOffset);
+
+  @override
+  ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>
+      _SteadyPosition(heldOffset, physics: physics, context: context, oldPosition: oldPosition);
+}
+
+class _SteadyPosition extends ScrollPositionWithSingleContext {
+  final double? Function() heldOffset;
+  _SteadyPosition(this.heldOffset, {required super.physics, required super.context, super.oldPosition});
+
+  /// Called while the page is laid out, when its new height is known and nothing is drawn yet.
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    if (heldOffset() case final offset?) correctPixels(offset.clamp(minScrollExtent, maxScrollExtent));
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
   }
 }
