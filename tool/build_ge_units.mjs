@@ -1,16 +1,22 @@
 // Builds assets/ge_units.json, the pieces of the Georgia puzzle: regions and municipalities
 // with their real coordinates, from OpenStreetMap through the public Overpass API:
 //
-//   node tool/build_ge_units.mjs
+//   node tool/build_ge_units.mjs [answer.json]
+//
+// With a saved Overpass answer ("out geom") only the relations in it are built again; every other unit keeps the
+// outline it has in the asset, to the last digit.
 //
 // The names and relation ids come from tool/plate_shapes.json (groups ge_region and ge_municipality).
 // OSM data is © OpenStreetMap contributors, ODbL.
 //
-// Every region is built the same way. Sessions keep a unit's place in the list, so a new region goes last.
+// Every region is built the same way, by Georgia's official division: where OpenStreetMap has two outlines, the one
+// marked claimed_by=Georgia. Sessions keep a unit's place in the list, so the units as they were before a change are
+// kept under "before", for sessions made then: "osmBefore" is a unit's earlier outline, the group "before" holds
+// units the lists no longer have, and "added" marks units the lists did not have.
 //
 // Neighbours share their border ways in OSM. Each way is simplified once, before the rings are put
 // together, so two neighbouring pieces keep exactly the same edge.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const here = dirname(new URL(import.meta.url).pathname);
@@ -22,19 +28,33 @@ const tbilisi = regions.find((r) => r.id === 'ge_tbilisi');
 municipalities.push({ id: 'ge_m_tbilisi', ka: tbilisi.ka, en: tbilisi.en, osm: tbilisi.osm });
 
 const TOLERANCE = 0.0025; // degrees, about 250 m: under a pixel even for one region on a phone
-const ids = [...regions, ...municipalities].map((s) => s.osm);
+const gone = shapes.filter((s) => s.group === 'before');
+const ids = [...regions, ...municipalities, ...gone].flatMap((s) => [s.osm, s.osmBefore ?? s.osm]);
 
-const query = `[out:json][timeout:300];relation(id:${[...new Set(ids)].join(',')});out geom;`;
-const response = await fetch('https://overpass-api.de/api/interpreter', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-Edu-Georgia/geoclass)',
-  },
-  body: new URLSearchParams({ data: query }),
-});
-if (!response.ok) throw new Error(`Overpass: ${response.status} ${await response.text()}`);
-const relations = new Map((await response.json()).elements.filter((e) => e.type === 'relation').map((r) => [r.id, r]));
+const target = resolve(here, '../assets/ge_units.json');
+const saved = process.argv[2];
+
+async function download() {
+  const query = `[out:json][timeout:300];relation(id:${[...new Set(ids)].join(',')});out geom;`;
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-Edu-Georgia/geoclass)',
+    },
+    body: new URLSearchParams({ data: query }),
+  });
+  if (!response.ok) throw new Error(`Overpass: ${response.status} ${await response.text()}`);
+  return response.json();
+}
+
+const answer = saved ? JSON.parse(readFileSync(saved, 'utf8')) : await download();
+const relations = new Map(answer.elements.filter((e) => e.type === 'relation').map((r) => [r.id, r]));
+const asset = saved && existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) : { regions: [], municipalities: [] };
+const current = new Map([...asset.regions, ...asset.municipalities].map((u) => [u.id, u.rings]));
+
+/** A unit's outline: from the answer, or, when a saved answer doesn't have it, the one in the asset. */
+const outline = (s) => (relations.has(s.osm) || !current.has(s.id) ? rings(s.osm) : current.get(s.id));
 
 /** Douglas-Peucker with both ends kept, so simplified ways still join. */
 function simplify(points) {
@@ -119,7 +139,7 @@ function inside([x, y], ring) {
 }
 const inRings = (pt, rs) => rs.reduce((c, r) => c !== inside(pt, r), false);
 
-const regionRings = new Map(regions.map((r) => [r.id, rings(r.osm)]));
+const regionRings = new Map(regions.map((r) => [r.id, outline(r)]));
 
 /** The region a municipality lies in: most of a grid of its inner points fall in it. */
 function regionOf(rs) {
@@ -137,17 +157,24 @@ function regionOf(rs) {
   return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+const unit = (s, rs) => ({ id: s.id, ka: s.ka, en: s.en, rings: rs });
+const municipality = (m, rs) => {
+  const region = m.id === 'ge_m_tbilisi' ? 'ge_tbilisi' : regionOf(rs);
+  if (!region) throw new Error(`${m.id}: in no region`);
+  return { id: m.id, ka: m.ka, en: m.en, region, rings: rs };
+};
+const changed = (list) => list.filter((s) => s.osmBefore);
+
 const out = {
-  regions: regions.map((r) => ({ id: r.id, ka: r.ka, en: r.en, rings: regionRings.get(r.id) })),
-  municipalities: municipalities.map((m) => {
-    const rs = rings(m.osm);
-    const region = m.id === 'ge_m_tbilisi' ? 'ge_tbilisi' : regionOf(rs);
-    if (!region) throw new Error(`${m.id}: in no region`);
-    return { id: m.id, ka: m.ka, en: m.en, region, rings: rs };
-  }),
+  regions: regions.map((r) => unit(r, regionRings.get(r.id))),
+  municipalities: municipalities.map((m) => municipality(m, outline(m))),
+  before: {
+    regions: [...changed(regions).map((r) => unit(r, rings(r.osmBefore))), ...gone.map((r) => unit(r, rings(r.osm)))],
+    municipalities: changed(municipalities).map((m) => municipality(m, rings(m.osmBefore))),
+    added: municipalities.filter((m) => m.added).map((m) => m.id),
+  },
 };
 
-const target = resolve(here, '../assets/ge_units.json');
 writeFileSync(target, JSON.stringify(out));
 const count = (xs) => xs.reduce((n, x) => n + x.rings.reduce((m, r) => m + r.length, 0), 0);
 console.log(`${out.regions.length} regions (${count(out.regions)} points), ${out.municipalities.length} municipalities (${count(out.municipalities)} points)`);

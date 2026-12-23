@@ -1,7 +1,9 @@
 // Downloads the OpenStreetMap boundaries that tool/plate_shapes.json names by "osm" (a relation id)
 // and writes them as GeoJSON for tool/build_plates.mjs:
 //
-//   node tool/fetch_osm.mjs osm_boundaries.geojson
+//   node tool/fetch_osm.mjs osm_boundaries.geojson [answer.json]
+//
+// With a saved Overpass answer ("out geom") nothing is downloaded: only the relations in it are written.
 //
 // Uses the public Overpass API once, when the plates are rebuilt; the app itself never calls it.
 // OSM data is © OpenStreetMap contributors, ODbL.
@@ -18,17 +20,21 @@ const ids = JSON.parse(readFileSync(resolve(here, 'plate_shapes.json'), 'utf8'))
   .filter((s) => s.osm)
   .map((s) => s.osm);
 
-const query = `[out:json][timeout:300];relation(id:${ids.join(',')});out geom;`;
-const response = await fetch('https://overpass-api.de/api/interpreter', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-Edu-Georgia/geoclass)',
-  },
-  body: new URLSearchParams({ data: query }),
-});
-if (!response.ok) throw new Error(`Overpass: ${response.status} ${await response.text()}`);
-const { elements } = await response.json();
+async function download() {
+  const query = `[out:json][timeout:300];relation(id:${ids.join(',')});out geom;`;
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'User-Agent': 'GeoClass-build-tool/1.0 (+https://github.com/GIS-Edu-Georgia/geoclass)',
+    },
+    body: new URLSearchParams({ data: query }),
+  });
+  if (!response.ok) throw new Error(`Overpass: ${response.status} ${await response.text()}`);
+  return response.json();
+}
+const saved = process.argv[3];
+const { elements } = saved ? JSON.parse(readFileSync(saved, 'utf8')) : await download();
 
 const key = ([lon, lat]) => `${lon},${lat}`;
 

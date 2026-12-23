@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.6.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.6.1). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.6.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.6.1). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -214,7 +214,9 @@ node tool/build_plates.mjs ne_50m_admin_0_countries.geojson osm_boundaries.geojs
 
 An entry takes `countries` (ADM0_A3 codes, joined into one shape), `continent`, `osm` (a relation id) or `file`: a GeoJSON of your own in WGS84, for example a municipality exported from QGIS, with the path relative to `tool/`. `largestOnly` keeps only the biggest piece (Akhmeta's winter pastures in Shiraki, for instance, would shrink the rest). Small islands are left out.
 
-All of Georgia takes part in every game by the same rules: Abkhazia and the Tskhinvali Region are regions like the others, with the same kind of record in `tool/plate_shapes.json`, `assets/plates.json` and `assets/ge_units.json`, and no code names or filters them (`test/equal_territories_test.dart` checks each game). The list has the municipalities OpenStreetMap holds Georgian boundaries for; it has none inside these two regions, only de facto districts, which GeoClass doesn't use.
+All of Georgia takes part in every game by the same rules, and it is divided the way Georgia divides it: twelve regions with Tbilisi and Abkhazia, and the municipalities of Akhalgori, Java, Eredvi, Kurta, Tighva and Tskhinvali in their regions. Where OpenStreetMap has two outlines of a unit, GeoClass takes the one marked `claimed_by=Georgia`; de facto districts are not used. No code names or filters a territory (`test/equal_territories_test.dart` checks each game). Abkhazia is one unit at the municipality level: the list has no municipalities for it. The outlines are simplified, and the changed data stays under the ODbL.
+
+When units change, `assets/ge_units.json` keeps the earlier ones under `before`: a session made then is played on the map it was made with.
 
 ## Map puzzle
 
@@ -455,14 +457,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.6.0},
+  version     = {1.6.1},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.6.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.6.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 

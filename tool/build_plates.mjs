@@ -1,6 +1,9 @@
 // Builds assets/plates.json, the outlines hidden in the colour plates.
 //
 //   node tool/build_plates.mjs ne_50m_admin_0_countries.geojson osm_boundaries.geojson
+//   node tool/build_plates.mjs --keep osm_boundaries.geojson
+//
+// --keep builds only the shapes the OSM file has; the rest stay as they are in the asset.
 //
 // The countries file is Natural Earth's (public domain), from
 // https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
@@ -17,7 +20,8 @@ if (!countriesFile) {
   console.error('usage: node tool/build_plates.mjs ne_50m_admin_0_countries.geojson [osm_boundaries.geojson]');
   process.exit(1);
 }
-const countries = JSON.parse(readFileSync(countriesFile, 'utf8')).features;
+const keep = countriesFile === '--keep';
+const countries = keep ? [] : JSON.parse(readFileSync(countriesFile, 'utf8')).features;
 const osm = osmFile ? JSON.parse(readFileSync(osmFile, 'utf8')).features : [];
 const shapes = JSON.parse(readFileSync(resolve(here, 'plate_shapes.json'), 'utf8'));
 
@@ -90,8 +94,15 @@ function source(shape) {
   return picked;
 }
 
+const target = resolve(here, '../assets/plates.json');
+const kept = new Map(keep ? JSON.parse(readFileSync(target, 'utf8')).map((s) => [s.id, s]) : []);
+
 const out = [];
 for (const shape of shapes) {
+  if (kept.has(shape.id) && !osm.some((f) => f.properties.osm === shape.osm)) {
+    out.push(kept.get(shape.id));
+    continue;
+  }
   let parts = source(shape).flatMap((f) => rings(f.geometry));
   // Russia crosses 180°: its far east is moved next to the rest.
   if (shape.unwrap) parts = parts.map((r) => r.map(([lon, lat]) => [lon < 0 ? lon + 360 : lon, lat]));
@@ -116,6 +127,5 @@ for (const shape of shapes) {
   console.log(shape.id.padEnd(16), `${polys.length} parts`, `${polys.reduce((n, p) => n + p.length, 0)} points`);
 }
 
-const target = resolve(here, '../assets/plates.json');
 writeFileSync(target, JSON.stringify(out));
 console.log(`${out.length} shapes, ${readFileSync(target).length} bytes → assets/plates.json`);

@@ -25,8 +25,13 @@ class ThematicBase {
   const ThematicBase(this.units, this.areas, this.others);
 
   factory ThematicBase.of(GeoUnits all, ThematicSettings s) {
-    final level = levelUnits(all, s.level);
-    final byId = {for (final u in level) u.id: u};
+    var level = levelUnits(all, s.level);
+    var byId = {for (final u in level) u.id: u};
+    // A session with a unit the map no longer has was made with the map as it was before.
+    if (all.before case final before? when !s.units.every(byId.containsKey)) {
+      level = levelUnits(before, s.level);
+      byId = {for (final u in level) u.id: u};
+    }
     final units = [for (final id in s.units) byId[id]];
     final listed = s.units.toSet();
     return ThematicBase(

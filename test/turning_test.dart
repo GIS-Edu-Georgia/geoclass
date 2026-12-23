@@ -17,8 +17,8 @@ void main() {
   };
 
   test('every place takes part, and the points are apart from each other', () {
-    expect(maps['regions']!.places, hasLength(13));
-    expect(maps['regions']!.points, hasLength(13));
+    expect(maps['regions']!.places, hasLength(12));
+    expect(maps['regions']!.points, hasLength(11));
     expect(maps.length, greaterThan(8));
     for (final MapEntry(key: id, value: m) in maps.entries) {
       final used = {for (final p in m.points) ...p.places};
@@ -45,12 +45,11 @@ void main() {
 
   test('each region has a centre, named in both languages', () {
     expect(data.centres.keys.toSet(), {for (final r in units.regions) r.id});
-    expect(maps['centres']!.names.map((n) => n.ka).toSet(), hasLength(13));
-    expect(maps['regions']!.names.map((n) => n.en), contains('Tskhinvali Region'));
+    expect(maps['centres']!.names.map((n) => n.ka).toSet(), hasLength(12));
   });
 
   test('a turn moves three names round and back', () {
-    final g = NamesGame.mixed(13, [for (final p in maps['regions']!.points) p.places], 5, Random(1));
+    final g = NamesGame.mixed(12, [for (final p in maps['regions']!.points) p.places], 5, Random(1));
     final before = [...g.at];
     final [a, b, c] = g.triples[4];
     g.turn(4, clockwise: true);

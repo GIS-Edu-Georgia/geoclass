@@ -29,7 +29,10 @@ class GeoUnit {
 
 class GeoUnits {
   final List<GeoUnit> regions, municipalities;
-  const GeoUnits(this.regions, this.municipalities);
+
+  /// The same map as it was before units last changed, for sessions made then; null in that map itself.
+  final GeoUnits? before;
+  const GeoUnits(this.regions, this.municipalities, {this.before});
 
   GeoUnit? region(String id) => regions.where((r) => r.id == id).firstOrNull;
   List<GeoUnit> municipalitiesOf(String region) => [
@@ -55,7 +58,25 @@ class GeoUnits {
 GeoUnits parseGeoUnits(String text) {
   final j = jsonDecode(text) as Map<String, dynamic>;
   List<GeoUnit> list(String key) => [for (final u in j[key] as List) GeoUnit.fromJson(u as Map<String, dynamic>)];
-  return GeoUnits(list('regions'), list('municipalities'));
+  final regions = list('regions'), municipalities = list('municipalities');
+  final b = j['before'] as Map<String, dynamic>?;
+  if (b == null) return GeoUnits(regions, municipalities);
+  final added = (b['added'] as List).toSet();
+  // The units that changed take their old outlines in their old places; those the lists lost come last, as they did.
+  List<GeoUnit> old(List<GeoUnit> now, String key) {
+    final was = {for (final u in b[key] as List) u['id'] as String: GeoUnit.fromJson(u as Map<String, dynamic>)};
+    return [
+      for (final u in now)
+        if (!added.contains(u.id)) was.remove(u.id) ?? u,
+      ...was.values,
+    ];
+  }
+
+  return GeoUnits(
+    regions,
+    municipalities,
+    before: GeoUnits(old(regions, 'regions'), old(municipalities, 'municipalities')),
+  );
 }
 
 Future<GeoUnits>? _loading;
@@ -273,7 +294,19 @@ const _maxBoardPx = 1600.0;
 }
 
 /// Cuts the puzzle. The same settings give the same pieces on every device.
+///
+/// The server keeps a session's number of pieces: one whose number the map no longer gives was made with the map as
+/// it was before, and is played on that.
 PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
+  final before = units.before;
+  if (before == null) return _buildBoard(units, spec);
+  if (spec.area != 'georgia' && units.region(spec.area) == null) return _buildBoard(before, spec);
+  final board = _buildBoard(units, spec);
+  final fits = spec.pieces == 0 || board.pieces.length + board.later.length == spec.pieces;
+  return fits ? board : _buildBoard(before, spec);
+}
+
+PuzzleBoard _buildBoard(GeoUnits units, PuzzleSpec spec) {
   final georgia = spec.area == 'georgia';
   final (:cover, :zoom, bounds: bz) = _area(units, spec);
 
@@ -311,7 +344,7 @@ PuzzleBoard buildBoard(GeoUnits units, PuzzleSpec spec) {
   }
   final all = [for (final (i, u) in cut.indexed) piece(i, u)];
   _colour(all);
-  // The server keeps a session's number of pieces: one made earlier is played with the pieces it has.
+  // A session made with fewer units is played with the pieces it has.
   final count = spec.pieces > 0 ? min(spec.pieces, all.length) : all.length;
   return PuzzleBoard(spec, size, zoom, origin, all.sublist(0, count), all.sublist(count), const []);
 }

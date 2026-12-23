@@ -74,7 +74,7 @@ void main() {
   testWidgets('names: a touch on the map picks the nearest point', (t) async {
     await show(t, names(TurningLevel.easy));
     final state = t.state<NamesPageState>(find.byType(NamesPage));
-    for (final i in [0, 5, 12]) {
+    for (final i in [0, 5, 10]) {
       await t.tapAt(state.onScreen(regions.points[i].at));
       await t.pumpAndSettle();
       expect(state.point, i);
@@ -85,20 +85,20 @@ void main() {
     const s = S('ka');
     await show(t, names(TurningLevel.easy));
     final right = t.state<NamesPageState>(find.byType(NamesPage)).game.right;
-    expect(find.text(s.f('turning_right_names', [right, 13])), findsOneWidget);
+    expect(find.text(s.f('turning_right_names', [right, 12])), findsOneWidget);
     expect(find.byKey(const Key('turning_check')), findsNothing);
     await t.pumpWidget(const SizedBox());
     await show(t, names(TurningLevel.medium));
-    expect(find.textContaining(' / 13'), findsNothing);
+    expect(find.textContaining(' / 12'), findsNothing);
     await tap(t, 'turning_check');
-    expect(find.textContaining(' / 13'), findsOneWidget);
+    expect(find.textContaining(' / 12'), findsOneWidget);
     await tap(t, 'turning_next');
     await tap(t, 'turning_left');
-    expect(find.textContaining(' / 13'), findsNothing);
+    expect(find.textContaining(' / 12'), findsNothing);
     await t.pumpWidget(const SizedBox());
     await show(t, names(TurningLevel.hard));
     expect(find.byKey(const Key('turning_check')), findsNothing);
-    expect(find.textContaining(' / 13'), findsNothing);
+    expect(find.textContaining(' / 12'), findsNothing);
   });
 
   /// Turns the way the mixing went, backwards, found by trying: two turns are few enough.

@@ -170,7 +170,11 @@ List<TurningPoint> _points(List<PuzzlePiece> places) {
     final third = longest(next, {i, next}) ?? longest(i, {i, next});
     if (third == null) continue;
     final border = borders[i][next]!;
-    points.add((at: border[border.length ~/ 2], places: clockwise([i, next, third])));
+    // The middle of the border, unless another point is so near that a finger can't tell them apart.
+    double apart(Offset v) => points.fold(double.infinity, (d, p) => min(d, (p.at - v).distance));
+    final middle = border[border.length ~/ 2];
+    final at = apart(middle) >= 20 ? middle : border.reduce((a, b) => apart(a) >= apart(b) ? a : b);
+    points.add((at: at, places: clockwise([i, next, third])));
     covered.addAll([i, next, third]);
   }
   return points;

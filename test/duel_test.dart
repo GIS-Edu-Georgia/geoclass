@@ -133,7 +133,7 @@ void main() {
 
     test('all regions and municipalities of Georgia are asked', () {
       expect(DuelMap.of('ge_regions', world, units).asked.map((r) => r.id), units.regions.map((r) => r.id));
-      expect(DuelMap.of('ge_municipalities', world, units).asked, hasLength(66));
+      expect(DuelMap.of('ge_municipalities', world, units).asked, hasLength(71));
     });
 
     test('borders by international recognition', () {
@@ -595,7 +595,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final page = tester.widget<DuelPage>(find.byType(DuelPage));
       expect(page.names, ['ანა', 'მოსწავლე 2']);
-      expect((page.seconds, page.map.asked.length), (45, 13));
+      expect((page.seconds, page.map.asked.length), (45, 12));
       expect(tester.takeException(), isNull);
     });
   });

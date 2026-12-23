@@ -16,8 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
 
-  test('Georgia: 13 regions, the municipalities each in a region', () {
-    expect(units.regions, hasLength(13));
+  test('Georgia: 12 regions, the municipalities each in a region', () {
+    expect(units.regions, hasLength(12));
     expect(units.municipalities.length, greaterThanOrEqualTo(64));
     final regions = units.regions.map((r) => r.id).toSet();
     for (final m in units.municipalities) {
@@ -45,7 +45,7 @@ void main() {
       final again = buildBoard(units, spec);
       expect(again.pieces.map((p) => p.bounds), board.pieces.map((p) => p.bounds));
     }
-    expect(buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1)).pieces, hasLength(13));
+    expect(buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1)).pieces, hasLength(12));
     // A region without municipalities in the data is one piece among them.
     final all = buildBoard(units, const PuzzleSpec(kind: 'municipalities', seed: 1));
     final whole = units.regions.where((r) => units.municipalitiesOf(r.id).isEmpty).map((r) => r.id);
@@ -181,7 +181,7 @@ void widgetTests(GeoUnits units) {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text(_s.f('puzzle_pieces', [13])), findsOneWidget);
+    expect(find.text(_s.f('puzzle_pieces', [12])), findsOneWidget);
 
     await tester.tap(find.text(_s['puzzle_kind_municipalities']));
     await tester.pumpAndSettle();

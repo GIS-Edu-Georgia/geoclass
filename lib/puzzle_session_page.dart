@@ -66,7 +66,7 @@ class _PuzzleSessionPageState extends SessionPageState<PuzzleSessionPage> {
     if (!mounted) return;
     setState(() {
       _board = board;
-      _regionNames = {for (final r in units.regions) r.id: r.name(lang)};
+      _regionNames = {for (final r in [...?units.before?.regions, ...units.regions]) r.id: r.name(lang)};
     });
     final (art, map) = await puzzleArt(board);
     if (!mounted) {

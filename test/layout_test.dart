@@ -39,7 +39,7 @@ void main() {
   test('a legend gives each unit its own colour; regions with two municipalities or more', () {
     final legend = makeLegend(13, Random(1));
     expect(legend.toSet(), hasLength(13));
-    expect(layoutUnits(units, 'georgia'), hasLength(13));
+    expect(layoutUnits(units, 'georgia'), hasLength(12));
     final regions = layoutRegions(units).map((r) => r.id);
     expect(regions, contains('ge_imereti'));
     expect(regions, isNot(contains('ge_tbilisi')));

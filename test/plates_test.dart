@@ -29,7 +29,8 @@ void main() {
       for (final x in shapes) {
         expect(x.ka, isNotEmpty, reason: x.id);
         expect(x.en, isNotEmpty, reason: x.id);
-        expect(plateGroups, contains(x.group));
+        // 'before': no longer in any group; only decks made earlier have it.
+        expect([...plateGroups, 'before'], contains(x.group));
         expect(x.polys, isNotEmpty, reason: x.id);
         for (final p in x.polys.expand((r) => r)) {
           expect(p.dx.abs() <= 1.001 && p.dy.abs() <= 1.001, isTrue, reason: x.id);
@@ -102,7 +103,7 @@ void main() {
   });
 
   test('Georgia: every region and the municipalities, with Georgian names', () {
-    expect(shapes.where((x) => x.group == 'ge_region'), hasLength(13));
+    expect(shapes.where((x) => x.group == 'ge_region'), hasLength(12));
     expect(shapes.where((x) => x.group == 'ge_municipality').length, greaterThanOrEqualTo(60));
     final names = {for (final x in shapes) x.id: x.ka};
     expect(names['ge_m_keda'], 'ქედა');

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/coordinates_setup_page.dart';
 import 'package:geoclass/evidence_setup_page.dart';
@@ -12,8 +13,8 @@ import 'package:geoclass/puzzle.dart';
 import 'package:geoclass/thematic/thematic.dart';
 import 'package:geoclass/thematic/thematic_map.dart';
 
-/// All of Georgia takes part in every game by the same rules. Each check runs for Abkhazia and for the Tskhinvali
-/// Region on its own, and for an ordinary region beside them.
+/// All of Georgia takes part in every game by the same rules, divided the way Georgia divides it. Each check runs for
+/// Abkhazia, for Shida Kartli with Tskhinvali in it, and for an ordinary region beside them.
 void main() {
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
   final shapes = parsePlateShapes(File('assets/plates.json').readAsStringSync());
@@ -21,7 +22,7 @@ void main() {
 
   for (final (id, ka, en, town, km2) in const [
     ('ge_abkhazia', 'აფხაზეთი', 'Abkhazia', 'სოხუმი', 8660.0),
-    ('ge_tskhinvali_region', 'ცხინვალის რეგიონი', 'Tskhinvali Region', 'ცხინვალი', 3855.0),
+    ('ge_shida_kartli', 'შიდა ქართლი', 'Shida Kartli', 'ცხინვალი', 5670.0),
     ('ge_kakheti', 'კახეთი', 'Kakheti', 'თელავი', 11310.0),
   ]) {
     group(en, () {
@@ -30,7 +31,7 @@ void main() {
 
       test('data: a region like the others, of the right size, with no holes', () {
         final raw = jsonDecode(File('assets/ge_units.json').readAsStringSync()) as Map<String, dynamic>;
-        expect(raw.keys, unorderedEquals(['regions', 'municipalities']));
+        expect(raw.keys, unorderedEquals(['regions', 'municipalities', 'before']));
         final records = raw['regions'] as List;
         expect((records[at] as Map).keys, (records.first as Map).keys);
         expect(units.region(id)!.ka, ka);
@@ -147,15 +148,118 @@ void main() {
     }
   });
 
-  test('sessions made with 12 regions still work: their pieces and colours keep their places', () {
-    final before = buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1, pieces: 12));
-    expect(before.pieces.map((p) => p.id), units.regions.take(12).map((r) => r.id));
-    expect(before.later.map((p) => p.id), units.regions.skip(12).map((r) => r.id));
-    final towns = buildBoard(units, const PuzzleSpec(kind: 'municipalities', seed: 1, pieces: 65));
-    expect(towns.pieces, hasLength(65));
-    expect(towns.pieces.last.id, 'ge_abkhazia');
-    final map = SheetMap.of(units, 'georgia', legend: 12);
-    expect(map.units, hasLength(12));
-    expect(map.later, hasLength(1));
+  test('Georgia is divided the way Georgia divides it: each town in its region and municipality', () {
+    String? of(List<GeoUnit> list, double lat, double lon) =>
+        list.where((u) => insideRings(Offset(lon, lat), u.rings)).map((u) => u.en).singleOrNull;
+    for (final (town, lat, lon, region) in const [
+      ('Tskhinvali', 42.228, 43.966, 'Shida Kartli'),
+      ('Java', 42.390, 43.924, 'Shida Kartli'),
+      ('Eredvi', 42.245, 44.02, 'Shida Kartli'),
+      ('Akhalgori', 42.124, 44.483, 'Mtskheta-Mtianeti'),
+      ('Oni', 42.52, 43.65, 'Racha-Lechkhumi and Kvemo Svaneti'), // Kvaisa
+    ]) {
+      expect(of(units.regions, lat, lon), region, reason: town);
+      expect(of(units.municipalities, lat, lon), town);
+    }
+    expect(units.regions, hasLength(12));
+    expect(units.municipalities, hasLength(70));
+    expect(units.municipalitiesOf('ge_shida_kartli'), hasLength(9));
+    expect(units.municipalitiesOf('ge_mtskheta_mtianeti'), hasLength(5));
+  });
+
+  test('the regions cover the same ground as before, and municipalities fill their regions', () {
+    double km2(Iterable<GeoUnit> list) => list.fold(0, (sum, u) => sum + unitAreaKm2(u));
+    expect(km2(units.regions), closeTo(km2(units.before!.regions), 1));
+    for (final r in units.regions) {
+      final own = units.municipalitiesOf(r.id);
+      if (own.isNotEmpty) expect(km2(own), closeTo(unitAreaKm2(r), 1), reason: r.id);
+    }
+    // Every other unit is the very one it was.
+    for (final (now, was) in [
+      (units.regions, units.before!.regions),
+      (units.municipalities, units.before!.municipalities),
+    ]) {
+      final old = {for (final u in was) u.id: u};
+      final same = now.where((u) => old[u.id] != null && listEquals(old[u.id]!.rings.first, u.rings.first));
+      expect(same, hasLength(now == units.regions ? 8 : 62));
+    }
+  });
+
+  group('sessions made before the regions were joined', () {
+    final before = units.before!;
+
+    test('a puzzle has the pieces it was made with, in their places', () {
+      final regions = buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1, pieces: 13));
+      expect(regions.pieces.map((p) => p.id), before.regions.map((r) => r.id));
+      expect(regions.later, isEmpty);
+      final towns = buildBoard(units, const PuzzleSpec(kind: 'municipalities', seed: 1, pieces: 66));
+      expect(towns.pieces.map((p) => p.id), before.allMunicipalities.map((r) => r.id));
+      final older = buildBoard(units, const PuzzleSpec(kind: 'municipalities', seed: 1, pieces: 65));
+      expect(older.pieces, hasLength(65));
+      expect(older.pieces.last.id, 'ge_abkhazia');
+      expect(older.later, hasLength(1));
+      final own = buildBoard(
+        units,
+        const PuzzleSpec(kind: 'municipalities', area: 'ge_shida_kartli', seed: 1, pieces: 4),
+      );
+      expect(own.pieces.map((p) => p.id), before.municipalitiesOf('ge_shida_kartli').map((m) => m.id));
+      expect(own.later, isEmpty);
+    });
+
+    test('hexagons and a jigsaw of a region that changed or is gone', () {
+      for (final area in before.regions.map((r) => r.id)) {
+        for (final kind in ['hex', 'grid']) {
+          PuzzleSpec spec(int pieces) =>
+              PuzzleSpec(kind: kind, area: area, rows: 5, cols: 5, seed: 1, look: 'color', pieces: pieces);
+          final made = buildBoard(before, spec(0)).pieces.length;
+          expect(buildBoard(units, spec(made)).pieces, hasLength(made), reason: '$area $kind');
+        }
+      }
+    });
+
+    test('12 regions, as first made, are the 12 of now', () {
+      final board = buildBoard(units, const PuzzleSpec(kind: 'regions', seed: 1, pieces: 12));
+      expect(board.pieces.map((p) => p.id), units.regions.map((r) => r.id));
+      expect(board.later, isEmpty);
+    });
+
+    test('a sheet can still be coloured in full', () {
+      final map = SheetMap.of(units, 'georgia', legend: 13);
+      expect(map.units.map((u) => u.id), before.regions.map((r) => r.id));
+      final legend = makeLegend(13, Random(3));
+      expect(layoutScore(legend, Sheet(List.of(legend), [])), 70);
+      expect(SheetMap.of(units, 'ge_shida_kartli', legend: 4).units, hasLength(4));
+      expect(SheetMap.of(units, 'georgia').units, hasLength(12));
+      expect(SheetMap.of(units, 'georgia', legend: 12).later, isEmpty);
+    });
+
+    test('a thematic map colours every unit of its table', () {
+      for (final level in thematicLevels) {
+        final was = levelUnits(before, level);
+        final table = readTable(utf8.encode(sampleCsv(was, 'ka')), 'areas.csv');
+        final m = matchUnits(table, was);
+        final st = settingsFrom(
+          table: table,
+          level: level,
+          title: '',
+          mode: 'free',
+          rowUnits: m.units,
+          columns: [1],
+          kinds: ['count'],
+        );
+        final base = ThematicBase.of(units, st);
+        expect(base.units, isNot(contains(null)));
+        expect(base.others, isEmpty);
+      }
+    });
+
+    test('a colour plate of a unit the games no longer have still has its outline, and no new deck takes it', () {
+      final gone = shapes.where((x) => !plateGroups.contains(x.group)).toList();
+      expect(gone, hasLength(1));
+      expect(before.regions.map((r) => r.id), contains(gone.single.id));
+      expect(units.region(gone.single.id), isNull);
+      final deck = makeDeck(shapes, plateGroups.toSet(), shapes.length, 'mix', Random(1));
+      expect(deck.map((p) => p.shape), isNot(contains(gone.single.id)));
+    });
   });
 }

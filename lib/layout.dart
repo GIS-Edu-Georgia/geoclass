@@ -8,7 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'puzzle.dart' show GeoUnit, GeoUnits, canvasFont, insideRings, mercator;
 
-/// The colours a legend gives out: thirteen, one for each of Georgia's regions, that stay apart from each other, on screen and on paper.
+/// The colours a legend gives out: thirteen, enough for each of Georgia's regions to have its own, that stay apart from each other, on screen and on paper.
 const layoutPalette = [
   Color(0xFFE6194B),
   Color(0xFF3CB44B),
@@ -148,9 +148,14 @@ class SheetMap {
 
   const SheetMap(this.units, this.rings, this.later, this.frame, this.world, this.scaleDenominator);
 
-  /// [legend]: how many colours a session's legend has; left out, every unit of the area takes part.
+  /// [legend]: how many colours a session's legend has; left out, every unit of the area takes part. A session whose
+  /// number the map no longer gives was made with the map as it was before, and is drawn on that.
   factory SheetMap.of(GeoUnits all, String area, {int? legend}) {
-    final shown = layoutUnits(all, area);
+    final now = layoutUnits(all, area);
+    final before = all.before;
+    final shown = before == null || (legend ?? now.length) == now.length && now.isNotEmpty
+        ? now
+        : layoutUnits(before, area);
     final count = min(legend ?? shown.length, shown.length);
     final units = shown.sublist(0, count);
     final frame = Rect.fromLTWH(mapFrame.left, mapFrame.top * pageAspect, mapFrame.width, mapFrame.height * pageAspect);
