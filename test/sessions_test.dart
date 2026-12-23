@@ -9,6 +9,7 @@ import 'package:geoclass/models.dart';
 import 'package:geoclass/sessions/create_session_page.dart';
 import 'package:geoclass/sessions/session_filters.dart';
 import 'package:geoclass/sessions/session_widgets.dart';
+import 'package:geoclass/turning/turning_setup_page.dart';
 
 SessionInfo session(
   String id,
@@ -227,6 +228,19 @@ void main() {
       expect(find.byKey(const Key('create_game_duel')), findsOneWidget);
       expect(results, isEmpty);
     });
+
+    for (final game in ['turning', 'rings']) {
+      testWidgets('$game opens at once, without a session', (t) async {
+        final results = await open(t);
+        await t.ensureVisible(find.byKey(Key('create_game_$game')));
+        await t.tap(find.byKey(Key('create_game_$game')));
+        await t.pumpAndSettle();
+        expect(t.widget<TurningSetupPage>(find.byType(TurningSetupPage)).rings, game == 'rings');
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        expect(results, isEmpty);
+      });
+    }
 
     testWidgets('cancel returns nothing', (t) async {
       final results = await open(t);

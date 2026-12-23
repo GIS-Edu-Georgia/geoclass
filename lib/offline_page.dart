@@ -140,6 +140,7 @@ class _OfflinePageState extends State<OfflinePage> {
                 _list('offline_works', Icons.wifi_off, goodColour(context), [
                   'offline_works_screen',
                   'offline_works_duel',
+                  'offline_works_turning',
                   'offline_works_mode',
                   'offline_works_queue',
                   'offline_works_app',

@@ -20,7 +20,7 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 ## Games
 
-Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order* can also be played together on the big screen, without a session.
+Every game but the map duel, *Turning names* and *Map rings* runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order* can also be played together on the big screen, without a session.
 
 ### Maps and coordinates
 
@@ -36,6 +36,8 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Map puzzle | Put Georgia together from its regions or municipalities | The shapes and positions of regions and municipalities |
 | Map layout | Colour the units by a legend, place title, north arrow, legend, scale and grid, print on A4 | The parts of a map, scale, grids and care with detail |
 | Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
+| Turning names | Turn the names round the points where three places meet, until each is on its own place | Where the regions, their centres and the municipalities lie, and which are neighbours |
+| Map rings | Turn the rings of a round map until its roads and rivers join up, then name the place | Following lines on a map, recognising a place from its rivers, coast and roads |
 | Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
 
 ### GIS lab: terrain, water and data
@@ -262,6 +264,19 @@ The world is `assets/world.json`: Natural Earth 1:10m in its Ukrainian point of 
 node tool/build_world.mjs ne_10m_admin_0_countries_ukr.geojson ne_50m_admin_0_countries.geojson
 ```
 
+## Turning names and Map rings
+
+Two puzzles turned like a Rubik's cube, on one device or a big screen. Like the map duel they are in the teacher's list of games and open right away: no session, no server, nothing stored. Each has three levels, undo and a new start. The rules are in `lib/turning/turning.dart`.
+
+- **Turning names.** The names of the regions, of their administrative centres or of one region's municipalities are mixed up on the map. A point turns the three names around it. The points come from the outlines (`assets/ge_units.json`): wherever three places meet, plus one on the border of a place that meets no two others, so every place takes part. The names are mixed only by such turns, so they can always be put right.
+- **Map rings.** The middle of a round map stands still with north up; three or four rings around it are turned. On the hard level a ring takes the next outer one with it, so it is solved from the inside out. Then the students say which of four places it is.
+
+The eight round maps (`assets/rings/`) carry no names. They are drawn from local copies of OpenStreetMap ([Geofabrik](https://download.geofabrik.de/)'s extract) and NASA SRTMGL1:
+
+```bash
+python3 tool/rings/build_ring_maps.py georgia-latest-free.shp srtm_hgt_dir
+```
+
 ## Put in order
 
 Students see the names of 4 to 6 places, shuffled, and drag them into order: north to south, south to north, west to east or east to west. The teacher picks the map (the world, a continent, the regions or the municipalities of Georgia), the direction and up to 10 questions. The app chooses the places and never takes two that lie too close to order without doubt; the teacher can swap any of them.
@@ -418,6 +433,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`) and the map duel (`assets/world.json`).
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
+- Round maps in Map rings (`assets/rings/`): © OpenStreetMap contributors (ODbL); hill shading from NASA SRTMGL1 (public domain).
 - Satellite pictures in the time-lapse: Landsat, courtesy of the U.S. Geological Survey (public domain); Sentinel-2, contains modified Copernicus Sentinel data.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).

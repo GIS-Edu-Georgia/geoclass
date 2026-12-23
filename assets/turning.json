@@ -1,0 +1,114 @@
+{
+ "centres": {
+  "ge_abkhazia": {
+   "ka": "სოხუმი",
+   "en": "Sokhumi"
+  },
+  "ge_adjara": {
+   "ka": "ბათუმი",
+   "en": "Batumi"
+  },
+  "ge_guria": {
+   "ka": "ოზურგეთი",
+   "en": "Ozurgeti"
+  },
+  "ge_imereti": {
+   "ka": "ქუთაისი",
+   "en": "Kutaisi"
+  },
+  "ge_kakheti": {
+   "ka": "თელავი",
+   "en": "Telavi"
+  },
+  "ge_kvemo_kartli": {
+   "ka": "რუსთავი",
+   "en": "Rustavi"
+  },
+  "ge_mtskheta_mtianeti": {
+   "ka": "მცხეთა",
+   "en": "Mtskheta"
+  },
+  "ge_racha_lechkhumi_and_kvemo_svaneti": {
+   "ka": "ამბროლაური",
+   "en": "Ambrolauri"
+  },
+  "ge_samegrelo_upper_svaneti": {
+   "ka": "ზუგდიდი",
+   "en": "Zugdidi"
+  },
+  "ge_samtskhe_javakheti": {
+   "ka": "ახალციხე",
+   "en": "Akhaltsikhe"
+  },
+  "ge_shida_kartli": {
+   "ka": "გორი",
+   "en": "Gori"
+  },
+  "ge_tbilisi": {
+   "ka": "თბილისი",
+   "en": "Tbilisi"
+  },
+  "ge_tskhinvali_region": {
+   "ka": "ცხინვალი",
+   "en": "Tskhinvali"
+  }
+ },
+ "places": [
+  {
+   "id": "tbilisi",
+   "ka": "თბილისი",
+   "en": "Tbilisi",
+   "factKa": "ქალაქს მდინარე მტკვარი კვეთს, ჩრდილო-აღმოსავლეთით კი თბილისის ზღვაა.",
+   "factEn": "The river Mtkvari runs through the city, and the Tbilisi Sea is in the north-east."
+  },
+  {
+   "id": "mtskheta",
+   "ka": "მცხეთა",
+   "en": "Mtskheta",
+   "factKa": "აქ არაგვი მტკვარს უერთდება.",
+   "factEn": "The Aragvi joins the Mtkvari here."
+  },
+  {
+   "id": "kutaisi",
+   "ka": "ქუთაისი",
+   "en": "Kutaisi",
+   "factKa": "ქალაქში მდინარე რიონი გადის.",
+   "factEn": "The river Rioni runs through the city."
+  },
+  {
+   "id": "batumi",
+   "ka": "ბათუმი",
+   "en": "Batumi",
+   "factKa": "დასავლეთით შავი ზღვაა, სამხრეთით კი მდინარე ჭოროხი.",
+   "factEn": "The Black Sea is in the west and the river Chorokhi in the south."
+  },
+  {
+   "id": "zhinvali",
+   "ka": "ჟინვალის წყალსაცავი",
+   "en": "Zhinvali Reservoir",
+   "factKa": "წყალსაცავი მდინარე არაგვზეა.",
+   "factEn": "The reservoir is on the river Aragvi."
+  },
+  {
+   "id": "gori",
+   "ka": "გორი",
+   "en": "Gori",
+   "factKa": "აქ ლიახვი მტკვარს უერთდება.",
+   "factEn": "The Liakhvi joins the Mtkvari here."
+  },
+  {
+   "id": "poti",
+   "ka": "ფოთი",
+   "en": "Poti",
+   "factKa": "ქალაქი შავ ზღვასა და პალიასტომის ტბას შორისაა.",
+   "factEn": "The city is between the Black Sea and Lake Paliastomi."
+  },
+  {
+   "id": "ritsa",
+   "ka": "რიწის ტბა",
+   "en": "Lake Ritsa",
+   "factKa": "მთის ტბა აფხაზეთში.",
+   "factEn": "A mountain lake in Abkhazia."
+  }
+ ]
+}
