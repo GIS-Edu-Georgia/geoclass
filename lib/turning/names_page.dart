@@ -12,7 +12,7 @@ import 'turning_parts.dart';
 /// names lie on each other. On a phone the map of all regions starts enlarged for this.
 const _room = 146.0;
 
-/// Turning names: three names round a point change places until each is on its own.
+/// Name carousel: three names round a point change places until each is on its own.
 class NamesPage extends StatefulWidget {
   final S s;
   final NamesMap map;

@@ -88,9 +88,9 @@ class S {
       'mode_teacher_hint': 'სესიების შექმნა და მართვა მასწავლებლის გასაღებით.',
       'mode_student': 'მოსწავლე',
       'mode_student_hint': 'შეუერთდი მასწავლებლის სესიას QR კოდით ან ბმულით. ანგარიში არ არის საჭირო.',
-      // Turning names and map rings: one screen, no session
-      'game_turning': 'სახელები ტრიალებს',
-      'game_rings': 'რუკის რგოლები',
+      // Name carousel and Round map: one screen, no session
+      'game_turning': 'სახელების კარუსელი',
+      'game_rings': 'მრგვალი რუკა',
       'turning_how': 'რუკაზე სახელები არეულია. აირჩიე წერტილი, სადაც სამი ადგილი ხვდება ერთმანეთს, და დაატრიალე: სამი სახელი წრეზე გადაადგილდება. დააბრუნე ყველა სახელი თავის ადგილზე.',
       'rings_how': 'მრგვალი რუკა რგოლებად არის დაჭრილი და რგოლები დატრიალებულია. შუა წრე სწორად დგას. დაატრიალე რგოლები, სანამ გზები და მდინარეები ერთმანეთს არ შეუერთდება, მერე კი გამოიცანი, რომელი ადგილია.',
       'turning_alone': 'თამაში ამ მოწყობილობაზე მიდის: QR კოდი და ინტერნეტი არ სჭირდება, შედეგი არსად ინახება.',
@@ -134,7 +134,7 @@ class S {
       'rings_which': 'რომელი ადგილია?',
       'rings_yes': 'სწორია: {0}.',
       'rings_no': 'ეს არის {0}.',
-      'offline_works_turning': '„სახელები ტრიალებს“ და „რუკის რგოლები“ (ბრაუზერში რგოლებიდან მხოლოდ უკვე ნანახი რუკები)',
+      'offline_works_turning': '„სახელების კარუსელი“ და „მრგვალი რუკა“ (ბრაუზერში მხოლოდ უკვე ნანახი მრგვალი რუკები)',
       // The map duel: one screen, the teacher judges
       'game_duel': 'რუკის დუელი',
       'duel_how': 'რუკაზე ინთება ადგილი და მოსწავლე ხმამაღლა ასახელებს მას. სწორია? ქულა ეწერება და ჯერი შემდეგზე გადადის. არასწორია? შეუძლია კიდევ სცადოს, მისი დრო კი გადის. თუ ვერ ასახელებს, ამბობს „გამოტოვება“: კარგავს 3 წამს და ჯერიც შემდეგზე გადადის. ვისაც დრო გაუთავდება, თამაშს ტოვებს, ბოლოს დარჩენილი კი იგებს. პასუხებს მასწავლებელი აფასებს: სწორ სახელს ან თავის ტელეფონზე ხედავს, ან დიდ ეკრანზე აჩვენებს.',
@@ -1575,9 +1575,9 @@ class S {
       'mode_teacher_hint': 'Create and run sessions with the teacher key.',
       'mode_student': 'Student',
       'mode_student_hint': 'Join your teacher\'s session with a QR code or a link. No account needed.',
-      // Turning names and map rings: one screen, no session
-      'game_turning': 'Turning names',
-      'game_rings': 'Map rings',
+      // Name carousel and Round map: one screen, no session
+      'game_turning': 'Name carousel',
+      'game_rings': 'Round map',
       'turning_how': 'The names on the map are mixed up. Pick a point where three places meet and turn it: the three names go round. Bring every name back to its own place.',
       'rings_how': 'A round map is cut into rings, and the rings are turned. The circle in the middle stands right. Turn the rings until the roads and rivers join up, then guess which place it is.',
       'turning_alone': 'The game runs on this device: it needs no QR code and no internet, and the result is not stored anywhere.',
@@ -1621,7 +1621,7 @@ class S {
       'rings_which': 'Which place is it?',
       'rings_yes': 'Correct: {0}.',
       'rings_no': 'It is {0}.',
-      'offline_works_turning': '"Turning names" and "Map rings" (in a browser, only the round maps already seen)',
+      'offline_works_turning': '"Name carousel" and "Round map" (in a browser, only the round maps already seen)',
       // The map duel: one screen, the teacher judges
       'game_duel': 'Map duel',
       'duel_how': 'A place lights up on the map and the student names it aloud. Right? A point, and the next student plays. Wrong? They may try again while their time runs. If they can\'t name it, they say "pass": it costs 3 seconds, and the next student plays. Whoever runs out of time is out, and the last one left wins. The teacher judges the answers, with the right name on their own phone or shown on the big screen.',

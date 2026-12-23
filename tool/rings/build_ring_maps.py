@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the round maps of the Map rings game (assets/rings/*.webp) from local data. Nothing is downloaded.
+"""Draws the round maps of the Round map game (assets/rings/*.webp) from local data. Nothing is downloaded.
 
     python3 tool/rings/build_ring_maps.py <georgia-latest-free.shp dir> <SRTMGL1 .hgt dir> [preview.png]
 

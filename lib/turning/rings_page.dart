@@ -12,7 +12,7 @@ import 'turning.dart';
 import 'turning_parts.dart';
 import 'turning_setup_page.dart' show srtmCredit;
 
-/// Map rings: a round map cut into rings that turn until its roads and rivers join up.
+/// Round map: a round map cut into rings that turn until its roads and rivers join up.
 class RingsPage extends StatefulWidget {
   final S s;
   final TurningLevel level;

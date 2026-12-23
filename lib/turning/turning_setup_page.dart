@@ -14,7 +14,7 @@ const srtmCredit = (text: 'NASA SRTM', url: 'https://doi.org/10.5067/MEaSUREs/SR
 class TurningSetupPage extends StatefulWidget {
   final S s;
 
-  /// Map rings, or else Turning names.
+  /// Round map, or else Name carousel.
   final bool rings;
 
   /// For the tests; else the app's own.

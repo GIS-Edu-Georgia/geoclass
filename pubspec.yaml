@@ -94,7 +94,7 @@ flutter:
     - assets/lottie/playing_cat.json
     # Centres of the regions and the places of the round maps (lib/turning/turning.dart).
     - assets/turning.json
-    # The round maps of the Map rings game, drawn by tool/rings/build_ring_maps.py.
+    # The round maps of the Round map game, drawn by tool/rings/build_ring_maps.py.
     - assets/rings/
     # GeoClass's own licence, shown from the rights page (lib/rights_page.dart).
     - LICENSE
