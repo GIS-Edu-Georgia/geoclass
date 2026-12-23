@@ -205,11 +205,11 @@ void main() {
       var refreshed = 0;
       await tester.pumpWidget(
         MaterialApp(
-          home: UpdatePage(s: const S('ka'), web: true, check: () async => '1.6.0', refresh: () => refreshed++),
+          home: UpdatePage(s: const S('ka'), web: true, check: () async => '99.0.0', refresh: () => refreshed++),
         ),
       );
       await tester.pump();
-      expect(find.textContaining('1.6.0'), findsOneWidget);
+      expect(find.textContaining('99.0.0'), findsOneWidget);
       expect(find.byKey(const Key('update_play')), findsNothing);
       await tester.tap(find.byKey(const Key('update_now')));
       expect(refreshed, 1);

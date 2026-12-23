@@ -47,6 +47,8 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • რუკის გაფორმება — გააფორმე საქართველოს რუკა A4-ზე: სათაური, ლეგენდა, ჩრდილოეთის ისარი, მასშტაბი, ბადე და PDF.
 > • რუკის ფაზლი — ააწყე საქართველოს რეგიონები ან მუნიციპალიტეტები.
 > • რუკის დუელი — ორი ან მეტი მოსწავლე დიდ ეკრანთან ასახელებს რუკაზე ანთებულ ქვეყანას, რეგიონს ან მუნიციპალიტეტს, თითოეული თავის დროში.
+> • სახელების კარუსელი — დაატრიალე არეული სახელები, სანამ თითოეული თავის რეგიონს ან მუნიციპალიტეტს არ დაუბრუნდება.
+> • მრგვალი რუკა — დაატრიალე რგოლები, შეაერთე გზები და მდინარეები და გამოიცანი ადგილი.
 > • დაალაგე რიგზე — დაალაგე ქვეყნები, რეგიონები ან მუნიციპალიტეტები ჩრდილოეთიდან სამხრეთისკენ ან დასავლეთიდან აღმოსავლეთისკენ, ტელეფონებით ან ერთად დიდ ეკრანზე.
 > • ფერების წრეები — ნებაყოფლობითი თამაში: ფერადი წერტილებიდან ამოიცანი რეგიონი, კონტინენტი ან ქვეყანა. პასუხს მოსწავლეები ერთად, ხმამაღლა ამბობენ და არაფერი იგზავნება.
 >
@@ -81,6 +83,8 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • Map layout — lay out a map of Georgia on A4: title, legend, north arrow, scale bar, grid, PDF.
 > • Map puzzle — put Georgia's regions or municipalities together.
 > • Map duel — two or more students at one big screen name the country, region or municipality lit on the map, each against their own clock.
+> • Name carousel — turn the mixed-up names until each is back on its own region or municipality.
+> • Round map — turn the rings until roads and rivers join up, then guess the place.
 > • Put in order — put countries, regions or municipalities in order from north to south or west to east, on phones or together on the big screen.
 > • Colour plates — a voluntary game: spot a region, continent or country in coloured dots. Students say the answer aloud together, and nothing is sent.
 >
