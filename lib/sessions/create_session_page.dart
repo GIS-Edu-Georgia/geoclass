@@ -46,22 +46,22 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       // Nothing to name and nothing to create: straight to the game.
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => game == 'duel'
-              ? DuelSetupPage(s: s, lang: s.lang, api: widget.api)
-              : TurningSetupPage(s: s, rings: game == 'rings'),
+          builder: (_) => DuelSetupPage(s: s, lang: s.lang, api: widget.api),
         ),
       );
       return;
     }
-    if (game == 'order') {
-      _pickOrderMode();
+    if (const ['order', 'turning', 'rings'].contains(game)) {
+      _pickMode(game);
       return;
     }
     _choose(game);
   }
 
-  /// The order game is played on phones, as a session, or by the whole class on the big screen, without one.
-  Future<void> _pickOrderMode() async {
+  /// These games are played on phones, as a session, or on one screen, without one.
+  Future<void> _pickMode(String game) async {
+    // The turned games are a contest on phones, and on one screen for one student or the whole class.
+    final hints = game == 'order' ? 'order' : 'contest';
     final screen = await showDialog<bool>(
       context: context,
       builder: (context) => SimpleDialog(
@@ -73,11 +73,11 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
               onPressed: () => Navigator.pop(context, big),
               child: ListTile(
                 leading: Icon(big ? Icons.tv : Icons.smartphone),
-                title: Text(s[big ? 'order_mode_screen' : 'order_mode_phones']),
+                title: Text(s[big ? '${hints}_mode_screen' : '${hints}_mode_phones']),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s[big ? 'order_mode_screen_hint' : 'order_mode_phones_hint']),
+                    Text(s[big ? '${hints}_mode_screen_hint' : '${hints}_mode_phones_hint']),
                     const SizedBox(height: 4),
                     // Which way works without internet (Settings → Online and offline).
                     Row(
@@ -95,9 +95,13 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       ),
     );
     if (screen == null || !mounted) return;
-    if (!screen) return _choose('order');
+    if (!screen) return _choose(game);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OrderSetupPage(s: s, lang: s.lang, screen: true)),
+      MaterialPageRoute<void>(
+        builder: (_) => game == 'order'
+            ? OrderSetupPage(s: s, lang: s.lang, screen: true)
+            : TurningSetupPage(s: s, rings: game == 'rings'),
+      ),
     );
   }
 

@@ -208,9 +208,9 @@ void main() {
     });
   });
 
-  test('the game is registered last, with its strings in both languages', () {
+  test('the game is registered, with its strings in both languages', () {
     expect(gameModule('order')!.hasSetup, isTrue);
-    expect(pickableGames().last, 'order');
+    expect(pickableGames(), contains('order'));
     for (final lang in ['ka', 'en']) {
       final t = S(lang);
       for (final k in [

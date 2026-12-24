@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../a11y.dart';
 import '../l10n.dart';
+import 'contest.dart';
 
 /// The map beside its buttons on a wide screen, above them on a phone. The buttons scroll when enlarged text makes
 /// them higher than their part of the screen; the map keeps its size whatever they say.
@@ -36,6 +37,29 @@ class TurningLayout extends StatelessWidget {
       );
     },
   );
+}
+
+/// The page around the map and its buttons. In a contest there is no page of its own: the student's screen has its bar,
+/// and the contest's own line is first among the buttons.
+class TurningFrame extends StatelessWidget {
+  final String title;
+  final ContestFrame? contest;
+  final Widget stage;
+  final List<Widget> panel;
+  const TurningFrame({super.key, required this.title, this.contest, required this.stage, required this.panel});
+
+  @override
+  Widget build(BuildContext context) {
+    final contest = this.contest;
+    if (contest != null) return TurningLayout(stage: stage, panel: [contest.header, ...panel]);
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SafeArea(
+        top: false,
+        child: TurningLayout(stage: stage, panel: panel),
+      ),
+    );
+  }
 }
 
 /// Two buttons beside each other while their words fit, else one under the other.
@@ -136,7 +160,9 @@ class TurningWon extends StatelessWidget {
   final S s;
   final String title;
   final int moves;
-  final Duration time;
+
+  /// Null in a contest, where the teacher's clock counts.
+  final Duration? time;
   const TurningWon({super.key, required this.s, required this.title, required this.moves, required this.time});
 
   @override
@@ -154,7 +180,7 @@ class TurningWon extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(s.f('turning_result', [moves, turningClock(time)])),
+          Text(time == null ? s.f('turning_moves', [moves]) : s.f('turning_result', [moves, turningClock(time!)])),
         ],
       ),
     );

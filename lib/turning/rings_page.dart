@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../a11y.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
+import 'contest.dart';
 import 'turning.dart';
 import 'turning_parts.dart';
 import 'turning_setup_page.dart' show srtmCredit;
@@ -18,20 +20,34 @@ class RingsPage extends StatefulWidget {
   final TurningLevel level;
   final List<RingPlace> places;
   final Random? random;
-  const RingsPage({super.key, required this.s, required this.level, required this.places, this.random});
+
+  /// For a round of a contest: its place, the four to guess from and the turned rings; and what the contest puts
+  /// around them.
+  final RingsRound? round;
+  final ContestFrame? contest;
+  const RingsPage({
+    super.key,
+    required this.s,
+    required this.level,
+    required this.places,
+    this.random,
+    this.round,
+    this.contest,
+  });
   @override
   State<RingsPage> createState() => RingsPageState();
 }
 
 class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixin {
   late final _random = widget.random ?? Random();
-  late RingPlace place = widget.places[_random.nextInt(widget.places.length)];
-  late List<RingPlace> choices = _choices();
-  late RingsGame game = RingsGame.mixed(widget.level, _random);
+  late RingPlace place = widget.round?.place ?? widget.places[_random.nextInt(widget.places.length)];
+  late List<RingPlace> choices = widget.round?.choices ?? _choices();
+  late RingsGame game = widget.round?.game ?? RingsGame.mixed(widget.level, _random);
   late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);
   final _clock = Stopwatch()..start();
   ui.Image? _image;
   final _missing = <String>{};
+  Timer? _again;
 
   /// The ring the buttons and the arrow keys turn; 0 is the inner one.
   int ring = 0;
@@ -44,6 +60,8 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
   double? _angle;
 
   S get s => widget.s;
+  bool get _over => widget.contest?.over ?? false;
+  bool get _full => widget.contest != null && (_over || game.moves >= maxContestMoves);
   List<double> get _steps => [for (final x in game.at) x.toDouble()];
   String _name(RingPlace p) => s.lang == 'ka' ? p.ka : p.en;
 
@@ -58,6 +76,7 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
 
   @override
   void dispose() {
+    _again?.cancel();
     _move.dispose();
     _image?.dispose();
     super.dispose();
@@ -74,6 +93,11 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
     try {
       data = await rootBundle.load('assets/rings/$id.webp');
     } catch (_) {
+      if (widget.round != null) {
+        // Everyone has the same map: no other one will do.
+        if (mounted) _again = Timer(const Duration(seconds: 3), _load);
+        return;
+      }
       // A browser without internet has only the maps it has shown before: try another one.
       _missing.add(id);
       final left = [...widget.places.where((p) => !_missing.contains(p.id))];
@@ -117,6 +141,7 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
       change();
       if (game.solved) _clock.stop();
     });
+    widget.contest?.onChanged();
     if (MediaQuery.disableAnimationsOf(context)) {
       _move.value = 1;
     } else {
@@ -125,7 +150,7 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
   }
 
   void _turn(bool clockwise) {
-    if (!game.solved) _change(() => game.turn(ring, clockwise ? 1 : -1));
+    if (!game.solved && !_full) _change(() => game.turn(ring, clockwise ? 1 : -1));
   }
 
   void _pick(int by) {
@@ -161,7 +186,7 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
   void _dragStart(Offset at, double radius) {
     final v = at - Offset(radius, radius);
     final r = v.distance / radius;
-    if (game.solved || r > 1 || r < _core) return;
+    if (game.solved || _full || r > 1 || r < _core) return;
     _move.value = 1;
     setState(() {
       ring = ((r - _core) / (1 - _core) * game.at.length).floor().clamp(0, game.at.length - 1);
@@ -250,7 +275,7 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
     final text = Theme.of(context).textTheme;
     final answer = _answer;
     return [
-      TurningWon(s: s, title: s['rings_won'], moves: game.moves, time: _clock.elapsed),
+      TurningWon(s: s, title: s['rings_won'], moves: game.moves, time: widget.contest == null ? _clock.elapsed : null),
       const SizedBox(height: 12),
       if (answer == null) ...[
         Text(s['rings_which'], style: text.titleMedium),
@@ -260,7 +285,10 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
             padding: const EdgeInsets.only(bottom: 8),
             child: OutlinedButton(
               key: Key('rings_answer_${p.id}'),
-              onPressed: () => setState(() => _answer = p),
+              onPressed: () {
+                setState(() => _answer = p);
+                widget.contest?.onPick?.call(p.id);
+              },
               child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_name(p))),
             ),
           ),
@@ -276,12 +304,15 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          key: const Key('turning_new'),
-          onPressed: _newGame,
-          icon: const Icon(Icons.refresh),
-          label: Text(s['turning_new']),
-        ),
+        if (widget.contest case final contest?)
+          contest.result
+        else
+          FilledButton.icon(
+            key: const Key('turning_new'),
+            onPressed: _newGame,
+            icon: const Icon(Icons.refresh),
+            label: Text(s['turning_new']),
+          ),
       ],
     ];
   }
@@ -289,57 +320,56 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
   @override
   Widget build(BuildContext context) {
     final linked = game.movedBy(ring).length > 1;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['game_rings'])),
-      body: SafeArea(
-        top: false,
-        child: TurningLayout(
-          stage: _disc(),
-          panel: [
-            if (game.solved)
-              ..._question()
-            else ...[
-              Row(
-                children: [
-                  IconButton(
-                    key: const Key('rings_in'),
-                    tooltip: s['rings_in'],
-                    icon: const Icon(Icons.remove_circle_outline),
-                    onPressed: ring == 0 ? null : () => _pick(-1),
-                  ),
-                  Expanded(
-                    child: Live(
-                      child: Text(
-                        s.f(linked ? 'rings_now_linked' : 'rings_now', [ring + 1, game.at.length]),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('rings_out'),
-                    tooltip: s['rings_out'],
-                    icon: const Icon(Icons.add_circle_outline),
-                    onPressed: ring == game.at.length - 1 ? null : () => _pick(1),
-                  ),
-                ],
+    return TurningFrame(
+      title: s['game_rings'],
+      contest: widget.contest,
+      stage: _disc(),
+      panel: [
+        if (_over && _answer == null)
+          widget.contest!.result
+        else if (game.solved)
+          ..._question()
+        else ...[
+          Row(
+            children: [
+              IconButton(
+                key: const Key('rings_in'),
+                tooltip: s['rings_in'],
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: ring == 0 ? null : () => _pick(-1),
               ),
-              const SizedBox(height: 8),
-              TurnButtons(s: s, onTurn: _turn),
-              const SizedBox(height: 8),
-              TurningTools(
-                s: s,
-                moves: game.moves,
-                onUndo: () => _change(() => ring = game.undo() ?? ring),
-                onRestart: _restart,
-                onCheck: () => setState(() => _checked = true),
+              Expanded(
+                child: Live(
+                  child: Text(
+                    s.f(linked ? 'rings_now_linked' : 'rings_now', [ring + 1, game.at.length]),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
-              if (_checked) Live(child: Text(s.f('rings_right', [game.right, game.at.length]))),
+              IconButton(
+                key: const Key('rings_out'),
+                tooltip: s['rings_out'],
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: ring == game.at.length - 1 ? null : () => _pick(1),
+              ),
             ],
-            const SizedBox(height: 12),
-            const MapCredit([osmCredit, srtmCredit], alignment: WrapAlignment.start),
-          ],
-        ),
-      ),
+          ),
+          const SizedBox(height: 8),
+          TurnButtons(s: s, onTurn: _turn),
+          const SizedBox(height: 8),
+          TurningTools(
+            s: s,
+            moves: game.moves,
+            onUndo: () => _change(() => ring = game.undo() ?? ring),
+            onRestart: _restart,
+            onCheck: () => setState(() => _checked = true),
+          ),
+          if (_checked) Live(child: Text(s.f('rings_right', [game.right, game.at.length]))),
+          if (_full) Live(child: Text(s['turning_limit'])),
+        ],
+        const SizedBox(height: 12),
+        const MapCredit([osmCredit, srtmCredit], alignment: WrapAlignment.start),
+      ],
     );
   }
 }

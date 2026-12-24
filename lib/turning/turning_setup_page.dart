@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../puzzle.dart' show GeoUnits, loadGeoUnits;
+import 'contest.dart';
 import 'names_page.dart';
 import 'rings_page.dart';
 import 'turning.dart';
@@ -10,17 +13,28 @@ import 'turning.dart';
 /// The heights behind the hill shading of the round maps.
 const srtmCredit = (text: 'NASA SRTM', url: 'https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003');
 
-/// The level of a turned game and, for the names, which names turn. Nothing of this is sent or stored.
+/// The level of a turned game and, for the names, which names turn. On one screen nothing of this is sent or stored;
+/// for a contest the page gives back the settings of the session.
 class TurningSetupPage extends StatefulWidget {
   final S s;
 
   /// Round map, or else Name carousel.
   final bool rings;
 
+  /// A session on the students' devices, with rounds.
+  final bool contest;
+
   /// For the tests; else the app's own.
   final GeoUnits? units;
   final TurningData? data;
-  const TurningSetupPage({super.key, required this.s, required this.rings, this.units, this.data});
+  const TurningSetupPage({
+    super.key,
+    required this.s,
+    required this.rings,
+    this.contest = false,
+    this.units,
+    this.data,
+  });
   @override
   State<TurningSetupPage> createState() => _TurningSetupPageState();
 }
@@ -29,6 +43,7 @@ class _TurningSetupPageState extends State<TurningSetupPage> {
   TurningLevel _level = TurningLevel.easy;
   NamesKind _kind = NamesKind.regions;
   String _region = 'ge_imereti';
+  int _rounds = 3;
   GeoUnits? _units;
   TurningData? _data;
 
@@ -49,6 +64,24 @@ class _TurningSetupPageState extends State<TurningSetupPage> {
       _units ??= units;
       _data ??= data;
     });
+  }
+
+  void _create() {
+    final random = Random.secure();
+    Navigator.of(context).pop(
+      widget.rings
+          ? {'rings': ringsContest(_data!.places, _level, _rounds, random)}
+          : {
+              'turning': namesContest(
+                NamesMap.of(_units!, _kind, region: _region, data: _data),
+                _kind,
+                _level,
+                _rounds,
+                random,
+                region: _region,
+              ),
+            },
+    );
   }
 
   void _play() => Navigator.of(context).push(
@@ -101,9 +134,12 @@ class _TurningSetupPageState extends State<TurningSetupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   key: const Key('turning_play'),
-                  onPressed: units != null && _data != null ? _play : null,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Padding(padding: const EdgeInsets.all(10), child: Text(s['duel_play'])),
+                  onPressed: units == null || _data == null ? null : (widget.contest ? _create : _play),
+                  icon: Icon(widget.contest ? Icons.qr_code_2 : Icons.play_arrow),
+                  label: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(s[widget.contest ? 'create' : 'duel_play']),
+                  ),
                 ),
               ),
             ),
@@ -118,7 +154,7 @@ class _TurningSetupPageState extends State<TurningSetupPage> {
             children: [
               Text(s['${game}_how'], style: text.bodyMedium),
               const SizedBox(height: 8),
-              Text(s['turning_alone'], style: text.bodySmall),
+              Text(s[widget.contest ? 'contest_rules_$game' : 'turning_alone'], style: text.bodySmall),
               _title(s['turning_level']),
               _chips(
                 TurningLevel.values,
@@ -145,6 +181,18 @@ class _TurningSetupPageState extends State<TurningSetupPage> {
                     return s.lang == 'ka' ? r.ka : r.en;
                   }, (id) => _region = id),
                 ],
+              ],
+              if (widget.contest) ...[
+                _title(s['contest_rounds']),
+                _chips(
+                  [for (var i = 1; i <= maxContestRounds; i++) i],
+                  _rounds,
+                  (v) => 'contest_rounds_$v',
+                  (v) => '$v',
+                  (v) => _rounds = v,
+                ),
+                const SizedBox(height: 8),
+                Text(s['contest_time_later'], style: text.bodyMedium),
               ],
               const SizedBox(height: 16),
               MapCredit([osmCredit, if (widget.rings) srtmCredit], alignment: WrapAlignment.start),

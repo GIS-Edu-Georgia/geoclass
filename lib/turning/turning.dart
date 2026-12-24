@@ -190,6 +190,9 @@ class NamesGame {
 
   NamesGame._(this.count, this.triples, this.at) : _start = [...at];
 
+  /// A map mixed before, as everyone in a contest gets it.
+  NamesGame.from(List<int> start, this.triples) : count = start.length, at = [...start], _start = [...start];
+
   /// Mixed by [turns] turns, so it can always be put right again.
   factory NamesGame.mixed(int count, List<List<int>> triples, int turns, Random random) {
     while (true) {
@@ -209,6 +212,9 @@ class NamesGame {
   }
 
   int get moves => _moves.length;
+
+  /// The turns since the start, without those taken back.
+  List<(int, bool)> get played => List.unmodifiable(_moves);
   int get right => Iterable<int>.generate(count).where((i) => at[i] == i).length;
   bool get solved => right == count;
 
@@ -261,6 +267,9 @@ class RingsGame {
   );
 
   int get moves => _moves.length;
+
+  /// The turns since the start, without those taken back.
+  List<(int, int)> get played => List.unmodifiable(_moves);
   int get right => at.where((x) => x % steps == 0).length;
   bool get solved => right == at.length;
 

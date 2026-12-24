@@ -11,11 +11,12 @@ import 'slope.dart';
 import 'thematic.dart';
 import 'timelapse.dart';
 import 'travel.dart';
+import 'turning.dart';
 import 'viewshed.dart';
 import 'watershed.dart';
 
 final Map<String, GameModule> _modules = {
-  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame()]) g.id: g,
+  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame(), TurningGame(), RingsGameModule()]) g.id: g,
 };
 
 /// Adds a game. A new game is one module and one line in the list above; tests add their own.
@@ -25,12 +26,12 @@ void registerGame(GameModule module) => _modules[module.id] = module;
 GameModule? gameModule(String id) => _modules[id];
 
 /// The games a teacher can pick from, in this order, then any other registered game.
-const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order'];
+const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order', 'turning', 'rings'];
 
 List<String> pickableGames() => [..._order, ..._modules.keys.where((id) => !_order.contains(id))];
 
 /// Games of one screen: in the teacher's list beside the others, but played right there, without a session.
-const screenGames = ['duel', 'turning', 'rings'];
+const screenGames = ['duel'];
 
 IconData gameIcon(String id) =>
     gameModule(id)?.icon ??
@@ -43,7 +44,5 @@ IconData gameIcon(String id) =>
       'puzzle' => Icons.extension,
       'layout' => Icons.map_outlined,
       'duel' => Icons.public,
-      'turning' => Icons.sync,
-      'rings' => Icons.track_changes,
       _ => Icons.travel_explore,
     };

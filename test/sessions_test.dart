@@ -230,15 +230,33 @@ void main() {
     });
 
     for (final game in ['turning', 'rings']) {
-      testWidgets('$game opens at once, without a session', (t) async {
+      testWidgets('$game: on one screen as before, without a session', (t) async {
         final results = await open(t);
         await t.ensureVisible(find.byKey(Key('create_game_$game')));
         await t.tap(find.byKey(Key('create_game_$game')));
         await t.pumpAndSettle();
-        expect(t.widget<TurningSetupPage>(find.byType(TurningSetupPage)).rings, game == 'rings');
+        expect(find.text(s['contest_mode_phones']), findsOneWidget);
+        await t.tap(find.byKey(const Key('order_mode_screen')));
+        await t.pumpAndSettle();
+        final page = t.widget<TurningSetupPage>(find.byType(TurningSetupPage));
+        expect((page.rings, page.contest), (game == 'rings', false));
         await t.tap(find.byType(BackButton));
         await t.pumpAndSettle();
         expect(results, isEmpty);
+      });
+
+      testWidgets('$game: a contest on phones is named like any session', (t) async {
+        final results = await open(t);
+        await t.ensureVisible(find.byKey(Key('create_game_$game')));
+        await t.tap(find.byKey(Key('create_game_$game')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('order_mode_phones')));
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('create_name')), 'VII');
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('create_submit')));
+        await t.pumpAndSettle();
+        expect(results, [(game, 'VII')]);
       });
     }
 

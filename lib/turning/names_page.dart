@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../a11y.dart';
 import '../l10n.dart';
 import '../puzzle.dart' show canvasFont;
+import 'contest.dart';
 import 'turning.dart';
 import 'turning_parts.dart';
 
@@ -18,14 +19,26 @@ class NamesPage extends StatefulWidget {
   final NamesMap map;
   final TurningLevel level;
   final Random? random;
-  const NamesPage({super.key, required this.s, required this.map, required this.level, this.random});
+
+  /// For a round of a contest: its mixed names, and what the contest puts around them.
+  final NamesGame? game;
+  final ContestFrame? contest;
+  const NamesPage({
+    super.key,
+    required this.s,
+    required this.map,
+    required this.level,
+    this.random,
+    this.game,
+    this.contest,
+  });
   @override
   State<NamesPage> createState() => NamesPageState();
 }
 
 class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixin {
   late final _random = widget.random ?? Random();
-  late NamesGame game = _mixed();
+  late NamesGame game = widget.game ?? _mixed();
   late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 350), value: 1);
   final _view = TransformationController();
   final _stage = GlobalKey();
@@ -62,6 +75,7 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
       _from = [for (final name in game.at) before.indexOf(name)];
       if (game.solved) _clock.stop();
     });
+    widget.contest?.onChanged();
     if (MediaQuery.disableAnimationsOf(context)) {
       _move.value = 1;
     } else {
@@ -128,7 +142,7 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
   );
 
   void _touch(TapUpDetails d) {
-    if (game.solved) return;
+    if (game.solved || (widget.contest?.over ?? false)) return;
     double far(int i) => (_scene(map.points[i].at) - d.localPosition).distance;
     _pick(List.generate(map.points.length, (i) => i).reduce((a, b) => far(a) <= far(b) ? a : b));
   }
@@ -243,65 +257,75 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) {
     final p = point;
     final count = map.points.length;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['game_turning'])),
-      body: SafeArea(
-        top: false,
-        child: TurningLayout(
-          stage: _map(),
-          panel: game.solved
-              ? [
-                  TurningWon(s: s, title: s['turning_won'], moves: game.moves, time: _clock.elapsed),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    key: const Key('turning_new'),
-                    onPressed: _newGame,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(s['turning_new']),
+    final contest = widget.contest;
+    return TurningFrame(
+      title: s['game_turning'],
+      contest: contest,
+      stage: _map(),
+      panel: contest != null && contest.over && !game.solved
+          ? [contest.result]
+          : game.solved
+          ? [
+              TurningWon(
+                s: s,
+                title: s['turning_won'],
+                moves: game.moves,
+                time: contest == null ? _clock.elapsed : null,
+              ),
+              const SizedBox(height: 12),
+              if (contest != null)
+                contest.result
+              else
+                FilledButton.icon(
+                  key: const Key('turning_new'),
+                  onPressed: _newGame,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(s['turning_new']),
+                ),
+            ]
+          : [
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('turning_prev'),
+                    tooltip: s['turning_point_prev'],
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: () => _pick(p == null ? count - 1 : (p + count - 1) % count, show: true),
                   ),
-                ]
-              : [
-                  Row(
-                    children: [
-                      IconButton(
-                        key: const Key('turning_prev'),
-                        tooltip: s['turning_point_prev'],
-                        icon: const Icon(Icons.chevron_left),
-                        onPressed: () => _pick(p == null ? count - 1 : (p + count - 1) % count, show: true),
-                      ),
-                      Expanded(
-                        child: Live(
-                          child: p == null
-                              ? Text(s['turning_pick'], textAlign: TextAlign.center)
-                              : _turning(map.points[p].places),
-                        ),
-                      ),
-                      IconButton(
-                        key: const Key('turning_next'),
-                        tooltip: s['turning_point_next'],
-                        icon: const Icon(Icons.chevron_right),
-                        onPressed: () => _pick(p == null ? 0 : (p + 1) % count, show: true),
-                      ),
-                    ],
+                  Expanded(
+                    child: Live(
+                      child: p == null
+                          ? Text(s['turning_pick'], textAlign: TextAlign.center)
+                          : _turning(map.points[p].places),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  TurnButtons(
-                    s: s,
-                    onTurn: p == null ? null : (clockwise) => _change(() => game.turn(p, clockwise: clockwise)),
+                  IconButton(
+                    key: const Key('turning_next'),
+                    tooltip: s['turning_point_next'],
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: () => _pick(p == null ? 0 : (p + 1) % count, show: true),
                   ),
-                  const SizedBox(height: 8),
-                  TurningTools(
-                    s: s,
-                    moves: game.moves,
-                    onUndo: () => _change(() => point = game.undo()),
-                    onRestart: _restart,
-                    onCheck: widget.level == TurningLevel.medium ? () => setState(() => _checked = true) : null,
-                  ),
-                  if (widget.level == TurningLevel.easy || _checked)
-                    Live(child: Text(s.f('turning_right_names', [game.right, game.count]))),
                 ],
-        ),
-      ),
+              ),
+              const SizedBox(height: 8),
+              TurnButtons(
+                s: s,
+                onTurn: p == null || (contest != null && game.moves >= maxContestMoves)
+                    ? null
+                    : (clockwise) => _change(() => game.turn(p, clockwise: clockwise)),
+              ),
+              const SizedBox(height: 8),
+              TurningTools(
+                s: s,
+                moves: game.moves,
+                onUndo: () => _change(() => point = game.undo()),
+                onRestart: _restart,
+                onCheck: widget.level == TurningLevel.medium ? () => setState(() => _checked = true) : null,
+              ),
+              if (widget.level == TurningLevel.easy || _checked)
+                Live(child: Text(s.f('turning_right_names', [game.right, game.count]))),
+              if (contest != null && game.moves >= maxContestMoves) Live(child: Text(s['turning_limit'])),
+            ],
     );
   }
 }
