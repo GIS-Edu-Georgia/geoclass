@@ -168,7 +168,7 @@ void main() {
 
   test('the puzzle asks once for the tiles of its board, and not again for the same board', () async {
     final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
-    final board = buildBoard(units, const PuzzleSpec(kind: 'regions', look: 'map', seed: 1));
+    final board = buildBoard(units, const PuzzleSpec(kind: 'regions', look: 'map', base: 'topo', seed: 1));
     final cache = _MemoryCache();
     final client = server((_) => http.Response.bytes(png, 200, headers: _fresh));
     expect((await puzzleArt(board, client: client, cache: cache)).$2, isTrue);
@@ -181,7 +181,7 @@ void main() {
 
   test('a server that never answers: the puzzle goes on in plain colours, an old copy is used', () async {
     final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
-    final board = buildBoard(units, const PuzzleSpec(kind: 'regions', look: 'map', seed: 1));
+    final board = buildBoard(units, const PuzzleSpec(kind: 'regions', look: 'map', base: 'topo', seed: 1));
     const wait = Duration(milliseconds: 200);
     final mute = MockClient((r) {
       asked.add(r);

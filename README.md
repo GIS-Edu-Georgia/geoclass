@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.6.1). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.6.2). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.6.1). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.6.2). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -227,11 +227,15 @@ Each student puts a map of Georgia together on their own phone, against the teac
 - **Help on the board:** the outline of every piece, only the outer border, or nothing.
 - **Names** under the pieces, or not. A placed piece always shows its name.
 - **The finished picture** in the top right corner of the student's screen, opened large by a tap, made smaller or folded into a button when it lies over the board; the teacher can turn it off for a harder puzzle, also while the game runs.
-- **Picture:** the live OpenStreetMap or OpenTopoMap map, or plain colours (neighbours never share one).
+- **Picture:** GeoClass's own map without names (relief, forests, rivers, roads), the live OpenTopoMap, or plain colours (neighbours never share one).
 
 A piece is dragged up from the tray to the board and stays where it belongs if it lands near its place, turned the right way; otherwise it counts as a wrong placement and goes back. The board zooms by buttons, fingers or the mouse wheel; the pieces in the tray can be made bigger, or looked at one by one over the whole screen. Every phone deals its own order and turns. The teacher sees who finished, how fast (from the start of the clock) and with how many wrong placements, and which pieces were hardest. The solved picture is hidden on the teacher's screen until asked for, so it can't be copied from the projector.
 
-The app cuts the pieces itself, so every phone gets the same puzzle from a few settings; the map picture comes from the tiles at the right zoom (about 25 for all of Georgia), with the OSM credit always on screen. Outside the browser the tiles go through the same cache as the maps (`lib/tile_loader.dart`). If the tiles don't load, or the server doesn't answer within about ten seconds, the pieces are in plain colours. Without internet the maps and the puzzle use the tiles they have already kept, old ones too.
+The app cuts the pieces itself, so every phone gets the same puzzle from a few settings; the map picture is in the app (`assets/puzzle/`: Georgia and each region, about 2 MB) and needs no internet, with the credit always on screen. It carries no names: a live map writes its own, in the language of whoever mapped the place. If the picture can't be read, the pieces are in plain colours. OpenTopoMap comes from its live tiles, with their labels, through the same cache as the maps (`lib/tile_loader.dart`). Without internet, live maps use the tiles they have already kept, old ones too. The pictures are drawn from local copies of OpenStreetMap ([Geofabrik](https://download.geofabrik.de/)'s extract) and NASA SRTMGL1; draw them again when an outline of a region changes (`test/puzzle_art_test.dart` checks that they cover it):
+
+```bash
+python3 tool/puzzle/build_puzzle_art.py georgia-latest-free.shp srtm_hgt_dir
+```
 
 The outlines are in `assets/ge_units.json`, from OpenStreetMap through the Overpass API, with the relation ids from `tool/plate_shapes.json`:
 
@@ -435,7 +439,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`) and the map duel (`assets/world.json`).
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
-- Pictures in Round map (`assets/rings/`): © OpenStreetMap contributors (ODbL); hill shading from NASA SRTMGL1 (public domain).
+- Pictures in Round map (`assets/rings/`) and on the pieces of the map puzzle (`assets/puzzle/`): © OpenStreetMap contributors (ODbL); hill shading from NASA SRTMGL1 (public domain).
 - Satellite pictures in the time-lapse: Landsat, courtesy of the U.S. Geological Survey (public domain); Sentinel-2, contains modified Copernicus Sentinel data.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).
@@ -457,14 +461,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.6.1},
+  version     = {1.6.2},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.6.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.6.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 

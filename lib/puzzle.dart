@@ -90,6 +90,9 @@ const puzzleKinds = ['regions', 'municipalities', 'grid', 'hex'];
 const puzzleRotations = ['none', 'quarter', 'any'];
 const puzzleHelps = ['outline', 'frame', 'none'];
 const puzzleLooks = ['map', 'color'];
+
+/// The map on the pieces: GeoClass's own picture (it took the place of the live OpenStreetMap, whose key it keeps),
+/// or the live OpenTopoMap.
 const puzzleBases = ['osm', 'topo'];
 const puzzleSizes = [9, 16, 25, 36, 49, 64];
 const puzzleHexSizes = [12, 20, 30, 45, 60, 80];
@@ -558,7 +561,7 @@ ui.Image colourArt(PuzzleBoard board, {Color background = const Color(0xFFE9EEF2
   return recorder.endRecording().toImageSync(board.size.width.round(), board.size.height.round());
 }
 
-/// The picture from the live map tiles. Tiles that don't load stay grey; with none at all this fails.
+/// The picture from the live OpenTopoMap tiles. Tiles that don't load stay grey; with none at all this fails.
 /// [wait] is for one tile; a server that never answers is given up on after the first few.
 Future<ui.Image> mapArt(
   PuzzleBoard board, {
@@ -566,7 +569,7 @@ Future<ui.Image> mapArt(
   MapCachingProvider? cache,
   Duration wait = const Duration(seconds: 10),
 }) async {
-  final source = baseSources[board.spec.base == 'topo' ? BaseMap.topo : BaseMap.osm]!;
+  final source = baseSources[BaseMap.topo]!;
   final zoom = board.zoom;
   final x0 = (board.origin.dx / 256).floor(), y0 = (board.origin.dy / 256).floor();
   final x1 = ((board.origin.dx + board.size.width) / 256).floor();
@@ -605,22 +608,61 @@ Future<ui.Image> mapArt(
   return recorder.endRecording().toImageSync(board.size.width.round(), board.size.height.round());
 }
 
+/// Where GeoClass's own map pictures lie, by area: the zoom, then left, top, width and height in world pixels.
+Map<String, (int, Rect)> parseArtIndex(String text) => {
+  for (final MapEntry(key: area, value: v) in (jsonDecode(text) as Map<String, dynamic>).entries)
+    if ((v as List).cast<num>() case [final zoom, final x, final y, final w, final h])
+      area: (zoom.toInt(), Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble())),
+};
+
+/// The picture GeoClass draws itself (assets/puzzle/): relief, forests, rivers and roads, and no names. The live map
+/// writes its own on it, in the language of whoever mapped the place. No network needed.
+Future<ui.Image> ownArt(PuzzleBoard board, {AssetBundle? bundle}) async {
+  final assets = bundle ?? rootBundle;
+  final index = parseArtIndex(await assets.loadString('assets/puzzle/index.json'));
+  // An area only earlier sessions have is cut from the picture of the whole country, enlarged.
+  final area = index.containsKey(board.spec.area) ? board.spec.area : 'georgia';
+  final (zoom, at) = index[area]!;
+  final data = await assets.load('assets/puzzle/$area.webp');
+  final codec = await ui.instantiateImageCodec(Uint8List.sublistView(data));
+  final image = (await codec.getNextFrame()).image;
+  codec.dispose();
+  final k = pow(2, board.zoom - zoom).toDouble();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder, board.rect);
+  canvas.drawRect(board.rect, Paint()..color = const Color(0xFFE8E6DE)); // as outside Georgia in the pictures
+  canvas.drawImageRect(
+    image,
+    Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+    Rect.fromLTWH(at.left * k, at.top * k, at.width * k, at.height * k).shift(-board.origin),
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+  final art = recorder.endRecording().toImageSync(board.size.width.round(), board.size.height.round());
+  image.dispose();
+  return art;
+}
+
 class MapArtError implements Exception {
   const MapArtError();
 }
 
-/// The look the teacher chose; the plain-colour picture if the map can't load.
+/// The look the teacher chose; the plain-colour picture if the map can't load. The map is GeoClass's own
+/// picture, or the live OpenTopoMap.
 Future<(ui.Image, bool)> puzzleArt(
   PuzzleBoard board, {
   http.Client? client,
   MapCachingProvider? cache,
   Duration wait = const Duration(seconds: 10),
+  AssetBundle? bundle,
 }) async {
   if (board.spec.look == 'map') {
     try {
-      return (await mapArt(board, client: client, cache: cache, wait: wait), true);
-    } on MapArtError {
-      // Falls through to colours.
+      final art = board.spec.base == 'topo'
+          ? await mapArt(board, client: client, cache: cache, wait: wait)
+          : await ownArt(board, bundle: bundle);
+      return (art, true);
+    } catch (_) {
+      // No tiles, or the picture can't be read: falls through to colours.
     }
   }
   return (colourArt(board), false);
@@ -818,7 +860,13 @@ class PuzzleCredit extends StatelessWidget {
   const PuzzleCredit({super.key, required this.spec, required this.map});
 
   @override
-  Widget build(BuildContext context) => MapCredit(map && spec.base == 'topo' ? topoCredits : const [osmCredit]);
+  Widget build(BuildContext context) => MapCredit(
+    !map
+        ? const [osmCredit]
+        : spec.base == 'topo'
+        ? topoCredits
+        : [topoCredits.first], // the data of GeoClass's own picture is the same: OpenStreetMap and SRTM
+  );
 }
 
 /// One placement a student sent: a piece put in its place, or dropped in a wrong one.
