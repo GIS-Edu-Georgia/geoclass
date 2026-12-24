@@ -265,6 +265,12 @@ async function join(env: Env, request: Request): Promise<Response> {
  * Sessions from before the choice existed have no mode and stay as they were: offline.
  */
 export function studentSettings(game: string, settings: Record<string, unknown>, sessionId: string): Record<string, unknown> {
+  const shown = gameSettings(game, settings, sessionId);
+  // For every game: when the teacher clears the answers, the device forgets its own copy of them (resetResponses).
+  return settings.resetAt === undefined ? shown : { ...shown, resetAt: settings.resetAt };
+}
+
+function gameSettings(game: string, settings: Record<string, unknown>, sessionId: string): Record<string, unknown> {
   const module = gameModule(game);
   if (module) return module.studentView(settings, sessionId);
   if (game === 'plates') return studentPlates(settings as PlatesSettings);

@@ -94,6 +94,55 @@ void main() {
     expect(find.text('ka-e'), findsOneWidget);
   });
 
+  testWidgets('after the teacher clears the answers, whoever joins again starts anew', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    SubmissionQueue.forgetRunning();
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = Api(
+      client: MockClient((_) async => http.Response(jsonEncode({'ok': true, 'duplicate': false, 'score': 83}), 201)),
+    );
+    Future<void> join(int resetAt) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: OrderPlay(
+              ctx: PlayContext(
+                s: s,
+                lang: 'ka',
+                token: 'token-reset',
+                settings: {
+                  'map': 'world',
+                  'direction': 'ns',
+                  'questions': [
+                    {
+                      'items': [item('a'), item('b'), item('c'), item('d')],
+                    },
+                  ],
+                },
+                now: 0,
+                resetAt: resetAt,
+                api: api,
+                onStopped: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await join(0);
+    await tester.tap(find.byKey(const Key('order_send')));
+    await tester.pumpAndSettle();
+    await join(0);
+    expect(find.byKey(const Key('order_done')), findsOneWidget);
+    await join(5);
+    expect(find.byKey(const Key('order_done')), findsNothing);
+    expect(find.byKey(const Key('order_send')), findsOneWidget);
+  });
+
   testWidgets('no total while an answer still waits for the connection', (tester) async {
     SharedPreferences.setMockInitialValues({});
     SubmissionQueue.forgetRunning();
