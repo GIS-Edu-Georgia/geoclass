@@ -10,8 +10,12 @@ import 'turning.dart';
 import 'turning_parts.dart';
 
 /// How much room a place has at least on average, as the side of a square in pixels at normal text size: with less, the
-/// names lie on each other. On a phone the map of all regions starts enlarged for this.
+/// names are easy to read. A map with less is started enlarged only if it has not even [_least].
 const _room = 146.0;
+
+/// With this much the names are small, but they don't lie on each other. Then the whole map is seen at the start, so
+/// that no mixed name is missed beyond the edge of a phone's screen.
+const _least = 64.0;
 
 /// Name carousel: three names round a point change places until each is on its own.
 class NamesPage extends StatefulWidget {
@@ -116,11 +120,12 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
       ..scaleByDouble(zoom, zoom, zoom, 1);
   }
 
-  double get _maxZoom => max(4, _firstZoom * 2.5);
-  double get _firstZoom {
-    final area = map.size.width * map.size.height / map.places.length;
-    return max(1, _room * textGrowth(context) / (sqrt(area) * _fit));
-  }
+  double get _maxZoom => max(4, _roomyZoom * 2.5);
+  double get _firstZoom => _mapRoom >= _least ? 1 : _roomyZoom;
+  double get _roomyZoom => max(1, _room / _mapRoom);
+
+  /// The room of a place on the whole map, for the size of the text.
+  double get _mapRoom => sqrt(map.size.width * map.size.height / map.places.length) * _fit / textGrowth(context);
 
   void _zoom(double by) {
     final middle = _view.toScene(_size!.center(Offset.zero));
@@ -382,20 +387,22 @@ class _NamesPainter extends CustomPainter {
         canvas.drawPath(map.places[i].path, stroke(_ink, 3));
       }
     }
+    // The names grow with the map up to a size that is read from the back of a class.
+    final room = sqrt(map.size.width * map.size.height / map.places.length) / px;
+    // On a small map the points are smaller, or they would hide the names and each other.
+    final dot = (room / 12).clamp(7.5, 11.0);
     if (points) {
       for (final (i, p) in map.points.indexed) {
         final on = i == point;
-        final r = (on ? 14 : 11) * px;
+        final r = (on ? dot + 3 : dot) * px;
         canvas.drawCircle(p.at, r, Paint()..color = on ? line : Colors.white);
         canvas.drawCircle(p.at, r, stroke(on ? Colors.white : _ink, 2));
         final arc = Rect.fromCircle(center: p.at, radius: r * 0.5);
         final ink = on ? (line.computeLuminance() > 0.4 ? _ink : Colors.white) : _ink;
         canvas.drawArc(arc, -0.6, 4.6, false, stroke(ink, 2)..strokeCap = StrokeCap.round);
-        canvas.drawCircle(p.at + Offset(cos(-0.6), sin(-0.6)) * r * 0.5, 2.6 * px, Paint()..color = ink);
+        canvas.drawCircle(p.at + Offset(cos(-0.6), sin(-0.6)) * r * 0.5, r * 0.24, Paint()..color = ink);
       }
     }
-    // The names grow with the map up to a size that is read from the back of a class.
-    final room = sqrt(map.size.width * map.size.height / map.places.length) / px;
     final growth = text.scale(14) / 14;
     final font = (room / 12).clamp(11 * max(1, growth), 26 * max(1, growth)).toDouble();
     final t = Curves.easeInOut.transform(move.value);
@@ -405,33 +412,46 @@ class _NamesPainter extends CustomPainter {
     final taken = <Rect>[];
     for (final p in order) {
       final ok = right.contains(p.index);
-      final label = _label(names[p.index], em, ok ? _green : _ink);
-      final to = _free(p.labelAt, label.size, em, taken, 14 * px);
-      taken.add(Rect.fromCenter(center: to, width: label.width, height: label.height));
+      // On a small map long names take two lines.
+      final label = _label(names[p.index], em, ok ? _green : _ink, (room / font).clamp(8.0, 11.0));
+      final tick = ok ? em * _tickRoom : 0.0;
+      final to = _free(p.labelAt, label.size, em, tick, taken, (dot + 3) * px);
+      taken.add(_box(to, label.size, tick));
       final at = from.isEmpty ? to : Offset.lerp(map.places[from[p.index]].labelAt, to, t)!;
       final corner = at - label.size.center(Offset.zero);
       label.paint(canvas, corner);
       // Drawn, not written: the font has no check mark.
-      if (ok) _tick(canvas, corner + Offset(-em * 0.55, em * 0.6), em);
+      if (ok) _tick(canvas, corner + Offset(label.computeLineMetrics().first.left - em * 0.55, em * 0.6), em);
       label.dispose();
     }
   }
 
+  /// The room of a check mark before a name, in letter sizes.
+  static const _tickRoom = 0.95;
+
+  /// What a name in the middle of [at] covers, with its check mark.
+  Rect _box(Offset at, Size label, double tick) => Rect.fromLTRB(
+    at.dx - label.width / 2 - tick,
+    at.dy - label.height / 2,
+    at.dx + label.width / 2,
+    at.dy + label.height / 2,
+  );
+
   /// Where a name goes: as near to the middle of its place as it can be without lying on a point or another name.
-  Offset _free(Offset middle, Size label, double size, List<Rect> taken, double point) {
+  Offset _free(Offset middle, Size label, double size, double tick, List<Rect> taken, double point) {
     var best = middle;
     var least = double.infinity;
     for (var dy = -4; dy <= 4; dy++) {
       for (var dx = -4; dx <= 4; dx++) {
         final at = middle + Offset(dx * 0.4, dy * 0.35) * size;
-        final rect = Rect.fromCenter(center: at, width: label.width, height: label.height);
+        final rect = _box(at, label, 0);
         var cost = (at - middle).distance / size * 0.2;
         for (final p in map.points) {
           final near = Offset(p.at.dx.clamp(rect.left, rect.right), p.at.dy.clamp(rect.top, rect.bottom));
           cost += max(0, 1 - (near - p.at).distance / point) * 3;
         }
         for (final other in taken) {
-          final over = rect.intersect(other);
+          final over = _box(at, label, tick).intersect(other);
           if (over.width > 0 && over.height > 0) cost += 3 + over.height / size;
         }
         if (cost < least) (best, least) = (at, cost);
@@ -458,7 +478,7 @@ class _NamesPainter extends CustomPainter {
     }
   }
 
-  TextPainter _label(String text, double size, Color color) {
+  TextPainter _label(String text, double size, Color color, double width) {
     return TextPainter(
       text: TextSpan(
         text: text,
@@ -481,7 +501,7 @@ class _NamesPainter extends CustomPainter {
       textAlign: TextAlign.center,
       textWidthBasis: TextWidthBasis.longestLine,
       textDirection: TextDirection.ltr,
-    )..layout(maxWidth: size * 11);
+    )..layout(maxWidth: size * width);
   }
 
   @override

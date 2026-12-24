@@ -238,6 +238,30 @@ void main() {
     expect(find.byType(RingsPage), findsOneWidget);
   });
 
+  testWidgets('names: on a phone the whole map is seen at the start, enlarged only if the names would not fit', (
+    t,
+  ) async {
+    for (final (size, text, whole) in const [
+      (Size(360, 740), 1.0, true),
+      (Size(411, 800), 1.0, true),
+      (Size(411, 800), 1.15, true),
+      (Size(740, 360), 1.0, true),
+      (Size(1200, 800), 2.0, true),
+      (Size(320, 568), 1.0, false),
+      (Size(411, 800), 2.0, false),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await show(t, names(TurningLevel.easy), size: size, text: text);
+      final page = t.state<NamesPageState>(find.byType(NamesPage));
+      final west = page.onScreen(Offset(0, regions.size.height / 2)).dx;
+      final east = page.onScreen(Offset(regions.size.width, regions.size.height / 2)).dx;
+      expect(west >= 0 && east <= size.width, whole, reason: '$size, text $text: $west to $east');
+      // Whoever needs the names larger can still enlarge the map.
+      await tap(t, 'turning_zoom_in');
+      expect(page.onScreen(Offset(regions.size.width, 0)).dx - page.onScreen(Offset.zero).dx, greaterThan(east - west));
+    }
+  });
+
   for (final lang in ['ka', 'en']) {
     for (final (size, text) in const [
       (Size(320, 568), 1.0),
