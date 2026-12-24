@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.6.2). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.7.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.6.2). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.7.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -69,7 +69,7 @@ All games teach working alone on a small problem and talking the results over wi
 - Works on a weak connection: a bar says when the server can't be reached, and the Android app can save all terrain areas before class
 - Students need no account: no name, email or phone, only a random id made on the device
 - Answers wait on the device when the connection drops, and are sent later without duplicates
-- OpenStreetMap and OpenTopoMap base maps, layer control, opacity, marker clusters, lesson mode
+- GeoClass's own map of Georgia with Georgian names, OpenStreetMap and OpenTopoMap base maps, layer control, opacity, marker clusters, lesson mode
 - Place search bundled with the app, so searching calls no outside service
 - Hide or delete an answer before the class sees it
 - CSV, GeoJSON and JSON export, restore from backup, and reset per session
@@ -283,6 +283,20 @@ The eight round maps (`assets/rings/`) carry no names. They are drawn from local
 python3 tool/rings/build_ring_maps.py georgia-latest-free.shp srtm_hgt_dir
 ```
 
+## The base map
+
+OpenStreetMap's live map writes names as they are used on the spot, which in Abkhazia and the Tskhinvali Region is not in Georgian. So the live game maps show GeoClass's own tiles in Georgia, drawn from the same OpenStreetMap data: names come only from `name:ka`, or from `name` when it is in Georgian letters, and a place without one gets no label. The own map goes to zoom 14 in the whole country and to zoom 15, enlarged beyond that, in those two; elsewhere and closer the live map shows. At the border both are joined into one picture (`lib/georgian_tiles.dart`).
+
+```bash
+tool/tiles/prepare.sh georgia-latest.osm.pbf work_dir
+python3 tool/tiles/build_tiles.py work_dir srtm_hgt_dir tiles_dir --zooms 5-14
+python3 tool/tiles/build_tiles.py work_dir srtm_hgt_dir tiles_dir --zooms 15-15 --units <unit ids>
+python3 tool/tiles/check_tiles.py work_dir tiles_dir --zooms 5-14
+python3 tool/tiles/pack_tiles.py tiles_dir packs_dir lib/georgian_tiles_index.dart
+```
+
+The packs are in Cloudflare R2, not in Git, under `tiles/v1/`; the Worker cuts single tiles out of them at `/tiles/*` (`worker/src/tiles.ts`). A redrawn map gets a new version number in both places.
+
 ## Put in order
 
 Students see the names of 4 to 6 places, shuffled, and drag them into order: north to south, south to north, west to east or east to west. The teacher picks the map (the world, a continent, the regions or the municipalities of Georgia), the direction and up to 10 questions. The app chooses the places and never takes two that lie too close to order without doubt; the teacher can swap any of them.
@@ -435,7 +449,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 
 ## Data and credits
 
-- Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), SRTM; map style: © [OpenTopoMap](https://opentopomap.org/about) (CC-BY-SA). Credits shown in the app are in `lib/map_credit.dart`. Base map addresses are in `lib/geo_map.dart`.
+- Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), SRTM; map style: © [OpenTopoMap](https://opentopomap.org/about) (CC-BY-SA). Credits shown in the app are in `lib/map_credit.dart`. Base map addresses are in `lib/geo_map.dart`. The live game maps have GeoClass's own Georgia in them (`tool/tiles/`): © OpenStreetMap contributors (ODbL), hill shading from NASA SRTMGL1 (public domain).
 - Outlines in the colour plates: Natural Earth (public domain); regions and municipalities of Georgia © OpenStreetMap contributors (ODbL). The same for the map puzzle (`assets/ge_units.json`) and the map duel (`assets/world.json`).
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
@@ -461,14 +475,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.6.2},
+  version     = {1.7.0},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.6.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.7.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 

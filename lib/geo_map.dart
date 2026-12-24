@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'a11y.dart';
 import 'coords.dart';
+import 'georgian_tiles.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
 import 'state_border.dart';
@@ -32,8 +33,9 @@ const baseSources = {
   ),
 };
 
-/// The base map and, over it, Georgia's state border, which stays when the base map is off or faded. The credits
-/// of both are in [mapFurniture]; a map without that must show them itself.
+/// The base map, with GeoClass's own Georgia in it (georgian_tiles.dart), and over it Georgia's state border, which
+/// stays when the base map is off or faded. The credits of both are in [mapFurniture]; a map without that must show
+/// them itself.
 List<Widget> baseLayers(BaseMap base, double opacity) {
   final source = baseSources[base];
   return [
@@ -42,7 +44,7 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
       child: TileLayer(
         urlTemplate: source.url,
         userAgentPackageName: 'ge.qgis.geoclass',
-        tileProvider: NetworkTileProvider(httpClient: mapTileClient),
+        tileProvider: base == BaseMap.osm ? GeorgianTileProvider() : NetworkTileProvider(httpClient: mapTileClient),
         maxNativeZoom: source.maxNativeZoom,
         maxZoom: 20,
       ),

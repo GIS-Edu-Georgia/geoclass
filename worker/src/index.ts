@@ -30,6 +30,7 @@ import { servePhoto, templatesRoute } from './templates';
 import { usage } from './usage';
 import { keepTotals, stats, statsDays } from './stats';
 import { SENDER, extendMail, gmailSend, keyMail, mailAddress, mimeMessage, requestMail, type MailSecrets } from './mail';
+import { serveTile } from './tiles';
 
 export { DuelRoom } from './duel';
 
@@ -1587,6 +1588,7 @@ export default {
     try {
       const url = new URL(request.url);
       if (url.pathname.startsWith('/areas/')) return await serveArea(request, env, url);
+      if (url.pathname.startsWith('/tiles/')) return await serveTile(request, env, url);
       if (url.pathname.startsWith('/photos/')) return await servePhoto(request, env, url);
       if (url.pathname.startsWith('/timelapse/')) return await serveTimelapse(request, env, url);
       if (url.pathname === '/duel') return await serveDuel(env);

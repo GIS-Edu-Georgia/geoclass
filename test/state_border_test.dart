@@ -117,7 +117,10 @@ void main() {
   test('no map in the app draws its own tiles: the border and its credit come with the shared base map', () {
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       final code = f.readAsStringSync();
-      if (code.contains(' TileLayer(')) expect(f.path, endsWith('geo_map.dart'));
+      // georgian_tiles.dart only describes the address of its tiles with one.
+      if (code.contains(' TileLayer(') && !f.path.endsWith('/georgian_tiles.dart')) {
+        expect(f.path, endsWith('geo_map.dart'));
+      }
       if (!code.contains('FlutterMap(')) continue;
       // The 3D view's hidden copy of the map is captured as the model's picture: it has no base tiles on purpose
       // (other sites' tiles may not be copied on the web), and it is never seen, so no credit either.
