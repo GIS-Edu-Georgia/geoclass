@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.8.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.8.1). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.8.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.8.1). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -477,14 +477,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.8.0},
+  version     = {1.8.1},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.8.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.8.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
