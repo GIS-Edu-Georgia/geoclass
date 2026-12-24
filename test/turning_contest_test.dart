@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/api.dart';
 import 'package:geoclass/games/game.dart';
@@ -337,6 +338,37 @@ void main() {
       await tap(t, 'contest_next');
       expect(find.text(s.f('contest_round', [2, 2])), findsOneWidget);
       expect(t.state<RingsPageState>(find.byType(RingsPage)).place.id, isNot(place));
+    });
+
+    testWidgets('rings: on a phone all four answers are seen at once', (t) async {
+      // A 411 x 707 page of a phone's browser, less the bar of the student's screen.
+      const size = Size(411, 651);
+      // The app's own letters: the test font is far wider and would wrap everything.
+      await t.runAsync(() async {
+        final font = FontLoader('Roboto');
+        for (final f in ['Roboto-Regular', 'NotoSansGeorgian-Regular']) {
+          font.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$f.ttf').readAsBytesSync())));
+        }
+        await font.load();
+      });
+      for (final lang in ['ka', 'en']) {
+        SharedPreferences.setMockInitialValues({});
+        await show(t, student(discs(), left: 300), rings: true, size: size, lang: lang);
+        final page = t.state<RingsPageState>(find.byType(RingsPage));
+        for (var r = 0; r < page.game.at.length; r++) {
+          while (page.game.at[r] % 12 != 0) {
+            await tap(t, 'turning_right');
+          }
+          if (r + 1 < page.game.at.length) await tap(t, 'rings_out');
+        }
+        // As the student finds it, without scrolling.
+        t.state<ScrollableState>(find.byType(Scrollable).last).position.jumpTo(0);
+        await t.pump();
+        for (final p in page.choices) {
+          expect(t.getBottomLeft(find.byKey(Key('rings_answer_${p.id}'))).dy, lessThanOrEqualTo(size.height));
+        }
+        await t.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('another version of the map says so instead of mixing names up', (t) async {

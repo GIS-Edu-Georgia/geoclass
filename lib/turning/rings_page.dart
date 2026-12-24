@@ -271,6 +271,18 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
     ),
   );
 
+  Widget _choice(RingPlace p) => OutlinedButton(
+    key: Key('rings_answer_${p.id}'),
+    onPressed: () {
+      setState(() => _answer = p);
+      widget.contest?.onPick?.call(p.id);
+    },
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(_name(p), textAlign: TextAlign.center),
+    ),
+  );
+
   List<Widget> _question() {
     final text = Theme.of(context).textTheme;
     final answer = _answer;
@@ -280,18 +292,11 @@ class RingsPageState extends State<RingsPage> with SingleTickerProviderStateMixi
       if (answer == null) ...[
         Text(s['rings_which'], style: text.titleMedium),
         const SizedBox(height: 8),
-        for (final p in choices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              key: Key('rings_answer_${p.id}'),
-              onPressed: () {
-                setState(() => _answer = p);
-                widget.contest?.onPick?.call(p.id);
-              },
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_name(p))),
-            ),
-          ),
+        // Two in a row, so that a phone shows all four at once.
+        for (var i = 0; i < choices.length; i += 2) ...[
+          TurningPair(_choice(choices[i]), _choice(choices[i + 1])),
+          const SizedBox(height: 8),
+        ],
       ] else ...[
         Live(
           child: Column(
