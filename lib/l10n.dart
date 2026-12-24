@@ -88,7 +88,7 @@ class S {
       'mode_teacher_hint': 'სესიების შექმნა და მართვა მასწავლებლის გასაღებით.',
       'mode_student': 'მოსწავლე',
       'mode_student_hint': 'შეუერთდი მასწავლებლის სესიას QR კოდით ან ბმულით. ანგარიში არ არის საჭირო.',
-      // Name carousel and Round map: one screen, no session
+      // Name carousel and Round map: on one screen, or a contest on phones
       'game_turning': 'სახელების კარუსელი',
       'game_rings': 'მრგვალი რუკა',
       'turning_how': 'რუკაზე სახელები არეულია. აირჩიე წერტილი, სადაც სამი ადგილი ხვდება ერთმანეთს, და დაატრიალე: სამი სახელი წრეზე გადაადგილდება. დააბრუნე ყველა სახელი თავის ადგილზე.',
@@ -163,7 +163,7 @@ class S {
       'contest_place': 'ადგილი: {0}',
       'contest_whole': 'ააწყო: {0} / {1}',
       'contest_average': 'საშუალო ქულა: {0}',
-      'offline_works_turning': '„სახელების კარუსელი“ და „მრგვალი რუკა“ (ბრაუზერში მხოლოდ უკვე ნანახი მრგვალი რუკები)',
+      'offline_works_turning': '„სახელების კარუსელი“ და „მრგვალი რუკა“ ერთ ეკრანზე (ბრაუზერში მხოლოდ უკვე ნანახი მრგვალი რუკები)',
       // The map duel: one screen, the teacher judges
       'game_duel': 'რუკის დუელი',
       'duel_how': 'რუკაზე ინთება ადგილი და მოსწავლე ხმამაღლა ასახელებს მას. სწორია? ქულა ეწერება და ჯერი შემდეგზე გადადის. არასწორია? შეუძლია კიდევ სცადოს, მისი დრო კი გადის. თუ ვერ ასახელებს, ამბობს „გამოტოვება“: კარგავს 3 წამს და ჯერიც შემდეგზე გადადის. ვისაც დრო გაუთავდება, თამაშს ტოვებს, ბოლოს დარჩენილი კი იგებს. პასუხებს მასწავლებელი აფასებს: სწორ სახელს ან თავის ტელეფონზე ხედავს, ან დიდ ეკრანზე აჩვენებს.',
@@ -1604,7 +1604,7 @@ class S {
       'mode_teacher_hint': 'Create and run sessions with the teacher key.',
       'mode_student': 'Student',
       'mode_student_hint': 'Join your teacher\'s session with a QR code or a link. No account needed.',
-      // Name carousel and Round map: one screen, no session
+      // Name carousel and Round map: on one screen, or a contest on phones
       'game_turning': 'Name carousel',
       'game_rings': 'Round map',
       'turning_how': 'The names on the map are mixed up. Pick a point where three places meet and turn it: the three names go round. Bring every name back to its own place.',
@@ -1679,7 +1679,7 @@ class S {
       'contest_place': 'Place: {0}',
       'contest_whole': 'Put together: {0} of {1}',
       'contest_average': 'Average points: {0}',
-      'offline_works_turning': '"Name carousel" and "Round map" (in a browser, only the round maps already seen)',
+      'offline_works_turning': '"Name carousel" and "Round map" on one screen (in a browser, only the round maps already seen)',
       // The map duel: one screen, the teacher judges
       'game_duel': 'Map duel',
       'duel_how': 'A place lights up on the map and the student names it aloud. Right? A point, and the next student plays. Wrong? They may try again while their time runs. If they can\'t name it, they say "pass": it costs 3 seconds, and the next student plays. Whoever runs out of time is out, and the last one left wins. The teacher judges the answers, with the right name on their own phone or shown on the big screen.',

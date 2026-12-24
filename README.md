@@ -12,15 +12,15 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.7.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.8.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.7.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.8.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
 ## Games
 
-Every game but the map duel, *Name carousel* and *Round map* runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order* can also be played together on the big screen, without a session.
+Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order*, *Name carousel* and *Round map* can also be played on one screen, without a session.
 
 ### Maps and coordinates
 
@@ -73,7 +73,7 @@ All games teach working alone on a small problem and talking the results over wi
 - Place search bundled with the app, so searching calls no outside service
 - Hide or delete an answer before the class sees it
 - CSV, GeoJSON and JSON export, restore from backup, and reset per session
-- A clock the teacher starts for timed games (mapping race, cards, map puzzle), and leaderboards by random nicknames
+- A clock the teacher starts for timed games (mapping race, cards, map puzzle, name carousel, round map), and leaderboards by random nicknames
 - Coordinate converter for students (DD, DM, DMS, UTM 37N/38N), which the teacher can turn off per task
 - A4 PDF of a map layout sheet, made on the device
 - Teachers ask for a key in the app; the owner approves, and the key comes by email
@@ -272,10 +272,12 @@ node tool/build_world.mjs ne_10m_admin_0_countries_ukr.geojson ne_50m_admin_0_co
 
 ## Name carousel and Round map
 
-Two puzzles turned like a Rubik's cube, on one device or a big screen. Like the map duel they are in the teacher's list of games and open right away: no session, no server, nothing stored. Each has three levels, undo and a new start. The rules are in `lib/turning/turning.dart`.
+Two puzzles turned like a Rubik's cube, on one device or a big screen, or as a contest on the students' phones. On one screen there is no session, no server and nothing stored. Each has three levels, undo and a new start. The rules are in `lib/turning/turning.dart`.
 
 - **Name carousel.** The names of the regions, of their administrative centres or of one region's municipalities are mixed up on the map. A point turns the three names around it. The points come from the outlines (`assets/ge_units.json`): wherever three places meet, plus one on the border of a place that meets no two others, so every place takes part. The names are mixed only by such turns, so they can always be put right.
 - **Round map.** The middle of a round map stands still with north up; three or four rings around it are turned. On the hard level a ring takes the next outer one with it, so it is solved from the inside out. Then the students say which of four places it is.
+
+In the contest everyone gets the same mixed maps, 1 to 5 rounds of them, when the teacher starts the clock. A phone sends the turns made, not a result, and the Worker does them again (`worker/src/games/turning.ts`). A Name carousel round is 100 points when every name is in place, else the share of the misplaced names that were put right. A Round map round is 80 for the whole map, or a share for each ring that stands right, and 20 more for naming the place. With equal points, whoever handed in the last round sooner is ahead. What stands when the time is up is handed in by itself.
 
 The eight round maps (`assets/rings/`) carry no names. They are drawn from local copies of OpenStreetMap ([Geofabrik](https://download.geofabrik.de/)'s extract) and NASA SRTMGL1:
 
@@ -475,14 +477,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.7.0},
+  version     = {1.8.0},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.7.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.8.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
