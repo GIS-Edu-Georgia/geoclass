@@ -12,15 +12,15 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 22 games, live at https://geoclass.qgis.ge (version 1.8.1). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 23 games, live at https://geoclass.qgis.ge (version 1.9.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 22 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.8.1). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 23 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.9.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
 ## Games
 
-Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order*, *Name carousel* and *Round map* can also be played on one screen, without a session.
+Every game but the map duel runs as a session: the teacher creates it, shows the QR code, and students join on their own phones with no account. The teacher's screen fills in live. *Put in order*, *Name carousel*, *Round map* and *Which zone is it?* can also be played on one screen, without a session.
 
 ### Maps and coordinates
 
@@ -38,6 +38,7 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
 | Name carousel | Turn the names round the points where three places meet, until each is on its own place | Where the regions, their centres and the municipalities lie, and which are neighbours |
 | Round map | Turn the rings of a round map until its roads and rivers join up, then name the place | Following lines on a map, recognising a place from its rivers, coast and roads |
+| Which zone is it? | One natural zone lights up on the map of the world; choose its name from four | The natural zones of the world and what each is like |
 | Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
 
 ### GIS lab: terrain, water and data
@@ -73,7 +74,7 @@ All games teach working alone on a small problem and talking the results over wi
 - Place search bundled with the app, so searching calls no outside service
 - Hide or delete an answer before the class sees it
 - CSV, GeoJSON and JSON export, restore from backup, and reset per session
-- A clock the teacher starts for timed games (mapping race, cards, map puzzle, name carousel, round map), and leaderboards by random nicknames
+- A clock the teacher starts for timed games (mapping race, cards, map puzzle, name carousel, round map, natural zones), and leaderboards by random nicknames
 - Coordinate converter for students (DD, DM, DMS, UTM 37N/38N), which the teacher can turn off per task
 - A4 PDF of a map layout sheet, made on the device
 - Teachers ask for a key in the app; the owner approves, and the key comes by email
@@ -285,6 +286,18 @@ The eight round maps (`assets/rings/`) carry no names. They are drawn from local
 python3 tool/rings/build_ring_maps.py georgia-latest-free.shp srtm_hgt_dir
 ```
 
+## Which zone is it?
+
+One natural zone lights up on the map of the world and the student picks its name from four; a short explanation follows. The easy level has seven large zones, the hard one all twelve, with answers that are alike. The zones and their words are in `lib/zones/zones.dart`. For whoever cannot see the map, a screen reader is told where the zone lies, not its name.
+
+On one screen nothing is sent or stored. In the contest every student gets the same questions when the teacher starts the clock, each in another order. The first answer to a question counts, and the Worker gives 100 points for a right one (`worker/src/games/zones.ts`). With equal points, whoever answered last sooner is ahead.
+
+The maps are built from local copies of the open data listed in the script:
+
+```bash
+python3 tool/zones/build_zone_maps.py <data dir>
+```
+
 ## The base map
 
 OpenStreetMap's live map writes names as they are used on the spot, which in Abkhazia and the Tskhinvali Region is not in Georgian. So the live game maps show GeoClass's own tiles in Georgia, drawn from the same OpenStreetMap data: names come only from `name:ka`, or from `name` when it is in Georgian letters, and a place without one gets no label. The own map goes to zoom 14 in the whole country and to zoom 15, enlarged beyond that, in those two; elsewhere and closer the live map shows. At the border both are joined into one picture (`lib/georgian_tiles.dart`).
@@ -456,6 +469,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
 - Pictures in Round map (`assets/rings/`) and on the pieces of the map puzzle (`assets/puzzle/`): © OpenStreetMap contributors (ODbL); hill shading from NASA SRTMGL1 (public domain).
+- Maps of the natural zones (`assets/zones/`, drawn by `tool/zones/build_zone_maps.py`): [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/) (CC BY 4.0); wetlands from [GLWD v2](https://www.hydrosheds.org/products/glwd), Lehner et al. 2025 (CC BY 4.0); coral reefs from WRI, [Reefs at Risk Revisited](https://www.wri.org/data/reefs-risk-revisited), 2011 (CC BY 4.0), compiled from IMaRS/USF, IRD, UNEP-WCMC and the WorldFish Center; glaciers from Natural Earth (public domain). Changed: joined into twelve zones, simplified, reefs and wetlands drawn thicker.
 - Satellite pictures in the time-lapse: Landsat, courtesy of the U.S. Geological Survey (public domain); Sentinel-2, contains modified Copernicus Sentinel data.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
 - Font: Noto Sans Georgian (SIL OFL).
@@ -477,14 +491,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.8.1},
+  version     = {1.9.0},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.8.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.9.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
