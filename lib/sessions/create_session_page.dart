@@ -47,12 +47,12 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       // Nothing to name and nothing to create: straight to the game.
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => game == 'zones' ? ZonesSetupPage(s: s) : DuelSetupPage(s: s, lang: s.lang, api: widget.api),
+          builder: (_) => DuelSetupPage(s: s, lang: s.lang, api: widget.api),
         ),
       );
       return;
     }
-    if (const ['order', 'turning', 'rings'].contains(game)) {
+    if (const ['order', 'turning', 'rings', 'zones'].contains(game)) {
       _pickMode(game);
       return;
     }
@@ -61,7 +61,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
 
   /// These games are played on phones, as a session, or on one screen, without one.
   Future<void> _pickMode(String game) async {
-    // The turned games are a contest on phones, and on one screen for one student or the whole class.
+    // The turned games and the zones are a contest on phones, and on one screen for one student or the whole class.
     final hints = game == 'order' ? 'order' : 'contest';
     final screen = await showDialog<bool>(
       context: context,
@@ -99,9 +99,11 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
     if (!screen) return _choose(game);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => game == 'order'
-            ? OrderSetupPage(s: s, lang: s.lang, screen: true)
-            : TurningSetupPage(s: s, rings: game == 'rings'),
+        builder: (_) => switch (game) {
+          'order' => OrderSetupPage(s: s, lang: s.lang, screen: true),
+          'zones' => ZonesSetupPage(s: s),
+          _ => TurningSetupPage(s: s, rings: game == 'rings'),
+        },
       ),
     );
   }

@@ -12,6 +12,7 @@ import { timelapse } from './timelapse';
 import { order } from './order';
 import { rings, turning } from './turning';
 import type { GameModule } from './types';
+import { zones } from './zones';
 
 const modules = new Map<string, GameModule>();
 
@@ -29,4 +30,4 @@ export function moduleIds(): string[] {
   return [...modules.keys()];
 }
 
-for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse, order, turning, rings]) registerGame(module);
+for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse, order, turning, rings, zones]) registerGame(module);

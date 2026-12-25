@@ -1,5 +1,5 @@
-import { HttpError } from '../validate';
-import type { GameModule, StoredAnswer } from './types';
+import { bad, type Clock, clock, feedback, isId, isInt, record, roundOf, rounds, shown } from './contest';
+import type { GameModule } from './types';
 
 // The two turned games as a contest: everyone gets the same mixed map, and a student sends the turns, not the
 // result. The turns are done again here from the start, so a score can't be made up.
@@ -7,7 +7,6 @@ import type { GameModule, StoredAnswer } from './types';
 const MAX_ROUNDS = 5;
 /** Undone turns are not sent, so no one needs more; the answer must also fit into one request. */
 export const MAX_MOVES = 500;
-const ID = /^[a-z0-9_-]{1,60}$/;
 /** What the app's TurningLevel says (lib/turning/turning.dart). */
 const LEVELS: Record<string, { rings: number; steps: number; linked: boolean }> = {
   easy: { rings: 3, steps: 8, linked: false },
@@ -19,7 +18,6 @@ const KINDS = ['regions', 'centres', 'municipalities'];
 const WHOLE = 80;
 const KNOWN = 20;
 
-type Clock = { startedAt?: number; endsAt?: number; resetAt?: number };
 type NamesSettings = Clock & {
   level: string;
   kind: string;
@@ -29,32 +27,6 @@ type NamesSettings = Clock & {
   rounds: { at: number[] }[];
 };
 type RingsSettings = Clock & { level: string; rounds: { place: string; choices: string[]; at: number[] }[] };
-
-const bad = (code = 'bad_turning'): never => {
-  throw new HttpError(400, code);
-};
-const isInt = (v: unknown, min: number, max: number): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-const isId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
-
-function record(raw: unknown): Record<string, unknown> {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) bad();
-  return raw as Record<string, unknown>;
-}
-
-function rounds(raw: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_ROUNDS) bad();
-  return (raw as unknown[]).map(record);
-}
-
-/** The clock the server itself keeps in the settings, so that a restored session still shows its times. */
-function clock(r: Record<string, unknown>): Clock {
-  const out: Clock = {};
-  for (const k of ['startedAt', 'endsAt', 'resetAt'] as const) {
-    if (isInt(r[k], 0, 1e11)) out[k] = r[k] as number;
-  }
-  return out;
-}
 
 function namesSettings(raw: unknown): NamesSettings {
   const r = record(raw);
@@ -70,7 +42,7 @@ function namesSettings(raw: unknown): NamesSettings {
     if (!Array.isArray(t) || t.length !== 3 || !t.every((i) => isInt(i, 0, count - 1)) || new Set(t).size !== 3) bad();
     return [...(t as number[])];
   });
-  const list = rounds(r.rounds).map(({ at }) => {
+  const list = rounds(r.rounds, MAX_ROUNDS).map(({ at }) => {
     if (!Array.isArray(at) || at.length !== count || !at.every((i) => isInt(i, 0, count - 1))) bad();
     const names = at as number[];
     if (new Set(names).size !== count || names.every((n, i) => n === i)) bad();
@@ -92,7 +64,7 @@ function ringsSettings(raw: unknown): RingsSettings {
   const level = LEVELS[r.level as string];
   return {
     level: r.level as string,
-    rounds: rounds(r.rounds).map(({ place, choices, at }) => {
+    rounds: rounds(r.rounds, MAX_ROUNDS).map(({ place, choices, at }) => {
       if (!isId(place) || !Array.isArray(choices) || choices.length !== 4 || !choices.every(isId)) bad();
       const ids = choices as string[];
       if (new Set(ids).size !== ids.length || !ids.includes(place as string)) bad();
@@ -100,11 +72,6 @@ function ringsSettings(raw: unknown): RingsSettings {
       return { place: place as string, choices: [...ids], at: [...(at as number[])] };
     }),
   };
-}
-
-/** What a student gets: the mixed maps only once the clock has started, so that nobody begins before the others. */
-function shown<S extends NamesSettings | RingsSettings>(s: S): Record<string, unknown> {
-  return { ...s, count: s.rounds.length, rounds: s.startedAt === undefined ? [] : s.rounds };
 }
 
 function movesOf(raw: unknown, ok: (a: unknown, b: unknown) => boolean): number[][] {
@@ -115,13 +82,6 @@ function movesOf(raw: unknown, ok: (a: unknown, b: unknown) => boolean): number[
     return [...(m as number[])];
   });
 }
-
-function roundOf<R>(list: R[], round: unknown): R {
-  if (!isInt(round, 0, list.length - 1)) throw new HttpError(400, 'bad_round');
-  return list[round];
-}
-
-const feedback = (_s: unknown, row: StoredAnswer) => ({ score: row.score });
 
 /** The names after the turns: which name stands on each place. The same as NamesGame.turn in the app. */
 export function turnNames(start: number[], triples: number[][], moves: number[][]): number[] {

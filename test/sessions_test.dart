@@ -230,15 +230,27 @@ void main() {
       expect(results, isEmpty);
     });
 
-    testWidgets('the natural zones open at once too', (t) async {
+    testWidgets('zones: on one screen without a session, on phones named like any session', (t) async {
       final results = await open(t);
-      await t.ensureVisible(find.byKey(const Key('create_game_zones')));
-      await t.tap(find.byKey(const Key('create_game_zones')));
-      await t.pumpAndSettle();
-      expect(find.byType(ZonesSetupPage), findsOneWidget);
+      Future<void> pick(String mode) async {
+        await t.ensureVisible(find.byKey(const Key('create_game_zones')));
+        await t.tap(find.byKey(const Key('create_game_zones')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(Key('order_mode_$mode')));
+        await t.pumpAndSettle();
+      }
+
+      await pick('screen');
+      expect(t.widget<ZonesSetupPage>(find.byType(ZonesSetupPage)).contest, isFalse);
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(results, isEmpty);
+      await pick('phones');
+      await t.enterText(find.byKey(const Key('create_name')), 'VII');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('create_submit')));
+      await t.pumpAndSettle();
+      expect(results, [('zones', 'VII')]);
     });
 
     for (final game in ['turning', 'rings']) {

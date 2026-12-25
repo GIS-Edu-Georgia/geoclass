@@ -196,3 +196,35 @@ List<Zone> _choices(Zone zone, List<Zone> all, ZoneLevel level, Random random) {
   }
   return chosen..shuffle(random);
 }
+
+/// The settings of a new contest on phones, as the server takes them (worker/src/games/zones.ts).
+Map<String, dynamic> zonesContest(ZoneLevel level, Random random) => {
+  'level': level.name,
+  'rounds': [
+    for (final (:zone, :choices) in zoneQuiz(level, random))
+      {
+        'zone': zone.id,
+        'choices': [for (final c in choices) c.id],
+      },
+  ],
+};
+
+/// The questions of a contest, by their number in it. Throws when they come from another version of the game.
+List<ZoneQuestion> contestQuestions(Map<String, dynamic> settings) {
+  Zone zone(Object? id) => zones.firstWhere((z) => z.id == id);
+  return [
+    for (final r in settings['rounds'] as List)
+      (zone: zone((r as Map)['zone']), choices: [for (final c in r['choices'] as List) zone(c)]),
+  ];
+}
+
+ZoneLevel zoneLevelOf(Map<String, dynamic> settings) => ZoneLevel.values.byName(settings['level'] as String);
+
+/// The same numbers for the same student after every reload, but others than the neighbour's.
+Random randomOf(String participant) {
+  var h = 0;
+  for (final c in participant.codeUnits) {
+    h = (h * 31 + c) & 0x3fffffff;
+  }
+  return Random(h);
+}

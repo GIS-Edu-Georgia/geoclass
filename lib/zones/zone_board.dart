@@ -1,0 +1,304 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../a11y.dart';
+import '../l10n.dart';
+import '../map_credit.dart';
+import '../turning/turning_parts.dart' show TurningPair;
+import 'zones.dart';
+
+/// Where the zones come from (tool/zones/build_zone_maps.py). WRI asks for its name and the report's.
+const zoneCredits = <Credit>[
+  (text: 'RESOLVE Ecoregions 2017 (CC BY 4.0)', url: 'https://ecoregions.appspot.com/'),
+  (text: 'GLWD v2, HydroSHEDS (CC BY 4.0)', url: 'https://www.hydrosheds.org/products/glwd'),
+  (text: 'WRI, Reefs at Risk Revisited (CC BY 4.0)', url: 'https://www.wri.org/data/reefs-risk-revisited'),
+  (text: 'Natural Earth', url: 'https://www.naturalearthdata.com/about/terms-of-use/'),
+];
+
+/// The pictures of a level by name, as files.
+typedef ZoneMaps = Map<String, Uint8List>;
+
+/// Gets all pictures of the level before [builder] shows anything: a browser that loses the internet later still has
+/// them, and in a contest nobody waits in the middle.
+class ZoneMapsLoader extends StatefulWidget {
+  final S s;
+  final ZoneLevel level;
+  final Widget Function(ZoneMaps maps) builder;
+  const ZoneMapsLoader({super.key, required this.s, required this.level, required this.builder});
+  @override
+  State<ZoneMapsLoader> createState() => _ZoneMapsLoaderState();
+}
+
+class _ZoneMapsLoaderState extends State<ZoneMapsLoader> {
+  ZoneMaps? _maps;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Its own future for each: rootBundle may answer at once, and Future.wait loses such answers.
+  static Future<Uint8List> _file(String name) async =>
+      Uint8List.sublistView(await rootBundle.load('assets/zones/$name.webp'));
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    try {
+      final names = ['land_light', 'land_dark', for (final z in zonesOf(widget.level)) z.id];
+      final files = await Future.wait([for (final n in names) _file(n)]);
+      if (!mounted) return;
+      setState(() {
+        _maps = {for (final (i, n) in names.indexed) n: files[i]};
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maps = _maps;
+    if (maps != null) return widget.builder(maps);
+    if (!_failed) return const Center(child: CircularProgressIndicator());
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Live(child: Text(widget.s['zones_failed'], textAlign: TextAlign.center)),
+            const SizedBox(height: 12),
+            FilledButton(key: const Key('zones_retry'), onPressed: _load, child: Text(widget.s['retry'])),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The map of the world with one zone in colour, and the words and buttons beside it or, on a phone, under it.
+class ZoneBoard extends StatefulWidget {
+  final S s;
+  final ZoneMaps maps;
+
+  /// Null for the plain map, at the end.
+  final Zone? zone;
+
+  /// Beside the buttons that enlarge the map; without it there are no such buttons.
+  final Widget? header;
+  final List<Widget> panel;
+
+  /// Another one for each question and answer: the words start from the top again.
+  final Object step;
+  const ZoneBoard({
+    super.key,
+    required this.s,
+    required this.maps,
+    required this.zone,
+    this.header,
+    required this.panel,
+    required this.step,
+  });
+  @override
+  State<ZoneBoard> createState() => _ZoneBoardState();
+}
+
+class _ZoneBoardState extends State<ZoneBoard> {
+  /// Width by height of the pictures.
+  static const _shape = 1600 / 828;
+
+  final _view = TransformationController();
+  Size _stage = Size.zero;
+
+  S get s => widget.s;
+
+  @override
+  void didUpdateWidget(ZoneBoard old) {
+    super.didUpdateWidget(old);
+    if (old.zone?.id != widget.zone?.id) _view.value = Matrix4.identity();
+  }
+
+  @override
+  void dispose() {
+    _view.dispose();
+    super.dispose();
+  }
+
+  /// Closer or farther, around the middle of what is seen.
+  void _zoom(double by) {
+    final old = _view.value.getMaxScaleOnAxis();
+    final now = (old * by).clamp(1.0, 6.0);
+    final middle = _view.toScene(_stage.center(Offset.zero));
+    double edge(double view, double at) => (view / 2 - at * now).clamp(view * (1 - now), 0.0);
+    _view.value = Matrix4.identity()
+      ..translateByDouble(edge(_stage.width, middle.dx), edge(_stage.height, middle.dy), 0, 1)
+      ..scaleByDouble(now, now, now, 1);
+  }
+
+  Widget _map() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final zone = widget.zone;
+    Widget picture(String name) => Image.memory(
+      widget.maps[name]!,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+    );
+    return Center(
+      child: AspectRatio(
+        aspectRatio: _shape,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            _stage = box.biggest;
+            return TouchSurface(
+              child: Semantics(
+                key: const Key('zones_map'),
+                image: true,
+                label: zone == null ? s['zones_map_plain'] : s.f('zones_map', [zone.where(s.lang)]),
+                child: ClipRect(
+                  child: InteractiveViewer(
+                    transformationController: _view,
+                    minScale: 1,
+                    maxScale: 6,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        picture(dark ? 'land_dark' : 'land_light'),
+                        // A new picture, not the last one until this is read: that would show the wrong zone.
+                        if (zone != null) KeyedSubtree(key: ValueKey(zone.id), child: picture(zone.id)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _top(Widget header) => Row(
+    children: [
+      Expanded(child: header),
+      // Here, not on the map: on a phone they would hide New Zealand or Patagonia.
+      for (final (icon, key, by) in const [(Icons.zoom_out, 'zoom_out', 1 / 1.6), (Icons.zoom_in, 'zoom_in', 1.6)])
+        IconButton(key: Key('zones_$key'), tooltip: s[key], icon: Icon(icon), onPressed: () => _zoom(by)),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final header = widget.header;
+      final panel = SingleChildScrollView(
+        key: ValueKey(widget.step),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (header != null) _top(header),
+            ...widget.panel,
+            const SizedBox(height: 12),
+            const MapCredit(zoneCredits, alignment: WrapAlignment.start),
+          ],
+        ),
+      );
+      if (box.maxWidth > box.maxHeight * 1.1) {
+        return Row(
+          children: [
+            Expanded(child: _map()),
+            SizedBox(width: min(340 * textGrowth(context), box.maxWidth * 0.45), child: panel),
+          ],
+        );
+      }
+      return Column(
+        children: [
+          SizedBox(height: min(box.maxWidth / _shape, box.maxHeight * 0.5), child: _map()),
+          Expanded(child: panel),
+        ],
+      );
+    },
+  );
+}
+
+/// The question and the names to choose from, two in a row, so that a phone shows all four at once.
+class ZoneChoices extends StatelessWidget {
+  final S s;
+  final List<Zone> choices;
+  final ValueChanged<Zone> onChoose;
+  const ZoneChoices({super.key, required this.s, required this.choices, required this.onChoose});
+
+  Widget _choice(Zone z) => OutlinedButton(
+    key: Key('zones_answer_${z.id}'),
+    onPressed: () => onChoose(z),
+    // Narrow sides: the longest word of the names must fit half a phone.
+    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(z.name(s.lang), textAlign: TextAlign.center),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(s['zones_which'], style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      for (var i = 0; i < choices.length; i += 2) ...[
+        TurningPair(_choice(choices[i]), _choice(choices[i + 1])),
+        const SizedBox(height: 8),
+      ],
+    ],
+  );
+}
+
+/// What is said after an answer or at the end.
+class ZoneSaid extends StatelessWidget {
+  final bool good;
+  final String title, about;
+  const ZoneSaid({super.key, required this.good, required this.title, required this.about});
+
+  /// After [answer] to the question about [zone].
+  ZoneSaid.answer(S s, Zone zone, String answer, {super.key})
+    : good = answer == zone.id,
+      title = s.f(answer == zone.id ? 'rings_yes' : 'rings_no', [zone.name(s.lang)]),
+      about = zone.fact(s.lang);
+
+  @override
+  Widget build(BuildContext context) => Live(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(good ? Icons.check_circle : Icons.info_outline, color: good ? goodColour(context) : null),
+            const SizedBox(width: 8),
+            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(about),
+      ],
+    ),
+  );
+}
+
+/// The large button to the next question.
+class ZoneNext extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+  const ZoneNext({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    key: const Key('zones_next'),
+    onPressed: onPressed,
+    child: Padding(padding: const EdgeInsets.all(10), child: Text(label)),
+  );
+}

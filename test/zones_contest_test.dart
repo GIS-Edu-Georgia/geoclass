@@ -1,0 +1,357 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoclass/api.dart';
+import 'package:geoclass/games/game.dart';
+import 'package:geoclass/games/registry.dart';
+import 'package:geoclass/l10n.dart';
+import 'package:geoclass/models.dart';
+import 'package:geoclass/nicknames.dart';
+import 'package:geoclass/queue.dart';
+import 'package:geoclass/settings.dart';
+import 'package:geoclass/turning/turning_session_page.dart';
+import 'package:geoclass/zones/zones.dart';
+import 'package:geoclass/zones/zones_play.dart';
+import 'package:geoclass/zones/zones_setup_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// "Which zone is it?" as a contest on phones.
+void main() {
+  const s = S('ka');
+  final quiz = zonesContest(ZoneLevel.easy, Random(4));
+  final rounds = (quiz['rounds'] as List).cast<Map<String, dynamic>>();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (
+      m,
+    ) async {
+      final file = File(Uri.decodeFull(utf8.decode(m!.buffer.asUint8List(m.offsetInBytes, m.lengthInBytes))));
+      return file.path.startsWith('assets/') && file.existsSync() ? ByteData.sublistView(file.readAsBytesSync()) : null;
+    });
+  });
+  tearDown(
+    () =>
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', null),
+  );
+
+  /// The settings as a student gets them (worker/src/games/contest.ts, shown).
+  Map<String, dynamic> student({int? left}) => {
+    ...quiz,
+    'count': rounds.length,
+    if (left == null) 'rounds': const <Object>[],
+    if (left != null) ...{'startedAt': deviceSeconds() - 10, 'endsAt': deviceSeconds() + left},
+  };
+
+  test('the settings are what the server takes, and make the same questions again', () {
+    for (final level in ZoneLevel.values) {
+      final c = jsonDecode(jsonEncode(zonesContest(level, Random(1)))) as Map<String, dynamic>;
+      expect(zoneLevelOf(c), level);
+      final questions = contestQuestions(c);
+      expect(questions, hasLength(zonesOf(level).length));
+      for (final q in questions) {
+        expect(q.choices, contains(q.zone));
+      }
+      for (final z in zones) {
+        expect(z.id, matches(r'^[a-z0-9_-]{1,60}$'));
+      }
+    }
+    expect(gameModule('zones')!.timed, isTrue);
+    expect(pickableGames(), contains('zones'));
+  });
+
+  test('neighbours have another order, one student always the same', () {
+    List<int> order(String who) => List.generate(12, (i) => i)..shuffle(randomOf(who));
+    expect(order('par-0000-aaaa'), order('par-0000-aaaa'));
+    expect({for (var i = 0; i < 30; i++) order('par-0000-$i').join(' ')}.length, greaterThan(28));
+  });
+
+  group('student', () {
+    final sent = <Map<String, dynamic>>[];
+    final stopped = <String>[];
+    var online = true;
+    String? refuse;
+    setUp(() {
+      SubmissionQueue.forgetRunning();
+      sent.clear();
+      stopped.clear();
+      online = true;
+      refuse = null;
+    });
+
+    Future<void> settle(WidgetTester t) async {
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<void> show(
+      WidgetTester t,
+      Map<String, dynamic> settings, {
+      int resetAt = 0,
+      Size size = const Size(411, 800),
+      double text = 1,
+      String lang = 'ka',
+    }) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final api = Api(
+        client: MockClient((req) async {
+          if (!online) throw http.ClientException('offline');
+          if (refuse != null) return http.Response(jsonEncode({'error': refuse}), 409);
+          final item = jsonDecode(req.body) as Map<String, dynamic>;
+          sent.add(item);
+          final right = (item['answer'] as Map)['pick'] == rounds[item['round'] as int]['zone'];
+          return http.Response(jsonEncode({'ok': true, 'duplicate': false, 'score': right ? 100 : 0}), 201);
+        }),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: size, textScaler: TextScaler.linear(text), disableAnimations: true),
+            child: Scaffold(
+              body: ZonesPlay(
+                ctx: PlayContext(
+                  s: S(lang),
+                  lang: lang,
+                  token: 'token-zone',
+                  settings: settings,
+                  now: deviceSeconds(),
+                  resetAt: resetAt,
+                  api: api,
+                  onStopped: stopped.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(t);
+    }
+
+    Future<void> tap(WidgetTester t, String key) async {
+      await t.ensureVisible(find.byKey(Key(key)));
+      await t.pump();
+      await t.tap(find.byKey(Key(key)));
+      await settle(t);
+    }
+
+    /// The zone on the map, by its picture.
+    Zone shown(WidgetTester t) {
+      final bytes = (t.widgetList<Image>(find.byType(Image)).last.image as MemoryImage).bytes;
+      return zones.firstWhere((z) => File('assets/zones/${z.id}.webp').lengthSync() == bytes.length);
+    }
+
+    Future<void> answer(WidgetTester t, {bool right = true}) async {
+      final zone = shown(t);
+      final choices = rounds.firstWhere((r) => r['zone'] == zone.id)['choices'] as List;
+      await tap(t, 'zones_answer_${right ? zone.id : choices.firstWhere((c) => c != zone.id)}');
+    }
+
+    testWidgets('waits for the clock under a nickname, without a map', (t) async {
+      await show(t, student());
+      expect(find.text(s['mapping_wait']), findsOneWidget);
+      final pid = (await SharedPreferences.getInstance()).getString('pid_token-zone')!;
+      expect(find.textContaining(nickname(pid, 'ka')), findsOneWidget);
+      expect(find.byKey(const Key('zones_map')), findsNothing);
+      await show(t, student(left: 100));
+      expect(find.byKey(const Key('zones_map')), findsOneWidget);
+      expect(find.text(s.f('zones_question', [1, 7])), findsOneWidget);
+    });
+
+    testWidgets('every answer is sent at once under its own number; at the end the count', (t) async {
+      await show(t, student(left: 300));
+      for (var i = 0; i < 7; i++) {
+        expect(find.text(s.f('zones_question', [i + 1, 7])), findsOneWidget);
+        final zone = shown(t);
+        await answer(t, right: i != 2);
+        expect(sent, hasLength(i + 1));
+        expect(rounds[sent.last['round'] as int]['zone'], zone.id);
+        expect(find.text(zone.factKa), findsOneWidget);
+        await tap(t, 'zones_next');
+      }
+      expect({for (final x in sent) x['round']}, hasLength(7));
+      expect(find.text(s['zones_done']), findsOneWidget);
+      expect(find.text(s.f('zones_right', [6, 7])), findsOneWidget);
+      expect(find.textContaining(s['zones_again']), findsOneWidget);
+    });
+
+    testWidgets('a page opened again goes on, with no second try; a clearing starts anew', (t) async {
+      await show(t, student(left: 300));
+      final first = shown(t);
+      await answer(t, right: false);
+      await t.pumpWidget(const SizedBox());
+      await show(t, student(left: 300));
+      expect(shown(t).id, isNot(first.id));
+      expect(find.text(s.f('zones_question', [2, 7])), findsOneWidget);
+      await show(t, student(left: 300), resetAt: 5);
+      expect(shown(t).id, first.id);
+      expect(find.text(s.f('zones_question', [1, 7])), findsOneWidget);
+    });
+
+    testWidgets('when the time is up the rest cannot be answered', (t) async {
+      await show(t, student(left: 300));
+      await answer(t);
+      await show(t, student(left: 0));
+      // The explanation stays until it is read.
+      expect(find.text(s['contest_finish']), findsOneWidget);
+      await tap(t, 'zones_next');
+      expect(find.text(s['mapping_time_up']), findsOneWidget);
+      expect(find.text(s.f('zones_right', [1, 7])), findsOneWidget);
+    });
+
+    testWidgets('without a connection the answers wait and go later', (t) async {
+      online = false;
+      await show(t, student(left: 300));
+      await answer(t);
+      expect(find.text(s['contest_sending']), findsOneWidget);
+      await tap(t, 'zones_next');
+      await answer(t);
+      await show(t, student(left: 0));
+      await tap(t, 'zones_next');
+      expect(find.text(s['emergency_queued']), findsOneWidget);
+      online = true;
+      await t.pump(const Duration(seconds: 11));
+      await settle(t);
+      expect(sent, hasLength(2));
+      expect(find.text(s.f('zones_right', [2, 7])), findsOneWidget);
+    });
+
+    testWidgets('a refused answer says why, and a paused session is passed on', (t) async {
+      refuse = 'time_up';
+      await show(t, student(left: 300));
+      await answer(t);
+      expect(find.text(s['contest_sending']), findsNothing);
+      expect(find.text(s['time_up']), findsOneWidget);
+      refuse = 'session_paused';
+      await tap(t, 'zones_next');
+      await answer(t);
+      expect(stopped, ['paused']);
+    });
+
+    testWidgets('a zone this version does not know: asks to update', (t) async {
+      await show(t, {
+        ...student(left: 300),
+        'rounds': [
+          {
+            'zone': 'new',
+            'choices': ['new', 'taiga', 'ice', 'desert'],
+          },
+        ],
+      });
+      expect(find.text(s['contest_other_version']), findsOneWidget);
+    });
+
+    for (final (size, text) in const [(Size(320, 568), 1.0), (Size(360, 740), 2.0), (Size(740, 360), 1.0)]) {
+      for (final lang in ['ka', 'en']) {
+        testWidgets('fits $size at $text, $lang', (t) async {
+          await show(t, student(), size: size, text: text, lang: lang);
+          expect(t.takeException(), isNull);
+          await show(t, student(left: 300), size: size, text: text, lang: lang);
+          for (var i = 0; i < 7; i++) {
+            expect(t.takeException(), isNull);
+            await answer(t, right: false);
+            expect(t.takeException(), isNull);
+            await tap(t, 'zones_next');
+          }
+          expect(find.byKey(const Key('contest_total')), findsOneWidget);
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+  });
+
+  testWidgets('setup: a contest gives back its settings', (t) async {
+    Object? got;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => got = await gameModule('zones')!.setup(context, s, 'ka'),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byType(ZonesSetupPage), findsOneWidget);
+    await t.tap(find.byKey(const Key('zones_level_hard')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('zones_play')));
+    await t.pumpAndSettle();
+    final settings = (got! as Map)['zones'] as Map;
+    expect(settings['level'], 'hard');
+    expect(settings['rounds'], hasLength(12));
+  });
+
+  testWidgets('teacher: the leaderboard, and the zones by name only when the time is up', (t) async {
+    final now = deviceSeconds();
+    Map<String, dynamic> row(String pid, int round, int score, int at) => {
+      'id': 'r-$pid-$round',
+      'participantId': pid,
+      'round': round,
+      'answer': {'pick': 'taiga'},
+      'score': score,
+      'createdAt': at,
+    };
+    final rows = [
+      row('par-0000-aaaa', 0, 0, now - 90),
+      row('par-0000-bbbb', 0, 100, now - 80),
+      row('par-0000-bbbb', 1, 100, now - 60),
+    ];
+    final first = zones.firstWhere((z) => z.id == rounds[0]['zone']).ka;
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'lang': 'ka'});
+    final appSettings = Settings();
+    await t.runAsync(appSettings.load);
+    for (final left in [100, -5]) {
+      final session = {
+        'id': 's1',
+        'name': 'VII',
+        'game': 'zones',
+        'status': 'open',
+        'rev': 1,
+        'archived': false,
+        'settings': {...quiz, 'startedAt': now - 120, 'endsAt': now + left},
+        'createdAt': 1,
+        'now': now,
+      };
+      final client = MockClient(
+        (_) async => http.Response(
+          jsonEncode({'changed': true, 'session': session, 'responses': rows}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await http.runWithClient(() async {
+        final page = gameModule('zones')!.teacherSession(appSettings, SessionInfo.fromJson(session));
+        expect(page, isA<TurningSessionPage>());
+        await t.pumpWidget(MaterialApp(home: page));
+        await t.pump(const Duration(milliseconds: 100));
+        await t.pump(const Duration(milliseconds: 100));
+      }, () => client);
+      final top = find.byKey(const Key('contest_rank_0'));
+      expect(find.descendant(of: top, matching: find.text(nickname('par-0000-bbbb', 'ka'))), findsOneWidget);
+      expect(find.descendant(of: top, matching: find.textContaining(s.f('zones_answered', [2, 7]))), findsOneWidget);
+      expect(find.descendant(of: top, matching: find.text('200')), findsOneWidget);
+      expect(find.textContaining(s.f('turning_moves', [0])), findsNothing);
+      await t.tap(find.text(s['zones_by_question']));
+      await t.pump();
+      final question = find.byKey(const Key('contest_round_0'));
+      expect(find.descendant(of: question, matching: find.text(s.f('zones_right', [1, 2]))), findsOneWidget);
+      expect(find.descendant(of: question, matching: find.text(first)), left > 0 ? findsNothing : findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+}

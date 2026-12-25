@@ -104,7 +104,7 @@ class ContestRow {
         j['participantId'] as String,
         (j['round'] as num).toInt(),
         (j['score'] as num).toInt(),
-        ((j['answer'] as Map<String, dynamic>)['moves'] as List).length,
+        ((j['answer'] as Map<String, dynamic>)['moves'] as List? ?? const []).length, // the zones have none
         (j['createdAt'] as num).toInt(),
       );
     } on Object {

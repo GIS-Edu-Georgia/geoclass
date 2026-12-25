@@ -7,11 +7,12 @@ import '../a11y.dart';
 import '../mapping.dart' show formatClock;
 import '../nicknames.dart';
 import '../session_base.dart';
+import '../zones/zones.dart' show Zone, zones;
 import 'contest.dart';
 import 'turning.dart';
 
-/// The teacher's page for a contest in one of the two turned games: the clock, the leaderboard as it changes, and how
-/// each round went.
+/// The teacher's page for a contest in one of the two turned games or in "Which zone is it?": the clock, the leaderboard
+/// as it changes, and how each round or question went.
 class TurningSessionPage extends SessionPageBase {
   /// For the tests; else the app's own.
   final TurningData? data;
@@ -29,6 +30,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
 
   Map<String, dynamic> get _st => session.settings;
   bool get _rings => session.game == 'rings';
+  bool get _zones => session.game == 'zones';
   List<Map<String, dynamic>> get _rounds => (_st['rounds'] as List? ?? const []).cast<Map<String, dynamic>>();
   int? get _endsAt => endOf(_st);
   int get _left => (_endsAt ?? 0) - session.serverNow;
@@ -75,10 +77,15 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
 
   @override
   String exportCsv() {
-    final out = StringBuffer('\uFEFFplace,nickname,score,rounds_done,rounds_total,moves,seconds\r\n');
+    // The zones have no moves.
+    final out = StringBuffer(
+      '\uFEFFplace,nickname,score,rounds_done,rounds_total,${_zones ? '' : 'moves,'}seconds\r\n',
+    );
     for (final (i, r) in contestRanks(_rows, startOf(_st)).indexed) {
       final name = nickname(r.participantId, lang).replaceAll('"', '""');
-      out.write('${i + 1},"$name",${r.score},${r.rounds},${_rounds.length},${r.moves},${r.seconds ?? ''}\r\n');
+      out.write(
+        '${i + 1},"$name",${r.score},${r.rounds},${_rounds.length},${_zones ? '' : '${r.moves},'}${r.seconds ?? ''}\r\n',
+      );
     }
     return out.toString();
   }
@@ -182,7 +189,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
                 [
                   s['turning_${level.name}'],
                   if (kind != null) s['turning_kind_$kind'],
-                  '${s['contest_rounds']}: ${_rounds.length}',
+                  _zones ? s.f('zones_questions', [_rounds.length]) : '${s['contest_rounds']}: ${_rounds.length}',
                 ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -190,7 +197,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
             Segments<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s['leaderboard'])),
-                ButtonSegment(value: true, label: Text(s['contest_rounds'])),
+                ButtonSegment(value: true, label: Text(s[_zones ? 'zones_by_question' : 'contest_rounds'])),
               ],
               selected: {_showRounds},
               onSelectionChanged: (v) => setState(() => _showRounds = v.first),
@@ -222,8 +229,8 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
           title: Text(nickname(r.participantId, lang), style: text.titleMedium),
           subtitle: Text(
             [
-              s.f('contest_rounds_done', [r.rounds, _rounds.length]),
-              s.f('turning_moves', [r.moves]),
+              s.f(_zones ? 'zones_answered' : 'contest_rounds_done', [r.rounds, _rounds.length]),
+              if (!_zones) s.f('turning_moves', [r.moves]),
               if (r.seconds != null) s.f('puzzle_time', [formatClock(r.seconds!)]),
             ].join(' · '),
           ),
@@ -233,7 +240,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
   }
 
   List<Widget> _roundRows() {
-    // The class sees this screen: the place of a round map is told only when the time is up.
+    // The class sees this screen: the place of a round map, or the zone, is told only when the time is up.
     final over = _endsAt != null && !_running;
     return [
       for (final (i, round) in _rounds.indexed)
@@ -244,13 +251,19 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
                 if (r.round == i) r,
             ];
             final place = _places.where((p) => p.id == round['place']).firstOrNull;
+            final Zone? zone = over ? zones.where((z) => z.id == round['zone']).firstOrNull : null;
             return ListTile(
               key: Key('contest_round_$i'),
-              title: Text(s.f('contest_round', [i + 1, _rounds.length])),
+              title: Text(
+                zone?.name(lang) ?? s.f(_zones ? 'zones_question' : 'contest_round', [i + 1, _rounds.length]),
+              ),
               subtitle: Text(
                 [
-                  s.f('contest_whole', [mine.where((r) => r.score >= (_rings ? 80 : 100)).length, mine.length]),
-                  if (mine.isNotEmpty)
+                  s.f(_zones ? 'zones_right' : 'contest_whole', [
+                    mine.where((r) => r.score >= (_rings ? 80 : 100)).length,
+                    mine.length,
+                  ]),
+                  if (mine.isNotEmpty && !_zones)
                     s.f('contest_average', [(mine.map((r) => r.score).reduce((a, b) => a + b) / mine.length).round()]),
                   if (over && place != null) s.f('contest_place', [lang == 'ka' ? place.ka : place.en]),
                 ].join(' · '),

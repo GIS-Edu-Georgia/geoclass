@@ -1,14 +1,21 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../map_credit.dart';
 import 'zones.dart';
+import 'zone_board.dart';
 import 'zones_page.dart';
 
-/// The level of "Which zone is it?", then the game, on this screen.
+/// The level of "Which zone is it?". On one screen the game follows; for a contest the page gives back the settings of
+/// the session.
 class ZonesSetupPage extends StatefulWidget {
   final S s;
-  const ZonesSetupPage({super.key, required this.s});
+
+  /// A session on the students' devices.
+  final bool contest;
+  const ZonesSetupPage({super.key, required this.s, this.contest = false});
   @override
   State<ZonesSetupPage> createState() => _ZonesSetupPageState();
 }
@@ -16,6 +23,8 @@ class ZonesSetupPage extends StatefulWidget {
 class _ZonesSetupPageState extends State<ZonesSetupPage> {
   ZoneLevel _level = ZoneLevel.easy;
   S get s => widget.s;
+
+  void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure())});
 
   void _play() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -39,9 +48,12 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   key: const Key('zones_play'),
-                  onPressed: _play,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Padding(padding: const EdgeInsets.all(10), child: Text(s['duel_play'])),
+                  onPressed: widget.contest ? _create : _play,
+                  icon: Icon(widget.contest ? Icons.qr_code_2 : Icons.play_arrow),
+                  label: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(s[widget.contest ? 'create' : 'duel_play']),
+                  ),
                 ),
               ),
             ),
@@ -56,7 +68,7 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
             children: [
               Text(s['zones_how'], style: text.bodyMedium),
               const SizedBox(height: 8),
-              Text(s['turning_alone'], style: text.bodySmall),
+              Text(s[widget.contest ? 'contest_rules_zones' : 'turning_alone'], style: text.bodySmall),
               Padding(
                 padding: const EdgeInsets.only(top: 24, bottom: 8),
                 child: Semantics(header: true, child: Text(s['turning_level'], style: text.titleMedium)),
@@ -76,6 +88,7 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
               ),
               const SizedBox(height: 8),
               Text(s['zones_${_level.name}_hint'], style: text.bodyMedium),
+              if (widget.contest) ...[const SizedBox(height: 8), Text(s['contest_time_later'], style: text.bodyMedium)],
               const SizedBox(height: 16),
               const MapCredit(zoneCredits, alignment: WrapAlignment.start),
             ],
