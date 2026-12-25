@@ -17,16 +17,21 @@ const zoneCredits = <Credit>[
   (text: 'Natural Earth', url: 'https://www.naturalearthdata.com/about/terms-of-use/'),
 ];
 
-/// The pictures of a level by name, as files.
+/// The pictures of a level by name, as files; with [touchFile] what lies where.
 typedef ZoneMaps = Map<String, Uint8List>;
+
+const touchFile = 'touch.bin';
 
 /// Gets all pictures of the level before [builder] shows anything: a browser that loses the internet later still has
 /// them, and in a contest nobody waits in the middle.
 class ZoneMapsLoader extends StatefulWidget {
   final S s;
   final ZoneLevel level;
+
+  /// Also [touchFile], for zones to be found by touch.
+  final bool touch;
   final Widget Function(ZoneMaps maps) builder;
-  const ZoneMapsLoader({super.key, required this.s, required this.level, required this.builder});
+  const ZoneMapsLoader({super.key, required this.s, required this.level, this.touch = false, required this.builder});
   @override
   State<ZoneMapsLoader> createState() => _ZoneMapsLoaderState();
 }
@@ -43,12 +48,17 @@ class _ZoneMapsLoaderState extends State<ZoneMapsLoader> {
 
   /// Its own future for each: rootBundle may answer at once, and Future.wait loses such answers.
   static Future<Uint8List> _file(String name) async =>
-      Uint8List.sublistView(await rootBundle.load('assets/zones/$name.webp'));
+      Uint8List.sublistView(await rootBundle.load('assets/zones/${name == touchFile ? name : '$name.webp'}'));
 
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
-      final names = ['land_light', 'land_dark', for (final z in zonesOf(widget.level)) z.id];
+      final names = [
+        'land_light',
+        'land_dark',
+        for (final z in zonesOf(widget.level)) z.id,
+        if (widget.touch) touchFile,
+      ];
       final files = await Future.wait([for (final n in names) _file(n)]);
       if (!mounted) return;
       setState(() {
@@ -85,8 +95,17 @@ class ZoneBoard extends StatefulWidget {
   final S s;
   final ZoneMaps maps;
 
-  /// Null for the plain map, at the end.
+  /// The zone in question; null at the end.
   final Zone? zone;
+
+  /// The zone is to be found: the map stays plain.
+  final bool hidden;
+
+  /// Where the student thinks it is, from 0 to 1 in both directions of the map.
+  final Offset? mark;
+
+  /// A touch on the map, with how far a finger may miss, in widths of the map; null when touches say nothing.
+  final void Function(Offset at, double near)? onTouch;
 
   /// Beside the buttons that enlarge the map; without it there are no such buttons.
   final Widget? header;
@@ -99,6 +118,9 @@ class ZoneBoard extends StatefulWidget {
     required this.s,
     required this.maps,
     required this.zone,
+    this.hidden = false,
+    this.mark,
+    this.onTouch,
     this.header,
     required this.panel,
     required this.step,
@@ -110,6 +132,9 @@ class ZoneBoard extends StatefulWidget {
 class _ZoneBoardState extends State<ZoneBoard> {
   /// Width by height of the pictures.
   static const _shape = 1600 / 828;
+
+  /// How far a finger may miss, in pixels of the screen.
+  static const _finger = 7.0;
 
   final _view = TransformationController();
   Size _stage = Size.zero;
@@ -139,9 +164,21 @@ class _ZoneBoardState extends State<ZoneBoard> {
       ..scaleByDouble(now, now, now, 1);
   }
 
+  void _touch(TapUpDetails d) => widget.onTouch!(
+    Offset(d.localPosition.dx / _stage.width, d.localPosition.dy / _stage.height),
+    _finger / (_stage.width * _view.value.getMaxScaleOnAxis()),
+  );
+
+  /// Stays as large on the screen however much the map is enlarged.
+  Widget _marker(Offset at) => AnimatedBuilder(
+    animation: _view,
+    builder: (context, _) =>
+        CustomPaint(key: const Key('zones_mark'), painter: _MarkPainter(at, _view.value.getMaxScaleOnAxis())),
+  );
+
   Widget _map() {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final zone = widget.zone;
+    final zone = widget.hidden ? null : widget.zone;
     Widget picture(String name) => Image.memory(
       widget.maps[name]!,
       fit: BoxFit.fill,
@@ -158,19 +195,28 @@ class _ZoneBoardState extends State<ZoneBoard> {
               child: Semantics(
                 key: const Key('zones_map'),
                 image: true,
-                label: zone == null ? s['zones_map_plain'] : s.f('zones_map', [zone.where(s.lang)]),
+                label: widget.onTouch != null
+                    ? s['zones_map_touch']
+                    : zone == null
+                    ? s['zones_map_plain']
+                    : s.f('zones_map', [zone.where(s.lang)]),
                 child: ClipRect(
                   child: InteractiveViewer(
                     transformationController: _view,
                     minScale: 1,
                     maxScale: 6,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        picture(dark ? 'land_dark' : 'land_light'),
-                        // A new picture, not the last one until this is read: that would show the wrong zone.
-                        if (zone != null) KeyedSubtree(key: ValueKey(zone.id), child: picture(zone.id)),
-                      ],
+                    child: GestureDetector(
+                      excludeFromSemantics: true,
+                      onTapUp: widget.onTouch == null ? null : _touch,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          picture(dark ? 'land_dark' : 'land_light'),
+                          // A new picture, not the last one until this is read: that would show the wrong zone.
+                          if (zone != null) KeyedSubtree(key: ValueKey(zone.id), child: picture(zone.id)),
+                          if (widget.mark case final mark?) _marker(mark),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -224,6 +270,30 @@ class _ZoneBoardState extends State<ZoneBoard> {
       );
     },
   );
+}
+
+/// A ring with a point in it, dark and light, so that it is seen on every zone and on the sea.
+class _MarkPainter extends CustomPainter {
+  final Offset at;
+  final double zoom;
+  const _MarkPainter(this.at, this.zoom);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(at.dx * size.width, at.dy * size.height);
+    Paint ring(Color colour, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..color = colour
+      ..strokeWidth = width / zoom;
+    canvas
+      ..drawCircle(centre, 10 / zoom, ring(Colors.white, 6))
+      ..drawCircle(centre, 10 / zoom, ring(const Color(0xFFB00020), 3))
+      ..drawCircle(centre, 3.5 / zoom, Paint()..color = Colors.white)
+      ..drawCircle(centre, 2.5 / zoom, Paint()..color = const Color(0xFFB00020));
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => old.at != at || old.zoom != zoom;
 }
 
 /// The question and the names to choose from, two in a row, so that a phone shows all four at once.

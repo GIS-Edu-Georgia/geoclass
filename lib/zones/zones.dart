@@ -30,6 +30,9 @@ class Zone {
 
 enum ZoneLevel { easy, hard }
 
+/// Name the zone in colour, or find the named one on the plain map.
+enum ZoneMode { guess, find }
+
 const zones = [
   Zone(
     'taiga',

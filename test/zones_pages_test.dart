@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoclass/l10n.dart';
+import 'package:geoclass/zones/zone_touch.dart';
 import 'package:geoclass/zones/zones.dart';
 import 'package:geoclass/zones/zones_page.dart';
 import 'package:geoclass/zones/zones_setup_page.dart';
@@ -166,6 +167,127 @@ void main() {
     });
     await show(t, game(ZoneLevel.hard));
     expect(find.byKey(const Key('zones_map')), findsOneWidget);
+  });
+
+  group('find it', () {
+    final touch = ZoneTouch.parse(File('assets/zones/touch.bin').readAsBytesSync());
+    ZonesPage find0(ZoneLevel level, {String lang = 'ka', int seed = 3}) =>
+        ZonesPage(s: S(lang), level: level, mode: ZoneMode.find, random: Random(seed));
+
+    /// A place well inside [zone], or far from it, over the sea.
+    Offset place(Zone zone, {bool inside = true}) {
+      for (var y = 0.05; y < 0.95; y += 0.0101) {
+        for (var x = 0.05; x < 0.95; x += 0.0101) {
+          final p = Offset(x, y);
+          if (inside ? touch.hits(zone, p) : touch.at(p).isEmpty && !touch.hits(zone, p, near: 0.05)) return p;
+        }
+      }
+      throw StateError(zone.id);
+    }
+
+    Future<void> touchAt(WidgetTester t, Offset p) async {
+      final map = t.getRect(find.byKey(const Key('zones_map')));
+      await t.tapAt(map.topLeft + Offset(p.dx * map.width, p.dy * map.height));
+      await t.pumpAndSettle();
+    }
+
+    bool canCheck(WidgetTester t) => t.widget<FilledButton>(find.byKey(const Key('zones_check'))).onPressed != null;
+
+    testWidgets('the zone is not shown before the answer; a right touch, and a wrong one', (t) async {
+      const s = S('ka');
+      await show(t, find0(ZoneLevel.easy));
+      final first = state(t).quiz[0].zone, second = state(t).quiz[1].zone;
+      expect(find.text(s.f('zones_find', [first.ka])), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget, reason: 'the plain map only');
+      expect(canCheck(t), isFalse);
+      // The place can be changed until it is checked.
+      await touchAt(t, place(first, inside: false));
+      await touchAt(t, place(first));
+      expect(find.byKey(const Key('zones_mark')), findsOneWidget);
+      expect(find.text(first.factKa), findsNothing);
+      await tap(t, 'zones_check');
+      expect(find.text(s.f('rings_yes', [first.ka])), findsOneWidget);
+      expect(find.textContaining(first.factKa), findsOneWidget);
+      expect(find.byType(Image), findsNWidgets(2));
+      // Touches say nothing any more.
+      await touchAt(t, place(first, inside: false));
+      expect(find.text(s.f('rings_yes', [first.ka])), findsOneWidget);
+      await tap(t, 'zones_next');
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.byKey(const Key('zones_mark')), findsNothing);
+      await touchAt(t, place(second, inside: false));
+      await tap(t, 'zones_check');
+      expect(find.text(s.f('zones_find_no', [second.ka])), findsOneWidget);
+      expect(state(t).missed, [second]);
+    });
+
+    testWidgets('a wrong touch says what is there', (t) async {
+      const s = S('en');
+      await show(t, find0(ZoneLevel.easy, lang: 'en'));
+      final zone = state(t).quiz[0].zone;
+      final other = zones.firstWhere((z) => z.id == (zone.id == 'desert' ? 'taiga' : 'desert'));
+      await touchAt(t, other.id == 'desert' ? const Offset(0.497, 0.401) : const Offset(0.817, 0.145));
+      await tap(t, 'zones_check');
+      expect(find.textContaining(s.f('zones_find_other', [other.en])), findsOneWidget);
+    });
+
+    testWidgets('on an enlarged map the touch is where the finger is', (t) async {
+      await show(t, find0(ZoneLevel.easy), size: const Size(360, 740));
+      await tap(t, 'zones_zoom_in');
+      await tap(t, 'zones_zoom_in');
+      // The middle of the map stays in the middle: 2.56 times closer.
+      final zone = state(t).quiz[0].zone;
+      const sahara = Offset(0.497, 0.401);
+      await touchAt(t, const Offset(0.5, 0.5) + (sahara - const Offset(0.5, 0.5)) * 2.56);
+      await tap(t, 'zones_check');
+      if (zone.id == 'desert') {
+        expect(state(t).missed, isEmpty);
+      } else {
+        expect(find.textContaining(const S('ka').f('zones_find_other', ['უდაბნო'])), findsOneWidget);
+      }
+    });
+
+    testWidgets('every zone can be found, to the end', (t) async {
+      await show(t, find0(ZoneLevel.hard));
+      for (var i = 0; i < 12; i++) {
+        await touchAt(t, place(state(t).quiz[i].zone));
+        await tap(t, 'zones_check');
+        await tap(t, 'zones_next');
+      }
+      expect(find.text(const S('ka')['zones_all']), findsOneWidget);
+    });
+
+    for (final lang in ['ka', 'en']) {
+      for (final (size, text) in const [(Size(320, 568), 1.0), (Size(360, 740), 2.0), (Size(740, 360), 2.0)]) {
+        testWidgets('fits $size at $text, $lang', (t) async {
+          await show(
+            t,
+            find0(ZoneLevel.hard, lang: lang),
+            size: size,
+            text: text,
+            dark: lang == 'en',
+          );
+          for (var i = 0; i < 12; i++) {
+            await touchAt(t, place(state(t).quiz[i].zone, inside: false));
+            expect(t.takeException(), isNull);
+            await tap(t, 'zones_check');
+            expect(t.takeException(), isNull);
+            await tap(t, 'zones_next');
+          }
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('chosen in the setup; the contest does not offer it', (t) async {
+      await show(t, const ZonesSetupPage(s: S('ka')));
+      await tap(t, 'zones_mode_find');
+      await tap(t, 'zones_play');
+      expect(t.widget<ZonesPage>(find.byType(ZonesPage)).mode, ZoneMode.find);
+      await t.pumpWidget(const SizedBox());
+      await show(t, const ZonesSetupPage(s: S('ka'), contest: true));
+      expect(find.byKey(const Key('zones_mode_find')), findsNothing);
+    });
   });
 
   testWidgets('setup: the level, then the game', (t) async {

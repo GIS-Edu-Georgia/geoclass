@@ -4,7 +4,9 @@
     python3 tool/zones/build_zone_maps.py <data dir>
 
 land_light.webp and land_dark.webp are the world without any zone, for the two themes; every zone is a see-through
-picture of the same size laid over them. No borders and no names are drawn. In the data dir:
+picture of the same size laid over them. No borders and no names are drawn. touch.bin says which zones lie where, for
+"Find it": width and height (uint16, little-endian), then a deflated uint16 for each cell, one bit for each zone in the
+order of COLOURS, which is the order of lib/zones/zones.dart. In the data dir:
 
   ecoregions/Ecoregions2017.shp            RESOLVE Ecoregions 2017, CC BY 4.0 (ecoregions.appspot.com)
   wetlands/GLWD_v2_0_main_class_50pct.tif  GLWD v2, CC BY 4.0 (hydrosheds.org), with its .ovr
@@ -16,7 +18,9 @@ them. Equatorial forest is ours, not the data's: the moist tropical forest ecore
 degrees of the equator.
 """
 import os
+import struct
 import sys
+import zlib
 
 import numpy as np
 from osgeo import gdal, ogr, osr
@@ -148,3 +152,13 @@ for name, colour in COLOURS.items():
     im[..., :3] *= (1 + (edge + light(zone, 5) * 0.8) * zone)[..., None]
     im[..., 3] = zone * 255
     save(name, im, quality=80, alpha_quality=90)
+
+# A third of each side: finer than a finger, even on an enlarged map.
+gh, gw = h // 3, w // 3
+cells = np.zeros((gh, gw), '<u2')
+for bit, name in enumerate(COLOURS):
+    share = m[name][: gh * 3, : gw * 3].reshape(gh, 3, gw, 3).mean((1, 3))
+    cells |= ((share >= 1 / 3).astype('<u2') << bit).astype('<u2')
+with open(os.path.join(OUT, 'touch.bin'), 'wb') as f:
+    f.write(struct.pack('<HH', gw, gh) + zlib.compress(cells.tobytes(), 9))
+print('touch', (gw, gh), os.path.getsize(os.path.join(OUT, 'touch.bin')) // 1024, 'KB')

@@ -22,14 +22,34 @@ class ZonesSetupPage extends StatefulWidget {
 
 class _ZonesSetupPageState extends State<ZonesSetupPage> {
   ZoneLevel _level = ZoneLevel.easy;
+  ZoneMode _mode = ZoneMode.guess;
   S get s => widget.s;
 
   void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure())});
 
   void _play() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ZonesPage(s: s, level: _level),
+      builder: (_) => ZonesPage(s: s, level: _level, mode: _mode),
     ),
+  );
+
+  Widget _title(String text) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
+    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+  );
+
+  Widget _chips<T extends Enum>(List<T> all, T chosen, String Function(T) name, void Function(T) choose) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final v in all)
+        ChoiceChip(
+          key: Key(T == ZoneMode ? 'zones_mode_${v.name}' : 'zones_level_${v.name}'),
+          label: Text(s[name(v)]),
+          selected: v == chosen,
+          onSelected: (_) => setState(() => choose(v)),
+        ),
+    ],
   );
 
   @override
@@ -66,28 +86,25 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(s['zones_how'], style: text.bodyMedium),
+              Text(s[widget.contest ? 'zones_how' : 'zones_how_both'], style: text.bodyMedium),
               const SizedBox(height: 8),
               Text(s[widget.contest ? 'contest_rules_zones' : 'turning_alone'], style: text.bodySmall),
-              Padding(
-                padding: const EdgeInsets.only(top: 24, bottom: 8),
-                child: Semantics(header: true, child: Text(s['turning_level'], style: text.titleMedium)),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final v in ZoneLevel.values)
-                    ChoiceChip(
-                      key: Key('zones_level_${v.name}'),
-                      label: Text(s['turning_${v.name}']),
-                      selected: v == _level,
-                      onSelected: (_) => setState(() => _level = v),
-                    ),
-                ],
-              ),
+              // The contest has only the first way so far.
+              if (!widget.contest) ...[
+                _title(s['zones_mode']),
+                _chips(ZoneMode.values, _mode, (v) => 'zones_mode_${v.name}', (v) => _mode = v),
+                const SizedBox(height: 8),
+                Text(s['zones_mode_${_mode.name}_hint'], style: text.bodyMedium),
+              ],
+              _title(s['turning_level']),
+              _chips(ZoneLevel.values, _level, (v) => 'turning_${v.name}', (v) => _level = v),
               const SizedBox(height: 8),
-              Text(s['zones_${_level.name}_hint'], style: text.bodyMedium),
+              Text(
+                s[_mode == ZoneMode.find && _level == ZoneLevel.hard
+                    ? 'zones_hard_find_hint'
+                    : 'zones_${_level.name}_hint'],
+                style: text.bodyMedium,
+              ),
               if (widget.contest) ...[const SizedBox(height: 8), Text(s['contest_time_later'], style: text.bodyMedium)],
               const SizedBox(height: 16),
               const MapCredit(zoneCredits, alignment: WrapAlignment.start),

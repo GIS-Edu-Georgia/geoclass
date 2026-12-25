@@ -27,7 +27,7 @@ void main() {
       expect(z.near, isNot(contains(z.id)));
     }
     final files = {for (final f in Directory('assets/zones').listSync()) f.uri.pathSegments.last};
-    expect(files, {'land_light.webp', 'land_dark.webp', for (final id in ids) '$id.webp'});
+    expect(files, {'land_light.webp', 'land_dark.webp', 'touch.bin', for (final id in ids) '$id.webp'});
   });
 
   test('every zone of the level is asked once, with four different answers', () {
