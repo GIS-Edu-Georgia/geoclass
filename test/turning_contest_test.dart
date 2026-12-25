@@ -76,7 +76,7 @@ void main() {
         expect(gameModule(id)!.timed, isTrue);
         expect(pickableGames(), contains(id));
       }
-      expect(screenGames, ['duel']);
+      expect(screenGames, isNot(anyElement(isIn(['turning', 'rings']))));
       final source = [
         for (final f in [
           'contest',

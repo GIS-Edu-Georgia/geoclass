@@ -141,6 +141,7 @@ class _OfflinePageState extends State<OfflinePage> {
                   'offline_works_screen',
                   'offline_works_duel',
                   'offline_works_turning',
+                  'offline_works_zones',
                   'offline_works_mode',
                   'offline_works_queue',
                   'offline_works_app',

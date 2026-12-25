@@ -81,6 +81,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final k in ['offline_works', 'offline_once', 'offline_always']) {
+      await tester.scrollUntilVisible(find.text(s[k]), 200);
       expect(find.text(s[k]), findsOneWidget);
     }
     await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);

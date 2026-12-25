@@ -111,6 +111,10 @@ const rightsTexts = <String, RightsText>{
         what: 'GeoNames-ის ადგილები, ლისაბონის ფოტოები (CC BY 4.0)',
         may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
       ),
+      (
+        what: 'ბუნებრივი ზონები: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0)',
+        may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
+      ),
       (what: 'Natural Earth, NASA SRTM', may: 'თავისუფალი გამოყენება.'),
       (
         what: 'სახელმწიფო საზღვარი (EuroGeographics), Copernicus-ის სიმაღლეები',
@@ -198,6 +202,10 @@ const rightsTexts = <String, RightsText>{
       ),
       (
         what: 'GeoNames places, photos of Lisbon (CC BY 4.0)',
+        may: 'Use, also commercially. Credit the author and state changes.',
+      ),
+      (
+        what: 'Natural zones: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0)',
         may: 'Use, also commercially. Credit the author and state changes.',
       ),
       (what: 'Natural Earth, NASA SRTM', may: 'Free use.'),

@@ -10,6 +10,7 @@ import 'package:geoclass/sessions/create_session_page.dart';
 import 'package:geoclass/sessions/session_filters.dart';
 import 'package:geoclass/sessions/session_widgets.dart';
 import 'package:geoclass/turning/turning_setup_page.dart';
+import 'package:geoclass/zones/zones_setup_page.dart';
 
 SessionInfo session(
   String id,
@@ -226,6 +227,17 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('create_game_duel')), findsOneWidget);
+      expect(results, isEmpty);
+    });
+
+    testWidgets('the natural zones open at once too', (t) async {
+      final results = await open(t);
+      await t.ensureVisible(find.byKey(const Key('create_game_zones')));
+      await t.tap(find.byKey(const Key('create_game_zones')));
+      await t.pumpAndSettle();
+      expect(find.byType(ZonesSetupPage), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
       expect(results, isEmpty);
     });
 

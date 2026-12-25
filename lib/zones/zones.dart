@@ -1,0 +1,198 @@
+import 'dart:math';
+
+/// A natural zone of the world. Its map is assets/zones/[id].webp (tool/zones/build_zone_maps.py).
+class Zone {
+  final String id, ka, en;
+
+  /// Said after the answer.
+  final String factKa, factEn;
+
+  /// Where it lies, for whoever cannot see the map: a screen reader says it instead of the picture.
+  final String whereKa, whereEn;
+
+  /// Zones it is easily taken for; the hard level offers them.
+  final List<String> near;
+  const Zone(
+    this.id, {
+    required this.ka,
+    required this.en,
+    required this.factKa,
+    required this.factEn,
+    required this.whereKa,
+    required this.whereEn,
+    required this.near,
+  });
+
+  String name(String lang) => lang == 'ka' ? ka : en;
+  String fact(String lang) => lang == 'ka' ? factKa : factEn;
+  String where(String lang) => lang == 'ka' ? whereKa : whereEn;
+}
+
+enum ZoneLevel { easy, hard }
+
+const zones = [
+  Zone(
+    'taiga',
+    ka: 'ტაიგა',
+    en: 'Taiga',
+    factKa: 'ჩრდილოეთის წიწვოვანი ტყე. ზამთარი გრძელი და ცივია, ზაფხული მოკლე.',
+    factEn: 'The conifer forest of the north. The winter is long and cold, the summer short.',
+    whereKa: 'ფართო ზოლი კანადასა და ალასკაში, სკანდინავიასა და ციმბირში',
+    whereEn: 'a wide belt across Canada and Alaska, Scandinavia and Siberia',
+    near: ['tundra', 'broadleaf', 'steppe', 'wetlands'],
+  ),
+  Zone(
+    'tundra',
+    ka: 'ტუნდრა',
+    en: 'Tundra',
+    factKa: 'ცივი, უტყეო მიწა. ნიადაგი სიღრმეში გაყინულია, ამიტომ ხეები თითქმის ვერ იზრდება.',
+    factEn: 'Cold land without forest. The ground is frozen underneath, so trees can hardly grow.',
+    whereKa: 'ჩრდილოეთ ამერიკისა და ევრაზიის უკიდურესი ჩრდილოეთი, არქტიკის სანაპიროსთან',
+    whereEn: 'the far north of North America and Eurasia, along the Arctic coast',
+    near: ['taiga', 'ice', 'wetlands', 'steppe'],
+  ),
+  Zone(
+    'mediterranean',
+    ka: 'ხმელთაშუაზღვის ტიპის ზონა',
+    en: 'Mediterranean zone',
+    factKa: 'ცხელი, მშრალი ზაფხული და რბილი, წვიმიანი ზამთარი.',
+    factEn: 'Hot, dry summers and mild, rainy winters.',
+    whereKa:
+        'სამხრეთ ევროპისა და ჩრდილოეთ აფრიკის სანაპირო, კალიფორნიასა და ჩილეს შუა ნაწილში, აფრიკის სამხრეთ კიდესა და ავსტრალიის სამხრეთში',
+    whereEn:
+        'the coasts of southern Europe and northern Africa, California, central Chile, the southern tip of Africa and the south of '
+        'Australia',
+    near: ['desert', 'steppe', 'broadleaf', 'savanna'],
+  ),
+  Zone(
+    'rainforest',
+    ka: 'ტროპიკული ტენიანი ტყე',
+    en: 'Tropical moist forest',
+    factKa: 'თბილი, ნოტიო და ხშირი ტყე. მცენარეებისა და ცხოველების უამრავი სახეობა ცხოვრობს.',
+    factEn: 'Warm, wet and dense forest. A huge number of plant and animal species live there.',
+    whereKa: 'ამაზონი და ბრაზილიის სანაპირო, კონგოს აუზი, მადაგასკარის აღმოსავლეთი, ინდოეთი, სამხრეთ-აღმოსავლეთი აზია',
+    whereEn: 'the Amazon and the coast of Brazil, the Congo basin, eastern Madagascar, India and Southeast Asia',
+    near: ['savanna', 'wetlands', 'broadleaf', 'reefs'],
+  ),
+  Zone(
+    'equatorial',
+    ka: 'ეკვატორული ტყე',
+    en: 'Equatorial forest',
+    factKa: 'ტროპიკული ტყის ნაწილი ეკვატორთან. უხვად წვიმს თითქმის მთელი წელი.',
+    factEn: 'The part of the tropical forest near the equator. It rains a lot almost all year.',
+    whereKa: 'ამაზონი, კონგოს აუზი, ინდონეზია და ახალი გვინეა',
+    whereEn: 'the Amazon, the Congo basin, Indonesia and New Guinea',
+    near: ['savanna', 'wetlands', 'broadleaf', 'reefs'],
+  ),
+  Zone(
+    'desert',
+    ka: 'უდაბნო',
+    en: 'Desert',
+    factKa: 'ნალექი ძალიან ცოტაა. მცენარეები და ცხოველები გვალვას არიან შეგუებული.',
+    factEn: 'Very little rain or snow falls. Plants and animals are used to drought.',
+    whereKa:
+        'აფრიკის ჩრდილოეთი და არაბეთი, ცენტრალური აზია, ავსტრალიის შუაგული, აფრიკის სამხრეთ-დასავლეთი, აშშ-ის '
+        'სამხრეთ-დასავლეთი',
+    whereEn:
+        'northern Africa and Arabia, Central Asia, the middle of Australia, the southwest of Africa and of the USA',
+    near: ['steppe', 'savanna', 'mediterranean'],
+  ),
+  Zone(
+    'ice',
+    ka: 'მყინვარები',
+    en: 'Glaciers',
+    factKa: 'თოვლისგან წარმოქმნილი მრავალწლიანი ყინული, რომელიც ნელა მოძრაობს.',
+    factEn: 'Ice of many years, made from snow, that moves slowly.',
+    whereKa: 'ანტარქტიდა, გრენლანდია, ალასკის, ჰიმალაისა და ანდების მაღალი მთები',
+    whereEn: 'Antarctica, Greenland and the high mountains of Alaska, the Himalayas and the Andes',
+    near: ['tundra', 'taiga'],
+  ),
+  Zone(
+    'reefs',
+    ka: 'მარჯნის რიფები',
+    en: 'Coral reefs',
+    factKa: 'თბილ, არაღრმა ზღვაში მარჯნების აგებული რიფები. ბევრი თევზის სახლია.',
+    factEn: 'Reefs built by corals in warm, shallow sea. They are home to many fish.',
+    whereKa:
+        'ზღვაში: კარიბის ზღვა, წითელი ზღვა, აფრიკის აღმოსავლეთი სანაპირო, ინდონეზია, ავსტრალიის ჩრდილო-აღმოსავლეთი და '
+        'წყნარი ოკეანის კუნძულები',
+    whereEn:
+        'in the sea: the Caribbean, the Red Sea, the east coast of Africa, Indonesia, the northeast of Australia '
+        'and the Pacific islands',
+    near: ['wetlands', 'mediterranean'],
+  ),
+  Zone(
+    'savanna',
+    ka: 'სავანა',
+    en: 'Savanna',
+    factKa: 'ბალახიანი ვაკე იშვიათი ხეებით. წვიმიანი და მშრალი სეზონი ენაცვლება.',
+    factEn: 'Grassland with scattered trees. A rainy and a dry season take turns.',
+    whereKa: 'აფრიკა საჰარის სამხრეთით და აღმოსავლეთით, ბრაზილიის შუაგული, ავსტრალიის ჩრდილოეთი',
+    whereEn: 'Africa south of the Sahara and in the east, the middle of Brazil and the north of Australia',
+    near: ['steppe', 'desert', 'mediterranean'],
+  ),
+  Zone(
+    'steppe',
+    ka: 'სტეპი და პრერია',
+    en: 'Steppe and prairie',
+    factKa: 'ზომიერი სარტყლის ბალახიანი ვაკე, თითქმის უხეო.',
+    factEn: 'Grassland of the temperate belt, almost without trees.',
+    whereKa: 'უკრაინიდან ყაზახეთისა და მონღოლეთისკენ, ჩრდილოეთ ამერიკის შუაგული, არგენტინა',
+    whereEn: 'from Ukraine to Kazakhstan and Mongolia, the middle of North America and Argentina',
+    near: ['savanna', 'desert', 'broadleaf', 'mediterranean'],
+  ),
+  Zone(
+    'wetlands',
+    ka: 'ჭაობები',
+    en: 'Wetlands',
+    factKa: 'წყლით გაჟღენთილი მიწა. ინახავს წყალსა და ნახშირბადს.',
+    factEn: 'Land soaked with water. It stores water and carbon.',
+    whereKa: 'ბევრი პატარა ადგილი: დასავლეთ ციმბირი, კანადა ჰადსონის ყურესთან, ამაზონი, კონგო, ინდოეთი',
+    whereEn: 'many small places: western Siberia, Canada near Hudson Bay, the Amazon, the Congo and India',
+    near: ['taiga', 'tundra', 'broadleaf'],
+  ),
+  Zone(
+    'broadleaf',
+    ka: 'ფართოფოთლოვანი ტყე',
+    en: 'Broadleaf forest',
+    factKa: 'ზომიერი სარტყლის ტყე. ხეების უმეტესობას ზამთრისთვის ფოთოლი სცვივა.',
+    factEn: 'Forest of the temperate belt. Most of its trees drop their leaves for the winter.',
+    whereKa: 'ევროპა, აშშ-ის აღმოსავლეთი, ჩინეთის აღმოსავლეთი, კორეა და იაპონია',
+    whereEn: 'Europe, the east of the USA, eastern China, Korea and Japan',
+    near: ['taiga', 'steppe', 'mediterranean', 'wetlands'],
+  ),
+];
+
+/// The large zones everyone learns first.
+const _easy = {'taiga', 'tundra', 'desert', 'savanna', 'steppe', 'rainforest', 'ice'};
+
+List<Zone> zonesOf(ZoneLevel level) => switch (level) {
+  ZoneLevel.easy => [...zones.where((z) => _easy.contains(z.id))],
+  ZoneLevel.hard => zones,
+};
+
+/// Equatorial forest is a part of the tropical one: with both offered, two answers would be right.
+bool _clash(Zone a, Zone b) => const {'rainforest', 'equatorial'}.containsAll({a.id, b.id}) && a.id != b.id;
+
+/// One zone on the map and the four to choose from.
+typedef ZoneQuestion = ({Zone zone, List<Zone> choices});
+
+/// Every zone of the level once, in random order.
+List<ZoneQuestion> zoneQuiz(ZoneLevel level, Random random) {
+  final all = zonesOf(level);
+  return [
+    for (final zone in [...all]..shuffle(random)) (zone: zone, choices: _choices(zone, all, level, random)),
+  ];
+}
+
+List<Zone> _choices(Zone zone, List<Zone> all, ZoneLevel level, Random random) {
+  final others = [...all.where((z) => z.id != zone.id)]..shuffle(random);
+  // On the hard level two of the three wrong answers are look-alikes.
+  final alike = level == ZoneLevel.hard ? others.where((z) => zone.near.contains(z.id)).take(2) : const <Zone>[];
+  final chosen = [zone, ...alike];
+  for (final z in others) {
+    if (chosen.length == 4) break;
+    if (!chosen.contains(z) && !chosen.any((c) => _clash(c, z))) chosen.add(z);
+  }
+  return chosen..shuffle(random);
+}

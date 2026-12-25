@@ -21,7 +21,7 @@ typedef AccessibilityText = ({
 });
 
 /// Games of which a part can be done by a screen reader: the task or the answer is text.
-const partlyWithoutSight = ['travel', 'order', 'evidence', 'profile', 'thematic'];
+const partlyWithoutSight = ['travel', 'order', 'evidence', 'profile', 'thematic', 'zones'];
 
 /// Games whose task is seen on a map or a picture, with no text instead of it yet.
 const needSight = [
@@ -83,7 +83,7 @@ const accessibilityTexts = <String, AccessibilityText>{
           (
             name: 'რუკა და დიაგრამა ტექსტად',
             support: Support.limited,
-            about: 'აღწერა მხოლოდ „რელიეფის პროფილის“ გრაფიკს აქვს.',
+            about: 'აღწერა მხოლოდ „რელიეფის პროფილის“ გრაფიკსა და თამაშ „რომელი ზონაა?“-ს რუკას აქვს.',
           ),
         ],
       ),
@@ -218,7 +218,7 @@ const accessibilityTexts = <String, AccessibilityText>{
           (
             name: 'Maps and charts as text',
             support: Support.limited,
-            about: 'Only the chart in “Terrain profile” has a description.',
+            about: 'Only the chart in “Terrain profile” and the map in “Which zone is it?” have a description.',
           ),
         ],
       ),

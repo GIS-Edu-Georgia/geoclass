@@ -7,6 +7,7 @@ import '../games/registry.dart';
 import '../l10n.dart';
 import '../order/order_setup_page.dart';
 import '../turning/turning_setup_page.dart';
+import '../zones/zones_setup_page.dart';
 import 'session_filters.dart';
 import 'session_widgets.dart';
 
@@ -46,7 +47,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       // Nothing to name and nothing to create: straight to the game.
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DuelSetupPage(s: s, lang: s.lang, api: widget.api),
+          builder: (_) => game == 'zones' ? ZonesSetupPage(s: s) : DuelSetupPage(s: s, lang: s.lang, api: widget.api),
         ),
       );
       return;
