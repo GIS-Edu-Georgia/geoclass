@@ -286,6 +286,12 @@ class _StudentPageState extends State<StudentPage> {
             api: _api,
             onStopped: (status) => setState(() => _status = status),
           ),
+        // Newer than this app. It scrolls when enlarged text makes it higher than the screen.
+        _Stage.form when _game != 'coordinates' => Center(
+            child: SingleChildScrollView(
+              child: _message(Icons.system_update, s['game_unknown'], body: s['game_unknown_student']),
+            ),
+          ),
         _Stage.form => CoordinatesPlay(
             s: s,
             lang: widget.settings.lang,

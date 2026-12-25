@@ -8,7 +8,13 @@ import '../teachers_page.dart' show dayOf;
 import 'session_filters.dart';
 
 /// A game's title, from its module or the strings of the games not moved to modules yet.
-String gameTitle(S s, String game) => gameModule(game)?.title(s) ?? s['game_$game'];
+String gameTitle(S s, String game) {
+  final module = gameModule(game);
+  if (module != null) return module.title(s);
+  final title = s['game_$game'];
+  // A game newer than this app has no words here.
+  return title == 'game_$game' ? s['game_unknown_name'] : title;
+}
 
 /// A colour of a game's own, the same every time: no game has a cover picture, so its icon on this colour
 /// stands for it. Picked from the game's id, so a new game gets one without a list to keep up.

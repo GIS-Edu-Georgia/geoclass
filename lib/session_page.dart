@@ -10,6 +10,7 @@ import 'evidence_session_page.dart';
 import 'export.dart';
 import 'games/registry.dart';
 import 'geo_map.dart';
+import 'l10n.dart';
 import 'mapping_session_page.dart';
 import 'models.dart';
 import 'places.dart';
@@ -18,6 +19,7 @@ import 'puzzle_session_page.dart';
 import 'layout_session_page.dart';
 import 'session_base.dart';
 import 'settings.dart';
+import 'student_message.dart';
 import 'travel/assignment.dart';
 import 'travel/assignment_page.dart';
 
@@ -31,8 +33,28 @@ Widget sessionPageFor(Settings settings, SessionInfo session, {bool showQr = fal
       'puzzle' => PuzzleSessionPage(settings: settings, session: session, showQrOnOpen: showQr),
       'layout' => LayoutSessionPage(settings: settings, session: session, showQrOnOpen: showQr),
       'mapping' => MappingSessionPage(settings: settings, session: session, showQrOnOpen: showQr),
-      _ => CoordinatesSessionPage(settings: settings, session: session, showQrOnOpen: showQr),
+      'coordinates' => CoordinatesSessionPage(settings: settings, session: session, showQrOnOpen: showQr),
+      _ => _UnknownGamePage(s: S(settings.lang), session: session),
     };
+
+/// A session of a game newer than this app, made on the site or on another device.
+class _UnknownGamePage extends StatelessWidget {
+  final S s;
+  final SessionInfo session;
+  const _UnknownGamePage({required this.s, required this.session});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(session.name)),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              child: StudentMessage(Icons.system_update, s['game_unknown'], body: s['game_unknown_teacher']),
+            ),
+          ),
+        ),
+      );
+}
 
 /// The travel game: live answers on the map, moderation and statistics.
 class TravelSessionPage extends SessionPageBase {
