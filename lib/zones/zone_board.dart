@@ -7,6 +7,7 @@ import '../a11y.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../turning/turning_parts.dart' show TurningPair;
+import 'zone_touch.dart';
 import 'zones.dart';
 
 /// Where the zones come from (tool/zones/build_zone_maps.py). WRI asks for its name and the report's.
@@ -165,8 +166,9 @@ class _ZoneBoardState extends State<ZoneBoard> {
   }
 
   void _touch(TapUpDetails d) => widget.onTouch!(
-    Offset(d.localPosition.dx / _stage.width, d.localPosition.dy / _stage.height),
-    _finger / (_stage.width * _view.value.getMaxScaleOnAxis()),
+    // A finger let go just past the edge is still on the map.
+    Offset((d.localPosition.dx / _stage.width).clamp(0.0, 1.0), (d.localPosition.dy / _stage.height).clamp(0.0, 1.0)),
+    min(ZoneTouch.maxNear, _finger / (_stage.width * _view.value.getMaxScaleOnAxis())),
   );
 
   /// Stays as large on the screen however much the map is enlarged.
@@ -328,6 +330,33 @@ class ZoneChoices extends StatelessWidget {
   );
 }
 
+/// The name of the zone to find, and the button that hands in the touched place.
+class ZoneFind extends StatelessWidget {
+  final S s;
+  final Zone zone;
+
+  /// The map has been touched.
+  final bool touched;
+  final VoidCallback onCheck;
+  const ZoneFind({super.key, required this.s, required this.zone, required this.touched, required this.onCheck});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(s.f('zones_find', [zone.name(s.lang)]), style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Text(s[touched ? 'zones_find_again' : 'zones_find_touch']),
+      const SizedBox(height: 12),
+      FilledButton(
+        key: const Key('zones_check'),
+        onPressed: touched ? onCheck : null,
+        child: Padding(padding: const EdgeInsets.all(10), child: Text(s['turning_check'])),
+      ),
+    ],
+  );
+}
+
 /// What is said after an answer or at the end.
 class ZoneSaid extends StatelessWidget {
   final bool good;
@@ -339,6 +368,15 @@ class ZoneSaid extends StatelessWidget {
     : good = answer == zone.id,
       title = s.f(answer == zone.id ? 'rings_yes' : 'rings_no', [zone.name(s.lang)]),
       about = zone.fact(s.lang);
+
+  /// After a touch for [zone]; [others] is what the finger was on instead, if anything.
+  ZoneSaid.found(S s, Zone zone, {super.key, required bool found, List<Zone> others = const []})
+    : good = found,
+      title = s.f(found ? 'rings_yes' : 'zones_find_no', [zone.name(s.lang)]),
+      about = [
+        if (!found && others.isNotEmpty) s.f('zones_find_other', [others.map((z) => z.name(s.lang)).join(', ')]),
+        zone.fact(s.lang),
+      ].join('\n');
 
   @override
   Widget build(BuildContext context) => Live(

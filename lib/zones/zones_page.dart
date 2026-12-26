@@ -72,9 +72,6 @@ class ZonesPageState extends State<ZonesPage> {
   Widget _find(ZoneMaps maps) {
     final touch = _touch ??= ZoneTouch.parse(maps[touchFile]!);
     final zone = quiz[at].zone, found = _found, mark = _mark;
-    final name = zone.name(s.lang);
-    // What the finger was on instead, if anything.
-    final others = found == false ? [for (final z in touch.at(mark!)) z.name(s.lang)].join(', ') : '';
     return ZoneBoard(
       s: s,
       maps: maps,
@@ -90,25 +87,10 @@ class ZonesPageState extends State<ZonesPage> {
       step: (at, found == null),
       header: _number(),
       panel: [
-        if (found == null) ...[
-          Text(s.f('zones_find', [name]), style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(s[mark == null ? 'zones_find_touch' : 'zones_find_again']),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('zones_check'),
-            onPressed: mark == null ? null : _check,
-            child: Padding(padding: const EdgeInsets.all(10), child: Text(s['turning_check'])),
-          ),
-        ] else ...[
-          ZoneSaid(
-            good: found,
-            title: s.f(found ? 'rings_yes' : 'zones_find_no', [name]),
-            about: [
-              if (others.isNotEmpty) s.f('zones_find_other', [others]),
-              zone.fact(s.lang),
-            ].join('\n'),
-          ),
+        if (found == null)
+          ZoneFind(s: s, zone: zone, touched: mark != null, onCheck: _check)
+        else ...[
+          ZoneSaid.found(s, zone, found: found, others: touch.at(mark!)),
           const SizedBox(height: 12),
           _on(),
         ],

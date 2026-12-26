@@ -200,26 +200,39 @@ List<Zone> _choices(Zone zone, List<Zone> all, ZoneLevel level, Random random) {
   return chosen..shuffle(random);
 }
 
-/// The settings of a new contest on phones, as the server takes them (worker/src/games/zones.ts).
-Map<String, dynamic> zonesContest(ZoneLevel level, Random random) => {
+/// The settings of a new contest on phones, as the server takes them (worker/src/games/zones.ts). Naming has no mode in
+/// them, so that apps from before finding still play it.
+Map<String, dynamic> zonesContest(ZoneLevel level, Random random, [ZoneMode mode = ZoneMode.guess]) => {
   'level': level.name,
+  if (mode == ZoneMode.find) 'mode': mode.name,
   'rounds': [
     for (final (:zone, :choices) in zoneQuiz(level, random))
       {
         'zone': zone.id,
-        'choices': [for (final c in choices) c.id],
+        if (mode == ZoneMode.guess) 'choices': [for (final c in choices) c.id],
       },
   ],
 };
 
-/// The questions of a contest, by their number in it. Throws when they come from another version of the game.
+/// The questions of a contest, by their number in it; a zone to be found has no choices. Throws when they come from
+/// another version of the game.
 List<ZoneQuestion> contestQuestions(Map<String, dynamic> settings) {
   Zone zone(Object? id) => zones.firstWhere((z) => z.id == id);
+  final find = zoneModeOf(settings) == ZoneMode.find;
   return [
     for (final r in settings['rounds'] as List)
-      (zone: zone((r as Map)['zone']), choices: [for (final c in r['choices'] as List) zone(c)]),
+      (
+        zone: zone((r as Map)['zone']),
+        choices: [
+          if (!find)
+            for (final c in r['choices'] as List) zone(c),
+        ],
+      ),
   ];
 }
+
+ZoneMode zoneModeOf(Map<String, dynamic> settings) =>
+    ZoneMode.values.byName(settings['mode'] as String? ?? ZoneMode.guess.name);
 
 ZoneLevel zoneLevelOf(Map<String, dynamic> settings) => ZoneLevel.values.byName(settings['level'] as String);
 

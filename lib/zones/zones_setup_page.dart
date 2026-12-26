@@ -25,7 +25,7 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
   ZoneMode _mode = ZoneMode.guess;
   S get s => widget.s;
 
-  void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure())});
+  void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure(), _mode)});
 
   void _play() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -86,15 +86,16 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(s[widget.contest ? 'zones_how' : 'zones_how_both'], style: text.bodyMedium),
+              Text(s['zones_how_both'], style: text.bodyMedium),
               const SizedBox(height: 8),
               Text(s[widget.contest ? 'contest_rules_zones' : 'turning_alone'], style: text.bodySmall),
-              // The contest has only the first way so far.
-              if (!widget.contest) ...[
-                _title(s['zones_mode']),
-                _chips(ZoneMode.values, _mode, (v) => 'zones_mode_${v.name}', (v) => _mode = v),
+              _title(s['zones_mode']),
+              _chips(ZoneMode.values, _mode, (v) => 'zones_mode_${v.name}', (v) => _mode = v),
+              const SizedBox(height: 8),
+              Text(s['zones_mode_${_mode.name}_hint'], style: text.bodyMedium),
+              if (widget.contest && _mode == ZoneMode.find) ...[
                 const SizedBox(height: 8),
-                Text(s['zones_mode_${_mode.name}_hint'], style: text.bodyMedium),
+                Text(s['zones_find_sight'], style: text.bodyMedium),
               ],
               _title(s['turning_level']),
               _chips(ZoneLevel.values, _level, (v) => 'turning_${v.name}', (v) => _level = v),

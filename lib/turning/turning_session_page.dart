@@ -7,7 +7,7 @@ import '../a11y.dart';
 import '../mapping.dart' show formatClock;
 import '../nicknames.dart';
 import '../session_base.dart';
-import '../zones/zones.dart' show Zone, zones;
+import '../zones/zones.dart' show Zone, ZoneMode, zoneModeOf, zones;
 import 'contest.dart';
 import 'turning.dart';
 
@@ -170,8 +170,10 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
   @override
   Widget panel() {
     final TurningLevel level;
+    final ZoneMode? mode;
     try {
       level = levelOf(_st);
+      mode = _zones ? zoneModeOf(_st) : null;
     } on Object {
       return Center(child: Text(s['session_unreadable']));
     }
@@ -187,6 +189,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
               child: Text(
                 [
+                  if (mode != null) s['zones_mode_${mode.name}'],
                   s['turning_${level.name}'],
                   if (kind != null) s['turning_kind_$kind'],
                   _zones ? s.f('zones_questions', [_rounds.length]) : '${s['contest_rounds']}: ${_rounds.length}',

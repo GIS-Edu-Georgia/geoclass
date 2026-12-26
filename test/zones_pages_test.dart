@@ -279,14 +279,14 @@ void main() {
       }
     }
 
-    testWidgets('chosen in the setup; the contest does not offer it', (t) async {
+    testWidgets('chosen in the setup, of the contest too', (t) async {
       await show(t, const ZonesSetupPage(s: S('ka')));
       await tap(t, 'zones_mode_find');
       await tap(t, 'zones_play');
       expect(t.widget<ZonesPage>(find.byType(ZonesPage)).mode, ZoneMode.find);
       await t.pumpWidget(const SizedBox());
       await show(t, const ZonesSetupPage(s: S('ka'), contest: true));
-      expect(find.byKey(const Key('zones_mode_find')), findsNothing);
+      expect(find.byKey(const Key('zones_mode_find')), findsOneWidget);
     });
   });
 

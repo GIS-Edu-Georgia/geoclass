@@ -9,6 +9,10 @@ import 'zones.dart';
 /// Which zones lie at a point of the map (assets/zones/touch.bin, drawn by tool/zones/build_zone_maps.py). A point is
 /// told from 0 to 1 in both directions, from the north-west corner of the picture.
 class ZoneTouch {
+  /// A finger may miss by no more than this, in widths of the map; the same on the server
+  /// (worker/src/games/zone_touch.ts), which judges the touches of a contest in the same way.
+  static const maxNear = 0.025;
+
   final int width, height;
 
   /// One bit for each zone in the order of [zones].

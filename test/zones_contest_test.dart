@@ -14,6 +14,7 @@ import 'package:geoclass/nicknames.dart';
 import 'package:geoclass/queue.dart';
 import 'package:geoclass/settings.dart';
 import 'package:geoclass/turning/turning_session_page.dart';
+import 'package:geoclass/zones/zone_touch.dart';
 import 'package:geoclass/zones/zones.dart';
 import 'package:geoclass/zones/zones_play.dart';
 import 'package:geoclass/zones/zones_setup_page.dart';
@@ -26,6 +27,9 @@ void main() {
   const s = S('ka');
   final quiz = zonesContest(ZoneLevel.easy, Random(4));
   final rounds = (quiz['rounds'] as List).cast<Map<String, dynamic>>();
+  final finding = zonesContest(ZoneLevel.easy, Random(4), ZoneMode.find);
+  final toFind = (finding['rounds'] as List).cast<Map<String, dynamic>>();
+  final touch = ZoneTouch.parse(File('assets/zones/touch.bin').readAsBytesSync());
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -42,8 +46,8 @@ void main() {
   );
 
   /// The settings as a student gets them (worker/src/games/contest.ts, shown).
-  Map<String, dynamic> student({int? left}) => {
-    ...quiz,
+  Map<String, dynamic> student({int? left, bool find = false}) => {
+    ...(find ? finding : quiz),
     'count': rounds.length,
     if (left == null) 'rounds': const <Object>[],
     if (left != null) ...{'startedAt': deviceSeconds() - 10, 'endsAt': deviceSeconds() + left},
@@ -62,6 +66,13 @@ void main() {
         expect(z.id, matches(r'^[a-z0-9_-]{1,60}$'));
       }
     }
+    // Apps from before finding know no mode.
+    expect(quiz.keys, ['level', 'rounds']);
+    expect(zoneModeOf(quiz), ZoneMode.guess);
+    expect(zoneModeOf(finding), ZoneMode.find);
+    expect(toFind.first.keys, ['zone']);
+    expect(contestQuestions(finding).map((q) => q.zone.id), toFind.map((r) => r['zone']));
+    expect(() => contestQuestions({...finding, 'mode': 'new'}), throwsArgumentError);
     expect(gameModule('zones')!.timed, isTrue);
     expect(pickableGames(), contains('zones'));
   });
@@ -108,7 +119,16 @@ void main() {
           if (refuse != null) return http.Response(jsonEncode({'error': refuse}), 409);
           final item = jsonDecode(req.body) as Map<String, dynamic>;
           sent.add(item);
-          final right = (item['answer'] as Map)['pick'] == rounds[item['round'] as int]['zone'];
+          final answer = item['answer'] as Map;
+          final Object? asked = rounds[item['round'] as int]['zone'];
+          // As the server does it (worker/src/games/zone_touch.ts).
+          final right = answer.containsKey('x')
+              ? touch.hits(
+                  zones.firstWhere((z) => z.id == toFind[item['round'] as int]['zone']),
+                  Offset(answer['x'] as double, answer['y'] as double),
+                  near: answer['near'] as double,
+                )
+              : answer['pick'] == asked;
           return http.Response(jsonEncode({'ok': true, 'duplicate': false, 'score': right ? 100 : 0}), 201);
         }),
       );
@@ -236,6 +256,78 @@ void main() {
       expect(stopped, ['paused']);
     });
 
+    /// The zone asked for, by its name.
+    Zone asked(String lang) =>
+        zones.firstWhere((z) => find.text(S(lang).f('zones_find', [z.name(lang)])).evaluate().isNotEmpty);
+
+    /// Touches the map in the zone, or in the middle of the Atlantic, where there is none.
+    Future<void> point(WidgetTester t, Zone? zone) async {
+      var at = const Offset(0.358, 0.361);
+      if (zone != null) {
+        at = [
+          for (var y = 0.05; y < 0.95; y += 0.01)
+            for (var x = 0.05; x < 0.95; x += 0.01) Offset(x, y),
+        ].firstWhere((p) => touch.at(p).any((z) => z.id == zone.id));
+      }
+      final map = t.getRect(find.byKey(const Key('zones_map')));
+      await t.tapAt(map.topLeft + Offset(at.dx * map.width, at.dy * map.height));
+      // The map waits for a second touch, which would not be one.
+      await t.pump(const Duration(milliseconds: 400));
+      await settle(t);
+    }
+
+    testWidgets('finding: the place is sent only when checked, and can be changed before', (t) async {
+      await show(t, student(find: true));
+      expect(find.textContaining(s['zones_how_find']), findsOneWidget);
+      await show(t, student(left: 300, find: true));
+      expect(t.widget<FilledButton>(find.byKey(const Key('zones_check'))).onPressed, isNull);
+      // The zone is not given away: only the plain map is there.
+      expect(find.byType(Image), findsOneWidget);
+      for (var i = 0; i < 7; i++) {
+        expect(find.text(s.f('zones_question', [i + 1, 7])), findsOneWidget);
+        expect(find.byKey(const Key('zones_mark')), findsNothing);
+        final zone = asked('ka');
+        await point(t, null);
+        expect(sent, hasLength(i));
+        if (i != 2) await point(t, zone);
+        expect(find.byKey(const Key('zones_mark')), findsOneWidget);
+        await tap(t, 'zones_check');
+        expect(sent, hasLength(i + 1));
+        expect(toFind[sent.last['round'] as int]['zone'], zone.id);
+        final answer = sent.last['answer'] as Map;
+        expect(answer.keys, ['x', 'y', 'near']);
+        expect(answer['near'], inInclusiveRange(0.001, ZoneTouch.maxNear));
+        expect(find.text(s.f(i == 2 ? 'zones_find_no' : 'rings_yes', [zone.ka])), findsOneWidget);
+        expect(find.byType(Image), findsNWidgets(2));
+        // No more touches after the answer.
+        await point(t, null);
+        expect(sent, hasLength(i + 1));
+        await tap(t, 'zones_next');
+      }
+      expect(find.text(s['zones_done']), findsOneWidget);
+      expect(find.text(s.f('zones_right', [6, 7])), findsOneWidget);
+      expect(find.textContaining(s['zones_again']), findsOneWidget);
+    });
+
+    testWidgets('finding: a page opened again goes on; a clearing starts anew without the mark', (t) async {
+      await show(t, student(left: 300, find: true));
+      final first = asked('ka');
+      await point(t, null);
+      await tap(t, 'zones_check');
+      await t.pumpWidget(const SizedBox());
+      await show(t, student(left: 300, find: true));
+      expect(asked('ka').id, isNot(first.id));
+      await point(t, null);
+      await show(t, student(left: 300, find: true), resetAt: 5);
+      expect(asked('ka').id, first.id);
+      expect(find.byKey(const Key('zones_mark')), findsNothing);
+    });
+
+    testWidgets('finding: a way of playing from a newer version asks to update', (t) async {
+      await show(t, {...student(left: 300, find: true), 'mode': 'new'});
+      expect(find.text(s['contest_other_version']), findsOneWidget);
+    });
+
     testWidgets('a zone this version does not know: asks to update', (t) async {
       await show(t, {
         ...student(left: 300),
@@ -264,6 +356,21 @@ void main() {
           expect(find.byKey(const Key('contest_total')), findsOneWidget);
           expect(t.takeException(), isNull);
         });
+
+        testWidgets('finding fits $size at $text, $lang', (t) async {
+          await show(t, student(find: true), size: size, text: text, lang: lang);
+          expect(t.takeException(), isNull);
+          await show(t, student(left: 300, find: true), size: size, text: text, lang: lang);
+          for (var i = 0; i < 7; i++) {
+            await point(t, i.isEven ? asked(lang) : null);
+            expect(t.takeException(), isNull);
+            await tap(t, 'zones_check');
+            expect(t.takeException(), isNull);
+            await tap(t, 'zones_next');
+          }
+          expect(find.byKey(const Key('contest_total')), findsOneWidget);
+          expect(t.takeException(), isNull);
+        });
       }
     }
   });
@@ -283,11 +390,22 @@ void main() {
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.byType(ZonesSetupPage), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('zones_level_hard')));
     await t.tap(find.byKey(const Key('zones_level_hard')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('zones_play')));
     await t.pumpAndSettle();
     final settings = (got! as Map)['zones'] as Map;
+    expect(settings.containsKey('mode'), isFalse);
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.text(s['zones_find_sight']), findsNothing);
+    await t.tap(find.byKey(const Key('zones_mode_find')));
+    await t.pumpAndSettle();
+    expect(find.text(s['zones_find_sight']), findsOneWidget);
+    await t.tap(find.byKey(const Key('zones_play')));
+    await t.pumpAndSettle();
+    expect(((got! as Map)['zones'] as Map)['mode'], 'find');
     expect(settings['level'], 'hard');
     expect(settings['rounds'], hasLength(12));
   });
@@ -340,6 +458,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
         await t.pump(const Duration(milliseconds: 100));
       }, () => client);
+      expect(find.textContaining(s['zones_mode_guess']), findsOneWidget);
       final top = find.byKey(const Key('contest_rank_0'));
       expect(find.descendant(of: top, matching: find.text(nickname('par-0000-bbbb', 'ka'))), findsOneWidget);
       expect(find.descendant(of: top, matching: find.textContaining(s.f('zones_answered', [2, 7]))), findsOneWidget);

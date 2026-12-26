@@ -15,6 +15,7 @@ import '../queue.dart';
 import '../student_message.dart';
 import '../turning/contest.dart' show endOf;
 import 'zone_board.dart';
+import 'zone_touch.dart';
 import 'zones.dart';
 
 /// A student's contest in "Which zone is it?": the same questions for everyone while the teacher's clock runs, but each
@@ -41,7 +42,13 @@ class _ZonesPlayState extends State<ZonesPlay> {
   /// The numbers in this student's order.
   List<int> _order = const [];
 
+  /// Finding instead of naming: where the map was touched last, and how far the finger may have missed.
+  Offset? _mark;
+  double _near = 0;
+  ZoneTouch? _touch;
+
   /// Question → the answer given here, and → the points once the server has it. One in [_sent] waits for a connection.
+  /// Finding: the answer is the zone when it was touched, else empty.
   final _picks = <int, String>{};
   final _scores = <int, int>{};
   final _sent = <int>{};
@@ -77,6 +84,7 @@ class _ZonesPlayState extends State<ZonesPlay> {
       _scores.clear();
       _sent.clear();
       _told = null;
+      _mark = null;
       _error = null;
       _save();
     }
@@ -95,6 +103,7 @@ class _ZonesPlayState extends State<ZonesPlay> {
   void _read() {
     try {
       zoneLevelOf(_st);
+      zoneModeOf(_st);
       final random = randomOf(_participant);
       _questions = [
         for (final (:zone, :choices) in contestQuestions(_st)) (zone: zone, choices: [...choices]..shuffle(random)),
@@ -188,10 +197,19 @@ class _ZonesPlayState extends State<ZonesPlay> {
     if (pending > 0) _retry = Timer(const Duration(seconds: 10), _send);
   }
 
-  Future<void> _choose(int question, Zone z) async {
+  Future<void> _check(int question) {
+    final zone = _questions[question].zone, mark = _mark!;
+    return _answer(question, _touch!.hits(zone, mark, near: _near) ? zone.id : '', {
+      'x': mark.dx,
+      'y': mark.dy,
+      'near': _near,
+    });
+  }
+
+  Future<void> _answer(int question, String pick, Map<String, dynamic> answer) async {
     if (_picks.containsKey(question)) return;
     setState(() {
-      _picks[question] = z.id;
+      _picks[question] = pick;
       _sent.add(question);
       _told = question;
       _error = null;
@@ -202,7 +220,7 @@ class _ZonesPlayState extends State<ZonesPlay> {
       'participantId': _participant,
       'round': question,
       'resetAt': widget.ctx.resetAt,
-      'answer': {'pick': z.id},
+      'answer': answer,
       // This game has no place; the server wants numbers there all the same.
       'lat': 0,
       'lon': 0,
@@ -238,17 +256,33 @@ class _ZonesPlayState extends State<ZonesPlay> {
   Widget _question(ZoneMaps maps, int question) {
     final (:zone, :choices) = _questions[question];
     final pick = _picks[question];
+    final find = zoneModeOf(_st) == ZoneMode.find;
+    final touch = find ? _touch ??= ZoneTouch.parse(maps[touchFile]!) : null;
+    final mark = _mark;
     return ZoneBoard(
       s: s,
       maps: maps,
       zone: zone,
+      hidden: find && pick == null,
+      mark: mark,
+      onTouch: !find || pick != null
+          ? null
+          : (at, near) => setState(() {
+              _mark = at;
+              _near = near;
+            }),
       step: (question, pick == null),
       header: _header(question),
       panel: [
-        if (pick == null)
-          ZoneChoices(s: s, choices: choices, onChoose: (z) => _choose(question, z))
+        if (pick == null && find)
+          ZoneFind(s: s, zone: zone, touched: mark != null, onCheck: () => _check(question))
+        else if (pick == null)
+          ZoneChoices(s: s, choices: choices, onChoose: (z) => _answer(question, z.id, {'pick': z.id}))
         else ...[
-          ZoneSaid.answer(s, zone, pick),
+          if (find)
+            ZoneSaid.found(s, zone, found: pick == zone.id, others: [if (mark != null) ...touch!.at(mark)])
+          else
+            ZoneSaid.answer(s, zone, pick),
           if (_sent.contains(question))
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['contest_sending'])),
           if (_error != null) _problem(),
@@ -257,6 +291,7 @@ class _ZonesPlayState extends State<ZonesPlay> {
             label: s[_open == null || !_running ? 'contest_finish' : 'next'],
             onPressed: () => setState(() {
               _told = null;
+              _mark = null;
               _error = null;
             }),
           ),
@@ -315,12 +350,14 @@ class _ZonesPlayState extends State<ZonesPlay> {
   Widget _message(StudentMessage message) => Center(child: SingleChildScrollView(child: message));
 
   Widget _game(ZoneMaps maps) {
+    final find = zoneModeOf(_st) == ZoneMode.find;
     if (endOf(_st) == null) {
       return _message(
         StudentMessage(
           Icons.forest,
           s['mapping_wait'],
-          body: '${s.f('contest_you_are', [nickname(_participant, widget.ctx.lang)])}\n\n${s['zones_how']}',
+          body:
+              '${s.f('contest_you_are', [nickname(_participant, widget.ctx.lang)])}\n\n${s[find ? 'zones_how_find' : 'zones_how']}',
         ),
       );
     }
@@ -336,6 +373,6 @@ class _ZonesPlayState extends State<ZonesPlay> {
     }
     if (!_ready) return const Center(child: CircularProgressIndicator());
     // The maps are fetched while waiting for the start.
-    return ZoneMapsLoader(s: s, level: zoneLevelOf(_st), builder: _game);
+    return ZoneMapsLoader(s: s, level: zoneLevelOf(_st), touch: zoneModeOf(_st) == ZoneMode.find, builder: _game);
   }
 }

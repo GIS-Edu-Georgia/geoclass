@@ -48,15 +48,15 @@ describe('which zone is it', () => {
     refused(() => of(undefined));
   });
 
-  it('a right answer is 100, a wrong one 0, and only one of the four is taken', () => {
+  it('a right answer is 100, a wrong one 0, and only one of the four is taken', async () => {
     const s = of(quiz());
-    const score = (pick: unknown, n = 0) => (zones.score(s, zones.validateAnswer({ pick }, s), at0, n, env) as any).score;
-    expect(score('taiga')).toBe(100);
-    expect(score('ice')).toBe(0);
-    expect(score('desert', 1)).toBe(100);
+    const score = async (pick: unknown, n = 0) => (await zones.score(s, zones.validateAnswer({ pick }, s), at0, n, env)).score;
+    expect(await score('taiga')).toBe(100);
+    expect(await score('ice')).toBe(0);
+    expect(await score('desert', 1)).toBe(100);
     for (const pick of [undefined, null, 5, 'Bad Id']) refused(() => zones.validateAnswer({ pick }, s));
-    refused(() => score('savanna'));
-    refused(() => score('taiga', 2));
+    await expect(score('savanna')).rejects.toMatchObject({ status: 400 });
+    await expect(score('taiga', 2)).rejects.toMatchObject({ status: 400 });
   });
 
   it('a restored session keeps its clock', () => {
@@ -85,5 +85,69 @@ describe('which zone is it', () => {
     const reset = await join();
     expect(reset.rounds).toEqual([]);
     expect(reset.resetAt).toBeGreaterThan(0);
+  });
+
+  const finding = () => ({ level: 'hard', mode: 'find', rounds: [{ zone: 'desert' }, { zone: 'wetlands' }] });
+
+  it('finding: keeps only the zones to find, and refuses the unknown', () => {
+    expect(of({ ...finding(), extra: 1, rounds: [question('desert'), { zone: 'wetlands' }] })).toEqual(finding());
+    for (const change of [
+      { mode: 'other' }, { mode: null }, { rounds: [{ zone: 'moon' }] }, { rounds: [{ zone: 'taiga' }, { zone: 'taiga' }] }, { rounds: [] },
+    ]) refused(() => of({ ...finding(), ...change }));
+    expect(zones.restoreSettings({ ...finding(), startedAt: 10 })).toEqual({ ...finding(), startedAt: 10 });
+  });
+
+  // The same places as in the app's test (test/zone_touch_test.dart): both must judge a touch alike.
+  it('finding: well-known places lie in their zones', async () => {
+    const places: [number, number, string[]][] = [
+      [0.497, 0.401, ['desert']], [0.297, 0.543, ['rainforest', 'equatorial']], [0.817, 0.145, ['taiga']],
+      [0.747, 0.067, ['tundra']], [0.358, 0.074, ['ice']], [0.566, 0.54, ['savanna']], [0.653, 0.23, ['steppe']],
+      [0.504, 0.288, ['mediterranean']], [0.497, 0.226, ['broadleaf']], [0.878, 0.625, ['reefs']],
+      [0.236, 0.205, ['taiga', 'wetlands']], [0.358, 0.361, []],
+    ];
+    const ids = ['taiga', 'tundra', 'mediterranean', 'rainforest', 'equatorial', 'desert', 'ice', 'reefs', 'savanna', 'steppe', 'wetlands', 'broadleaf'];
+    const s = of({ level: 'hard', mode: 'find', rounds: ids.map((zone) => ({ zone })) });
+    for (const [x, y, want] of places) {
+      const got = [];
+      for (const [n, id] of ids.entries()) {
+        const { score } = await zones.score(s, zones.validateAnswer({ x, y, near: 0 }, s), at0, n, env);
+        if (score === 100) got.push(id);
+      }
+      expect(got, `${x} ${y}`).toEqual(want);
+    }
+  });
+
+  it('finding: a finger may miss a little, but not as much as it says', async () => {
+    const s = of(finding());
+    const score = async (x: number, near: number, n = 0) =>
+      (await zones.score(s, zones.validateAnswer({ x, y: 0.401, near }, s), at0, n, env)).score;
+    // From the Sahara west into the ocean.
+    let edge = 0.497;
+    while ((await score(edge, 0)) === 100) edge -= 0.001;
+    expect(await score(edge - 0.005, 0)).toBe(0);
+    expect(await score(edge - 0.005, 0.015)).toBe(100);
+    expect(await score(edge - 0.03, 0.015)).toBe(0);
+    expect(await score(edge - 0.06, 1)).toBe(0);
+    await expect(score(0.5, 0, 2)).rejects.toBeInstanceOf(HttpError);
+    const good = { x: 0.5, y: 0.5, near: 0.01 };
+    expect(zones.validateAnswer({ ...good, extra: 1 }, s)).toEqual(good);
+    for (const change of [{ x: -0.1 }, { x: 1.1 }, { y: '0.5' }, { y: NaN }, { near: -1 }, { near: undefined }])
+      refused(() => zones.validateAnswer({ ...good, ...change }, s));
+    refused(() => zones.validateAnswer({ pick: 'desert' }, s));
+  });
+
+  it('finding through the API: the first touch counts', async () => {
+    const made = await call('POST', 'sessions', { name: 'find', game: 'zones', zones: finding() });
+    expect(made.status).toBe(201);
+    const { session, token } = (await made.json()) as { session: { id: string }; token: string };
+    const join = async () => ((await (await call('POST', 'join', { token }, {})).json()) as any).settings;
+    expect(await join()).toMatchObject({ mode: 'find', rounds: [], count: 2 });
+    expect((await call('POST', `sessions/${session.id}/timer`, { seconds: 300 })).status).toBe(200);
+    expect((await join()).rounds).toEqual(finding().rounds);
+    const play = async (submissionId: string, x: number, y: number, round: number) =>
+      (await call('POST', 'submit', { token, submissionId, participantId: 'par-0000-find1', answer: { x, y, near: 0.01 }, lat: 0, lon: 0, round }, {})).json();
+    expect(await play('sub-0000-find1', 0.497, 0.401, 0)).toMatchObject({ duplicate: false, score: 100 });
+    expect(await play('sub-0000-find2', 0.358, 0.361, 0)).toMatchObject({ duplicate: true, score: 100 });
+    expect(await play('sub-0000-find3', 0.358, 0.361, 1)).toMatchObject({ duplicate: false, score: 0 });
   });
 });
