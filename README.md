@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 23 games, live at https://geoclass.qgis.ge (version 1.9.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 23 games, live at https://geoclass.qgis.ge (version 1.10.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 23 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.9.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 23 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.10.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -38,7 +38,7 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
 | Name carousel | Turn the names round the points where three places meet, until each is on its own place | Where the regions, their centres and the municipalities lie, and which are neighbours |
 | Round map | Turn the rings of a round map until its roads and rivers join up, then name the place | Following lines on a map, recognising a place from its rivers, coast and roads |
-| Which zone is it? | One natural zone lights up on the map of the world; choose its name from four | The natural zones of the world and what each is like |
+| Which zone is it? | Name the natural zone lit on the map of the world, or read a name and find the zone on the map | The natural zones of the world and what each is like |
 | Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
 
 ### GIS lab: terrain, water and data
@@ -288,9 +288,9 @@ python3 tool/rings/build_ring_maps.py georgia-latest-free.shp srtm_hgt_dir
 
 ## Which zone is it?
 
-One natural zone lights up on the map of the world and the student picks its name from four; a short explanation follows. The easy level has seven large zones, the hard one all twelve, with answers that are alike. The zones and their words are in `lib/zones/zones.dart`. For whoever cannot see the map, a screen reader is told where the zone lies, not its name.
+Two ways to play. *Name it*: one natural zone lights up on the map of the world and the student picks its name from four. *Find it*: the student reads the name and touches the zone on the map. A short explanation follows each answer. The easy level has seven large zones, the hard one all twelve, with answers that are alike. The zones and their words are in `lib/zones/zones.dart`. For whoever cannot see the map, a screen reader is told where the zone lies, not its name; *Find it* needs seeing the map.
 
-On one screen nothing is sent or stored. In the contest every student gets the same questions when the teacher starts the clock, each in another order. The first answer to a question counts, and the Worker gives 100 points for a right one (`worker/src/games/zones.ts`). With equal points, whoever answered last sooner is ahead.
+On one screen nothing is sent or stored. In the contest every student gets the same questions when the teacher starts the clock, each in another order. The first answer to a question counts, and the Worker gives 100 points for a right one (`worker/src/games/zones.ts`). In *Find it* the app and the Worker judge a touch with the same grid, `assets/zones/touch.bin`, and a finger that just misses is accepted. An app older than 1.10.0 can play only *Name it*. With equal points, whoever answered last sooner is ahead.
 
 The maps are built from local copies of the open data listed in the script:
 
@@ -491,14 +491,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.9.0},
+  version     = {1.10.0},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.9.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.10.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
