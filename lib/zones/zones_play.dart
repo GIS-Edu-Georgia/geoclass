@@ -257,11 +257,12 @@ class _ZonesPlayState extends State<ZonesPlay> {
     final (:zone, :choices) = _questions[question];
     final pick = _picks[question];
     final find = zoneModeOf(_st) == ZoneMode.find;
-    final touch = find ? _touch ??= ZoneTouch.parse(maps[touchFile]!) : null;
+    final touch = find ? _touch ??= ZoneTouch.parse(maps[touchFile]!, allZones(zonePlaceOf(_st))) : null;
     final mark = _mark;
     return ZoneBoard(
       s: s,
       maps: maps,
+      place: zonePlaceOf(_st),
       zone: zone,
       hidden: find && pick == null,
       mark: mark,
@@ -350,14 +351,14 @@ class _ZonesPlayState extends State<ZonesPlay> {
   Widget _message(StudentMessage message) => Center(child: SingleChildScrollView(child: message));
 
   Widget _game(ZoneMaps maps) {
-    final find = zoneModeOf(_st) == ZoneMode.find;
+    final how = zoneModeOf(_st) == ZoneMode.find ? 'zones_how_find' : 'zones_how';
     if (endOf(_st) == null) {
       return _message(
         StudentMessage(
           Icons.forest,
           s['mapping_wait'],
           body:
-              '${s.f('contest_you_are', [nickname(_participant, widget.ctx.lang)])}\n\n${s[find ? 'zones_how_find' : 'zones_how']}',
+              '${s.f('contest_you_are', [nickname(_participant, widget.ctx.lang)])}\n\n${s[zonePlaceOf(_st) == ZonePlace.georgia ? '${how}_ge' : how]}',
         ),
       );
     }
@@ -376,6 +377,7 @@ class _ZonesPlayState extends State<ZonesPlay> {
     return ZoneMapsLoader(
       s: s,
       level: zoneLevelOf(_st),
+      place: zonePlaceOf(_st),
       touch: zoneModeOf(_st) == ZoneMode.find,
       relief: zoneReliefOf(_st),
       builder: _game,

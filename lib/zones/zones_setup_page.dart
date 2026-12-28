@@ -29,7 +29,7 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
 
   bool get _relief => _ground == ZoneGround.relief;
 
-  void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure(), _mode, _relief)});
+  void _create() => Navigator.of(context).pop({'zones': zonesContest(_level, Random.secure(), _mode, _relief, _place)});
 
   void _play() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -97,11 +97,8 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
               Text(_about('zones_how_both'), style: text.bodyMedium),
               const SizedBox(height: 8),
               Text(s[widget.contest ? 'contest_rules_zones' : 'turning_alone'], style: text.bodySmall),
-              // A contest on the map of Georgia needs the server to know its zones first.
-              if (!widget.contest) ...[
-                _title(s['zones_place']),
-                _chips('place', ZonePlace.values, _place, (v) => 'zones_place_${v.name}', (v) => _place = v),
-              ],
+              _title(s['zones_place']),
+              _chips('place', ZonePlace.values, _place, (v) => 'zones_place_${v.name}', (v) => _place = v),
               _title(s['zones_mode']),
               _chips('mode', ZoneMode.values, _mode, (v) => 'zones_mode_${v.name}', (v) => _mode = v),
               const SizedBox(height: 8),

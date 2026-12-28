@@ -149,6 +149,42 @@ describe('which zone is it', () => {
     refused(() => zones.validateAnswer({ pick: 'desert' }, s));
   });
 
+  const GEORGIA = ['ge_colchis', 'ge_dry', 'ge_forest', 'ge_msteppe', 'ge_subalpine', 'ge_alpine', 'ge_nival'];
+
+  it('Georgia: its own zones only, in both ways of playing', () => {
+    const naming = { level: 'ge_easy', rounds: [{ zone: 'ge_dry', choices: ['ge_forest', 'ge_dry', 'ge_nival', 'ge_colchis'] }] };
+    const georgia = { level: 'ge_hard', mode: 'find', rounds: GEORGIA.map((zone) => ({ zone })) };
+    for (const good of [naming, georgia]) {
+      expect(of({ ...good, extra: 1 })).toEqual(good);
+      expect(zones.restoreSettings({ ...good, startedAt: 10 })).toEqual({ ...good, startedAt: 10 });
+    }
+    // Apps that do not know the level say so before the start, not only at it.
+    expect(zones.studentView(of(georgia), 'par-0000-aaaa')).toMatchObject({ level: 'ge_hard', rounds: [] });
+    refused(() => of({ ...georgia, rounds: [{ zone: 'taiga' }] }));
+    refused(() => of({ ...georgia, level: 'hard' }));
+    refused(() => of({ ...naming, rounds: quiz().rounds }));
+    refused(() => of({ ...naming, rounds: [{ zone: 'ge_dry', choices: ['ge_dry', 'ge_forest', 'ge_nival', 'taiga'] }] }));
+  });
+
+  // The same places as in the app's test (test/zones_georgia_test.dart).
+  it('Georgia: well-known places lie in their zones', async () => {
+    const s = of({ level: 'ge_hard', mode: 'find', rounds: GEORGIA.map((zone) => ({ zone })) });
+    const places: [string, number, number, string | null][] = [
+      ['Poti', 41.67, 42.15, 'ge_colchis'], ['Marneuli', 44.8, 41.475, 'ge_dry'], ['Shiraki', 46.25, 41.38, 'ge_dry'],
+      ['Gori', 44.11, 41.98, 'ge_forest'], ['Akhalkalaki', 43.48, 41.41, 'ge_msteppe'], ['the Jvari pass', 44.45, 42.505, 'ge_subalpine'],
+      ['the Abano pass', 45.52, 42.29, 'ge_alpine'], ['Shkhara', 43.11, 43.0, 'ge_nival'], ['the Black Sea', 41.0, 42.0, null],
+    ];
+    for (const [name, lon, lat, want] of places) {
+      const at = { x: (lon - 39.92) / 7.06, y: (43.7 - lat) / 2.7, near: 0.003 };
+      const got = [];
+      for (const [n, id] of GEORGIA.entries())
+        if ((await zones.score(s, zones.validateAnswer(at, s), at0, n, env)).score === 100) got.push(id);
+      if (want) expect(got, name).toContain(want);
+      else expect(got, name).toEqual([]);
+      expect(got.length, name).toBeLessThan(4);
+    }
+  });
+
   it('finding through the API: the first touch counts', async () => {
     const made = await call('POST', 'sessions', { name: 'find', game: 'zones', zones: finding() });
     expect(made.status).toBe(201);

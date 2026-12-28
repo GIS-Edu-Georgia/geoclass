@@ -7,7 +7,8 @@ import '../a11y.dart';
 import '../mapping.dart' show formatClock;
 import '../nicknames.dart';
 import '../session_base.dart';
-import '../zones/zones.dart' show Zone, ZoneMode, zoneModeOf, zoneReliefOf, zones;
+import '../zones/zones.dart'
+    show Zone, ZoneMode, ZonePlace, allZones, zoneLevelOf, zoneModeOf, zonePlaceOf, zoneReliefOf;
 import 'contest.dart';
 import 'turning.dart';
 
@@ -169,10 +170,10 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
 
   @override
   Widget panel() {
-    final TurningLevel level;
+    final String level;
     final ZoneMode? mode;
     try {
-      level = levelOf(_st);
+      level = _zones ? zoneLevelOf(_st).name : levelOf(_st).name;
       mode = _zones ? zoneModeOf(_st) : null;
     } on Object {
       return Center(child: Text(s['session_unreadable']));
@@ -190,8 +191,9 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
               child: Text(
                 [
                   if (mode != null) s['zones_mode_${mode.name}'],
+                  if (_zones && zonePlaceOf(_st) == ZonePlace.georgia) s['zones_place_georgia'],
                   if (_zones && zoneReliefOf(_st)) s['zones_ground_relief'],
-                  s['turning_${level.name}'],
+                  s['turning_$level'],
                   if (kind != null) s['turning_kind_$kind'],
                   _zones ? s.f('zones_questions', [_rounds.length]) : '${s['contest_rounds']}: ${_rounds.length}',
                 ].join(' · '),
@@ -255,7 +257,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
                 if (r.round == i) r,
             ];
             final place = _places.where((p) => p.id == round['place']).firstOrNull;
-            final Zone? zone = over ? zones.where((z) => z.id == round['zone']).firstOrNull : null;
+            final Zone? zone = over ? allZones(zonePlaceOf(_st)).where((z) => z.id == round['zone']).firstOrNull : null;
             return ListTile(
               key: Key('contest_round_$i'),
               title: Text(

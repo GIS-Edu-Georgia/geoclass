@@ -216,18 +216,20 @@ List<Zone> _choices(Zone zone, List<Zone> all, ZoneLevel level, Random random) {
 
 /// The settings of a new contest on phones, as the server takes them (worker/src/games/zones.ts). Naming has no mode in
 /// them, so that apps from before finding still play it; relief is only said when chosen, and older apps show the plain
-/// map then.
+/// map then. On the map of Georgia the level has a name of its own ('ge_easy'): an app that does not know this map asks
+/// to update while it waits for the start, not only when the questions come.
 Map<String, dynamic> zonesContest(
   ZoneLevel level,
   Random random, [
   ZoneMode mode = ZoneMode.guess,
   bool relief = false,
+  ZonePlace place = ZonePlace.world,
 ]) => {
-  'level': level.name,
+  'level': '${place == ZonePlace.georgia ? _ge : ''}${level.name}',
   if (relief) 'relief': true,
   if (mode == ZoneMode.find) 'mode': mode.name,
   'rounds': [
-    for (final (:zone, :choices) in zoneQuiz(level, random))
+    for (final (:zone, :choices) in zoneQuiz(level, random, place))
       {
         'zone': zone.id,
         if (mode == ZoneMode.guess) 'choices': [for (final c in choices) c.id],
@@ -238,7 +240,8 @@ Map<String, dynamic> zonesContest(
 /// The questions of a contest, by their number in it; a zone to be found has no choices. Throws when they come from
 /// another version of the game.
 List<ZoneQuestion> contestQuestions(Map<String, dynamic> settings) {
-  Zone zone(Object? id) => zones.firstWhere((z) => z.id == id);
+  final all = allZones(zonePlaceOf(settings));
+  Zone zone(Object? id) => all.firstWhere((z) => z.id == id);
   final find = zoneModeOf(settings) == ZoneMode.find;
   return [
     for (final r in settings['rounds'] as List)
@@ -257,7 +260,13 @@ ZoneMode zoneModeOf(Map<String, dynamic> settings) =>
 
 bool zoneReliefOf(Map<String, dynamic> settings) => settings['relief'] == true;
 
-ZoneLevel zoneLevelOf(Map<String, dynamic> settings) => ZoneLevel.values.byName(settings['level'] as String);
+const _ge = 'ge_';
+
+ZonePlace zonePlaceOf(Map<String, dynamic> settings) =>
+    '${settings['level']}'.startsWith(_ge) ? ZonePlace.georgia : ZonePlace.world;
+
+ZoneLevel zoneLevelOf(Map<String, dynamic> settings) =>
+    ZoneLevel.values.byName((settings['level'] as String).replaceFirst(_ge, ''));
 
 /// The same numbers for the same student after every reload, but others than the neighbour's.
 Random randomOf(String participant) {
