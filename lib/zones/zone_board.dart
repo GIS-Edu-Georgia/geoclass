@@ -18,12 +18,28 @@ const zoneCredits = <Credit>[
   (text: 'Natural Earth', url: 'https://www.naturalearthdata.com/about/terms-of-use/'),
 ];
 
+/// Where the zones of Georgia come from (tool/zones/build_georgia_zones.py); its relief is drawn from the same heights.
+const georgiaCredits = <Credit>[
+  (text: 'NASA SRTM', url: 'https://www.earthdata.nasa.gov/data/instruments/srtm'),
+  (text: 'RESOLVE Ecoregions 2017 (CC BY 4.0)', url: 'https://ecoregions.appspot.com/'),
+  osmCredit,
+  (
+    text: 'Natural Forests of Georgia, Ilia State University, 2023',
+    url: 'https://library.iliauni.edu.ge/wp-content/uploads/2026/02/Saqartvelos-Bunebrivi-Tyeebi-_-Book-Eng.pdf',
+  ),
+];
+
+List<Credit> creditsOf(ZonePlace place, {required bool relief}) => switch (place) {
+  ZonePlace.world => [...zoneCredits, if (relief) ...topoCredits],
+  ZonePlace.georgia => georgiaCredits,
+};
+
 /// The pictures of a level by name, as files; with [touchFile] what lies where.
 typedef ZoneMaps = Map<String, Uint8List>;
 
 const touchFile = 'touch.bin';
 
-/// The map with heights (tool/zones/build_relief.py): in full colour without a zone, pale under one, so that the zone
+/// The map with heights: in full colour without a zone, pale under one, so that the zone
 /// stands out.
 const _relief = 'relief', _reliefPale = 'relief_pale';
 
@@ -32,6 +48,7 @@ const _relief = 'relief', _reliefPale = 'relief_pale';
 class ZoneMapsLoader extends StatefulWidget {
   final S s;
   final ZoneLevel level;
+  final ZonePlace place;
 
   /// Also [touchFile], for zones to be found by touch.
   final bool touch;
@@ -43,6 +60,7 @@ class ZoneMapsLoader extends StatefulWidget {
     super.key,
     required this.s,
     required this.level,
+    this.place = ZonePlace.world,
     this.touch = false,
     this.relief = false,
     required this.builder,
@@ -62,15 +80,18 @@ class _ZoneMapsLoaderState extends State<ZoneMapsLoader> {
   }
 
   /// Its own future for each: rootBundle may answer at once, and Future.wait loses such answers.
-  static Future<Uint8List> _file(String name) async =>
-      Uint8List.sublistView(await rootBundle.load('assets/zones/${name == touchFile ? name : '$name.webp'}'));
+  Future<Uint8List> _file(String name) async {
+    final folder = widget.place == ZonePlace.georgia ? 'zones_ge' : 'zones';
+    final file = name == touchFile ? name : '${name.replaceFirst('ge_', '')}.webp';
+    return Uint8List.sublistView(await rootBundle.load('assets/$folder/$file'));
+  }
 
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
       final names = [
         if (widget.relief) ...[_relief, _reliefPale] else ...['land_light', 'land_dark'],
-        for (final z in zonesOf(widget.level)) z.id,
+        for (final z in zonesOf(widget.level, widget.place)) z.id,
         if (widget.touch) touchFile,
       ];
       final files = await Future.wait([for (final n in names) _file(n)]);
@@ -104,10 +125,11 @@ class _ZoneMapsLoaderState extends State<ZoneMapsLoader> {
   }
 }
 
-/// The map of the world with one zone in colour, and the words and buttons beside it or, on a phone, under it.
+/// The map with one zone in colour, and the words and buttons beside it or, on a phone, under it.
 class ZoneBoard extends StatefulWidget {
   final S s;
   final ZoneMaps maps;
+  final ZonePlace place;
 
   /// The zone in question; null at the end.
   final Zone? zone;
@@ -131,6 +153,7 @@ class ZoneBoard extends StatefulWidget {
     super.key,
     required this.s,
     required this.maps,
+    this.place = ZonePlace.world,
     required this.zone,
     this.hidden = false,
     this.mark,
@@ -154,6 +177,7 @@ class _ZoneBoardState extends State<ZoneBoard> {
   Size _stage = Size.zero;
 
   S get s => widget.s;
+  bool get _georgia => widget.place == ZonePlace.georgia;
   bool get _onRelief => widget.maps.containsKey(_relief);
 
   @override
@@ -216,10 +240,10 @@ class _ZoneBoardState extends State<ZoneBoard> {
                 key: const Key('zones_map'),
                 image: true,
                 label: widget.onTouch != null
-                    ? s['zones_map_touch']
+                    ? s[_georgia ? 'zones_map_touch_ge' : 'zones_map_touch']
                     : zone == null
-                    ? s['zones_map_plain']
-                    : s.f('zones_map', [zone.where(s.lang)]),
+                    ? s[_georgia ? 'zones_map_plain_ge' : 'zones_map_plain']
+                    : s.f(_georgia ? 'zones_map_ge' : 'zones_map', [zone.where(s.lang)]),
                 child: ClipRect(
                   child: InteractiveViewer(
                     transformationController: _view,
@@ -271,7 +295,8 @@ class _ZoneBoardState extends State<ZoneBoard> {
             ...widget.panel,
             const SizedBox(height: 12),
             if (_onRelief) Text(s['zones_relief_key'], style: Theme.of(context).textTheme.bodySmall),
-            MapCredit([...zoneCredits, if (_onRelief) ...topoCredits], alignment: WrapAlignment.start),
+            if (_georgia) Text(s['zones_scheme'], style: Theme.of(context).textTheme.bodySmall),
+            MapCredit(creditsOf(widget.place, relief: _onRelief), alignment: WrapAlignment.start),
           ],
         ),
       );

@@ -7,12 +7,13 @@ import 'zone_board.dart';
 import 'zone_touch.dart';
 import 'zones.dart';
 
-/// Which zone is it: one natural zone in colour on the map of the world, and four names to choose from; or a name, and
+/// Which zone is it: one natural zone in colour on the map of the world or of Georgia, and four names to choose from; or a name, and
 /// the zone to find by touch. On one screen: nothing is sent or kept.
 class ZonesPage extends StatefulWidget {
   final S s;
   final ZoneLevel level;
   final ZoneMode mode;
+  final ZonePlace place;
   final bool relief;
   final Random? random;
   const ZonesPage({
@@ -20,6 +21,7 @@ class ZonesPage extends StatefulWidget {
     required this.s,
     required this.level,
     this.mode = ZoneMode.guess,
+    this.place = ZonePlace.world,
     this.relief = false,
     this.random,
   });
@@ -29,7 +31,7 @@ class ZonesPage extends StatefulWidget {
 
 class ZonesPageState extends State<ZonesPage> {
   late final _random = widget.random ?? Random();
-  late List<ZoneQuestion> quiz = zoneQuiz(widget.level, _random);
+  late List<ZoneQuestion> quiz = zoneQuiz(widget.level, _random, widget.place);
 
   /// The question on the screen; past the last one the result.
   int at = 0;
@@ -67,7 +69,7 @@ class ZonesPageState extends State<ZonesPage> {
   });
 
   void _newGame() => setState(() {
-    quiz = zoneQuiz(widget.level, _random);
+    quiz = zoneQuiz(widget.level, _random, widget.place);
     at = 0;
     _clear();
     missed.clear();
@@ -78,11 +80,12 @@ class ZonesPageState extends State<ZonesPage> {
   Widget _on() => ZoneNext(label: s[at + 1 == quiz.length ? 'zones_end' : 'next'], onPressed: _next);
 
   Widget _find(ZoneMaps maps) {
-    final touch = _touch ??= ZoneTouch.parse(maps[touchFile]!);
+    final touch = _touch ??= ZoneTouch.parse(maps[touchFile]!, allZones(widget.place));
     final zone = quiz[at].zone, found = _found, mark = _mark;
     return ZoneBoard(
       s: s,
       maps: maps,
+      place: widget.place,
       zone: zone,
       hidden: found == null,
       mark: mark,
@@ -112,6 +115,7 @@ class ZonesPageState extends State<ZonesPage> {
     return ZoneBoard(
       s: s,
       maps: maps,
+      place: widget.place,
       zone: zone,
       step: (at, answer == null),
       header: _number(),
@@ -130,6 +134,7 @@ class ZonesPageState extends State<ZonesPage> {
   Widget _result(ZoneMaps maps) => ZoneBoard(
     s: s,
     maps: maps,
+    place: widget.place,
     zone: null,
     step: 'end',
     panel: [
@@ -158,6 +163,7 @@ class ZonesPageState extends State<ZonesPage> {
       child: ZoneMapsLoader(
         s: s,
         level: widget.level,
+        place: widget.place,
         touch: widget.mode == ZoneMode.find,
         relief: widget.relief,
         builder: (maps) => at == quiz.length

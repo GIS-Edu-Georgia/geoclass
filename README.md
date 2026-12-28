@@ -294,9 +294,12 @@ On one screen nothing is sent or stored. In the contest every student gets the s
 
 The teacher can choose a map with relief instead of the plain one, as a hint: bright while a zone is to be found, pale under a zone in colour. Everyone in a contest gets the same map; an app older than 1.11.0 shows the plain one.
 
-The maps are built from local copies of the open data listed in the script:
+On one screen the game can also be played on the map of Georgia, with seven zones (`lib/zones/georgia.dart`) from the Colchis lowland to the glaciers; a contest is on the world only. No open map of these zones was found, so they are drawn by rules from heights, slopes and river basins, after "Natural Forests of Georgia" (Ilia State University, 2023) and the Georgian Encyclopedia. The map is a scheme, and the game says so.
+
+The maps are built from local copies of the open data listed in the scripts:
 
 ```bash
+python3 tool/zones/build_georgia_zones.py <dir with SRTM .hgt files> <Ecoregions2017.shp>
 python3 tool/zones/build_zone_maps.py <data dir>
 python3 tool/zones/build_relief.py <dir with OpenTopoMap tiles>
 ```

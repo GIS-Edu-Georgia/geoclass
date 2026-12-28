@@ -1,6 +1,8 @@
 import 'dart:math';
 
-/// A natural zone of the world. Its map is assets/zones/[id].webp (tool/zones/build_zone_maps.py).
+import 'georgia.dart';
+
+/// A natural zone. Its map is a picture named after [id] in the folder of its [ZonePlace].
 class Zone {
   final String id, ka, en;
 
@@ -30,12 +32,16 @@ class Zone {
 
 enum ZoneLevel { easy, hard }
 
+/// Whose zones: those of the world (tool/zones/build_zone_maps.py) or of Georgia (tool/zones/build_georgia_zones.py).
+enum ZonePlace { world, georgia }
+
 /// Name the zone in colour, or find the named one on the plain map.
 enum ZoneMode { guess, find }
 
 /// The map under the zones: grey land, or with its heights, which are a hint.
 enum ZoneGround { plain, relief }
 
+/// The zones of the world.
 const zones = [
   Zone(
     'taiga',
@@ -170,11 +176,16 @@ const zones = [
 ];
 
 /// The large zones everyone learns first.
-const _easy = {'taiga', 'tundra', 'desert', 'savanna', 'steppe', 'rainforest', 'ice'};
+const _easy = {
+  ...{'taiga', 'tundra', 'desert', 'savanna', 'steppe', 'rainforest', 'ice'},
+  ...{'ge_colchis', 'ge_dry', 'ge_forest', 'ge_msteppe', 'ge_nival'},
+};
 
-List<Zone> zonesOf(ZoneLevel level) => switch (level) {
-  ZoneLevel.easy => [...zones.where((z) => _easy.contains(z.id))],
-  ZoneLevel.hard => zones,
+List<Zone> allZones(ZonePlace place) => place == ZonePlace.georgia ? georgiaZones : zones;
+
+List<Zone> zonesOf(ZoneLevel level, [ZonePlace place = ZonePlace.world]) => switch (level) {
+  ZoneLevel.easy => [...allZones(place).where((z) => _easy.contains(z.id))],
+  ZoneLevel.hard => allZones(place),
 };
 
 /// Equatorial forest is a part of the tropical one: with both offered, two answers would be right.
@@ -184,8 +195,8 @@ bool _clash(Zone a, Zone b) => const {'rainforest', 'equatorial'}.containsAll({a
 typedef ZoneQuestion = ({Zone zone, List<Zone> choices});
 
 /// Every zone of the level once, in random order.
-List<ZoneQuestion> zoneQuiz(ZoneLevel level, Random random) {
-  final all = zonesOf(level);
+List<ZoneQuestion> zoneQuiz(ZoneLevel level, Random random, [ZonePlace place = ZonePlace.world]) {
+  final all = zonesOf(level, place);
   return [
     for (final zone in [...all]..shuffle(random)) (zone: zone, choices: _choices(zone, all, level, random)),
   ];

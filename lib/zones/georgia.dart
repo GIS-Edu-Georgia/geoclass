@@ -1,0 +1,77 @@
+import 'zones.dart';
+
+/// The natural zones of Georgia, in the order of tool/zones/build_georgia_zones.py; the map of each is
+/// assets/zones_ge/[id without "ge_"].webp. The heights are those of "Natural Forests of Georgia" (Ilia State
+/// University, 2023).
+const georgiaZones = [
+  Zone(
+    'ge_colchis',
+    ka: 'კოლხეთის დაბლობი',
+    en: 'Colchis lowland',
+    factKa: 'დაბალი, ნოტიო ვაკე. აქ ჭაობები და ჭაობიანი მურყნარი ტყეებია, თუმცა დიდი ნაწილი უკვე დაშრობილია.',
+    factEn: 'A low, humid plain with wetlands and wet alder forests, though a large part has been drained.',
+    whereKa: 'ვაკე შავი ზღვის სანაპიროზე, ფოთიდან ქუთაისამდე',
+    whereEn: 'the plain at the Black Sea coast, from Poti to Kutaisi',
+    near: ['ge_forest', 'ge_dry'],
+  ),
+  Zone(
+    'ge_dry',
+    ka: 'ნახევარუდაბნო და სტეპი',
+    en: 'Semi-desert and steppe',
+    factKa: 'მშრალი ვაკეები და ზეგანი, აქა-იქ ნათელი ტყით. წვიმა ცოტაა, მაგრამ ნამდვილი უდაბნო აქ არ არის.',
+    factEn: 'Dry plains and a plateau with open woodland here and there. Rain is scarce, but it is not a true desert.',
+    whereKa: 'სამხრეთ-აღმოსავლეთი: თბილისიდან მარნეულამდე, ივრის ზეგანი და ვაშლოვანი',
+    whereEn: 'the south-east: from Tbilisi to Marneuli, the Iori plateau and Vashlovani',
+    near: ['ge_msteppe', 'ge_forest', 'ge_colchis'],
+  ),
+  Zone(
+    'ge_forest',
+    ka: 'ტყე',
+    en: 'Forest',
+    factKa: 'ყველაზე დიდი ზონა, დაახლოებით 1900 მეტრამდე. ქვემოთ მუხა და რცხილაა, მაღლა წიფელი, ნაძვი და სოჭი.',
+    factEn: 'The largest zone, up to about 1900 metres: oak and hornbeam below, beech, spruce and fir higher up.',
+    whereKa: 'ქვეყნის უმეტესი ნაწილი: მთისწინეთი, ხეობები და მთების ქვედა ფერდობები',
+    whereEn: 'most of the country: foothills, valleys and the lower slopes of the mountains',
+    near: ['ge_subalpine', 'ge_colchis', 'ge_dry'],
+  ),
+  Zone(
+    'ge_msteppe',
+    ka: 'მთის სტეპი',
+    en: 'Mountain steppe',
+    factKa: 'მაღალი ბალახიანი ზეგანი, თითქმის უტყეო. ზამთარი აქ ძალიან ცივია, ნიადაგი კი შავმიწა.',
+    factEn: 'A high grassy plateau, almost without forest. The winter is very cold and the soil is black earth.',
+    whereKa: 'სამხრეთის ვულკანური ზეგნები: ჯავახეთი და წალკა',
+    whereEn: 'the volcanic plateaus of the south: Javakheti and Tsalka',
+    near: ['ge_dry', 'ge_subalpine', 'ge_alpine'],
+  ),
+  Zone(
+    'ge_subalpine',
+    ka: 'სუბალპური ზონა',
+    en: 'Subalpine zone',
+    factKa: 'დაახლოებით 1900–2500 მეტრი. ტყე აქ მთავრდება: დაბალი, დაბრეცილი ხეები, დეკა და მაღალი ბალახია.',
+    factEn: 'About 1900 to 2500 metres. The forest ends here: low crooked trees, rhododendron and tall herbs.',
+    whereKa: 'ვიწრო ზოლი მთებში: კავკასიონზე და სამხრეთის ქედებზე',
+    whereEn: 'a narrow belt in the mountains: on the Greater Caucasus and the ranges of the south',
+    near: ['ge_alpine', 'ge_forest', 'ge_msteppe'],
+  ),
+  Zone(
+    'ge_alpine',
+    ka: 'ალპური ზონა',
+    en: 'Alpine zone',
+    factKa: 'დაახლოებით 2500–3000 მეტრი. ხეები ვეღარ იზრდება, დაბალი ბალახის მდელოებია.',
+    factEn: 'About 2500 to 3000 metres. Trees no longer grow; there are meadows of low grass.',
+    whereKa: 'კავკასიონის მაღალი ფერდობები და სამხრეთის ყველაზე მაღალი მთები',
+    whereEn: 'the high slopes of the Greater Caucasus and the highest mountains of the south',
+    near: ['ge_subalpine', 'ge_nival', 'ge_msteppe'],
+  ),
+  Zone(
+    'ge_nival',
+    ka: 'ნივალური ზონა',
+    en: 'Nival zone',
+    factKa: 'დაახლოებით 3000 მეტრს ზემოთ. თოვლი, მყინვარები და კლდეა, მცენარეები კი თითქმის აღარ არის.',
+    factEn: 'Above about 3000 metres. Snow, glaciers and rock, with hardly any plants.',
+    whereKa: 'კავკასიონის უმაღლესი მწვერვალები: შხარა, უშბა, მყინვარწვერი',
+    whereEn: 'the highest peaks of the Greater Caucasus: Shkhara, Ushba, Mkinvartsveri',
+    near: ['ge_alpine', 'ge_subalpine'],
+  ),
+];

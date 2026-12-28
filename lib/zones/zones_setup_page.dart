@@ -23,6 +23,7 @@ class ZonesSetupPage extends StatefulWidget {
 class _ZonesSetupPageState extends State<ZonesSetupPage> {
   ZoneLevel _level = ZoneLevel.easy;
   ZoneMode _mode = ZoneMode.guess;
+  ZonePlace _place = ZonePlace.world;
   ZoneGround _ground = ZoneGround.plain;
   S get s => widget.s;
 
@@ -32,7 +33,7 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
 
   void _play() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ZonesPage(s: s, level: _level, mode: _mode, relief: _relief),
+      builder: (_) => ZonesPage(s: s, level: _level, mode: _mode, place: _place, relief: _relief),
     ),
   );
 
@@ -55,6 +56,9 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
             ),
         ],
       );
+
+  /// The words about the zones of the world, or their twin about Georgia.
+  String _about(String key) => s[_place == ZonePlace.georgia ? '${key}_ge' : key];
 
   @override
   Widget build(BuildContext context) {
@@ -90,9 +94,14 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(s['zones_how_both'], style: text.bodyMedium),
+              Text(_about('zones_how_both'), style: text.bodyMedium),
               const SizedBox(height: 8),
               Text(s[widget.contest ? 'contest_rules_zones' : 'turning_alone'], style: text.bodySmall),
+              // A contest on the map of Georgia needs the server to know its zones first.
+              if (!widget.contest) ...[
+                _title(s['zones_place']),
+                _chips('place', ZonePlace.values, _place, (v) => 'zones_place_${v.name}', (v) => _place = v),
+              ],
               _title(s['zones_mode']),
               _chips('mode', ZoneMode.values, _mode, (v) => 'zones_mode_${v.name}', (v) => _mode = v),
               const SizedBox(height: 8),
@@ -105,18 +114,24 @@ class _ZonesSetupPageState extends State<ZonesSetupPage> {
               _chips('level', ZoneLevel.values, _level, (v) => 'turning_${v.name}', (v) => _level = v),
               const SizedBox(height: 8),
               Text(
-                s[_mode == ZoneMode.find && _level == ZoneLevel.hard
-                    ? 'zones_hard_find_hint'
-                    : 'zones_${_level.name}_hint'],
+                _about(
+                  _mode == ZoneMode.find && _level == ZoneLevel.hard
+                      ? 'zones_hard_find_hint'
+                      : 'zones_${_level.name}_hint',
+                ),
                 style: text.bodyMedium,
               ),
               _title(s['zones_ground']),
               _chips('map', ZoneGround.values, _ground, (v) => 'zones_ground_${v.name}', (v) => _ground = v),
               const SizedBox(height: 8),
-              Text(s['zones_ground_${_ground.name}_hint'], style: text.bodyMedium),
+              Text(_about('zones_ground_${_ground.name}_hint'), style: text.bodyMedium),
+              if (_place == ZonePlace.georgia) ...[
+                const SizedBox(height: 8),
+                Text(s['zones_scheme'], style: text.bodyMedium),
+              ],
               if (widget.contest) ...[const SizedBox(height: 8), Text(s['contest_time_later'], style: text.bodyMedium)],
               const SizedBox(height: 16),
-              MapCredit([...zoneCredits, if (_relief) ...topoCredits], alignment: WrapAlignment.start),
+              MapCredit(creditsOf(_place, relief: _relief), alignment: WrapAlignment.start),
             ],
           ),
         ),
