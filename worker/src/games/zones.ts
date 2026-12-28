@@ -8,7 +8,8 @@ const LEVELS = ['easy', 'hard'];
 
 type Question = { zone: string; choices: string[] };
 /** Without a mode, as from apps before it: a zone in colour and four names. */
-type ZonesSettings = Clock & { level: string } & ({ mode?: undefined; rounds: Question[] } | { mode: 'find'; rounds: { zone: string }[] });
+/** relief: the map shows heights under the zones, as a hint; absent for the plain map. The app draws it. */
+type ZonesSettings = Clock & { level: string; relief?: true } & ({ mode?: undefined; rounds: Question[] } | { mode: 'find'; rounds: { zone: string }[] });
 
 function checked(raw: unknown): ZonesSettings {
   const r = record(raw);
@@ -17,11 +18,12 @@ function checked(raw: unknown): ZonesSettings {
     if (new Set(list.map((q) => q.zone)).size !== list.length) bad();
     return list;
   };
-  const level = r.level as string;
+  if (r.relief !== undefined && typeof r.relief !== 'boolean') bad();
+  const common = { level: r.level as string, ...(r.relief ? { relief: true as const } : {}) };
   const asked = rounds(r.rounds, MAX_QUESTIONS);
   if (r.mode !== undefined) {
     if (r.mode !== 'find' || !asked.every((q) => TOUCH_ZONES.includes(q.zone as string))) bad();
-    return { level, mode: 'find', rounds: once(asked.map((q) => ({ zone: q.zone as string }))) };
+    return { ...common, mode: 'find', rounds: once(asked.map((q) => ({ zone: q.zone as string }))) };
   }
   const list = asked.map(({ zone, choices }) => {
     if (!isId(zone) || !Array.isArray(choices) || choices.length !== 4 || !choices.every(isId)) bad();
@@ -29,7 +31,7 @@ function checked(raw: unknown): ZonesSettings {
     if (new Set(ids).size !== ids.length || !ids.includes(zone as string)) bad();
     return { zone: zone as string, choices: [...ids] };
   });
-  return { level, rounds: once(list) };
+  return { ...common, rounds: once(list) };
 }
 
 const within = (v: unknown, max: number): v is number => typeof v === 'number' && v >= 0 && v <= max;

@@ -97,6 +97,19 @@ describe('which zone is it', () => {
     expect(zones.restoreSettings({ ...finding(), startedAt: 10 })).toEqual({ ...finding(), startedAt: 10 });
   });
 
+  it('the relief under the zones is kept in both ways of playing, and only when chosen', () => {
+    for (const make of [quiz, finding]) {
+      expect(of({ ...make(), relief: true })).toEqual({ ...make(), relief: true });
+      expect(zones.restoreSettings({ ...make(), relief: true, startedAt: 10 })).toEqual({ ...make(), relief: true, startedAt: 10 });
+      expect(of({ ...make(), relief: false })).toEqual(make());
+      for (const relief of [1, 'true', null, {}]) refused(() => of({ ...make(), relief }));
+    }
+  });
+
+  it('students are told of the relief before the start', () => {
+    expect(zones.studentView(of({ ...finding(), relief: true }), 'par-0000-aaaa')).toMatchObject({ relief: true, rounds: [] });
+  });
+
   // The same places as in the app's test (test/zone_touch_test.dart): both must judge a touch alike.
   it('finding: well-known places lie in their zones', async () => {
     const places: [number, number, string[]][] = [

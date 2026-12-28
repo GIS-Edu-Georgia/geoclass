@@ -13,8 +13,16 @@ class ZonesPage extends StatefulWidget {
   final S s;
   final ZoneLevel level;
   final ZoneMode mode;
+  final bool relief;
   final Random? random;
-  const ZonesPage({super.key, required this.s, required this.level, this.mode = ZoneMode.guess, this.random});
+  const ZonesPage({
+    super.key,
+    required this.s,
+    required this.level,
+    this.mode = ZoneMode.guess,
+    this.relief = false,
+    this.random,
+  });
   @override
   State<ZonesPage> createState() => ZonesPageState();
 }
@@ -151,6 +159,7 @@ class ZonesPageState extends State<ZonesPage> {
         s: s,
         level: widget.level,
         touch: widget.mode == ZoneMode.find,
+        relief: widget.relief,
         builder: (maps) => at == quiz.length
             ? _result(maps)
             : widget.mode == ZoneMode.find

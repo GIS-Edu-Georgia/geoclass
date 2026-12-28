@@ -33,6 +33,9 @@ enum ZoneLevel { easy, hard }
 /// Name the zone in colour, or find the named one on the plain map.
 enum ZoneMode { guess, find }
 
+/// The map under the zones: grey land, or with its heights, which are a hint.
+enum ZoneGround { plain, relief }
+
 const zones = [
   Zone(
     'taiga',
@@ -201,9 +204,16 @@ List<Zone> _choices(Zone zone, List<Zone> all, ZoneLevel level, Random random) {
 }
 
 /// The settings of a new contest on phones, as the server takes them (worker/src/games/zones.ts). Naming has no mode in
-/// them, so that apps from before finding still play it.
-Map<String, dynamic> zonesContest(ZoneLevel level, Random random, [ZoneMode mode = ZoneMode.guess]) => {
+/// them, so that apps from before finding still play it; relief is only said when chosen, and older apps show the plain
+/// map then.
+Map<String, dynamic> zonesContest(
+  ZoneLevel level,
+  Random random, [
+  ZoneMode mode = ZoneMode.guess,
+  bool relief = false,
+]) => {
   'level': level.name,
+  if (relief) 'relief': true,
   if (mode == ZoneMode.find) 'mode': mode.name,
   'rounds': [
     for (final (:zone, :choices) in zoneQuiz(level, random))
@@ -233,6 +243,8 @@ List<ZoneQuestion> contestQuestions(Map<String, dynamic> settings) {
 
 ZoneMode zoneModeOf(Map<String, dynamic> settings) =>
     ZoneMode.values.byName(settings['mode'] as String? ?? ZoneMode.guess.name);
+
+bool zoneReliefOf(Map<String, dynamic> settings) => settings['relief'] == true;
 
 ZoneLevel zoneLevelOf(Map<String, dynamic> settings) => ZoneLevel.values.byName(settings['level'] as String);
 

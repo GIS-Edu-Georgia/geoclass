@@ -373,6 +373,12 @@ class _ZonesPlayState extends State<ZonesPlay> {
     }
     if (!_ready) return const Center(child: CircularProgressIndicator());
     // The maps are fetched while waiting for the start.
-    return ZoneMapsLoader(s: s, level: zoneLevelOf(_st), touch: zoneModeOf(_st) == ZoneMode.find, builder: _game);
+    return ZoneMapsLoader(
+      s: s,
+      level: zoneLevelOf(_st),
+      touch: zoneModeOf(_st) == ZoneMode.find,
+      relief: zoneReliefOf(_st),
+      builder: _game,
+    );
   }
 }

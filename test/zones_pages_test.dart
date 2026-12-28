@@ -64,6 +64,17 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('relief fits a small screen with enlarged text', (t) async {
+    for (final lang in ['ka', 'en']) {
+      for (final (size, text) in const [(Size(320, 568), 1.0), (Size(360, 740), 2.0), (Size(740, 360), 2.0)]) {
+        await t.pumpWidget(const SizedBox());
+        final page = ZonesPage(s: S(lang), level: ZoneLevel.hard, mode: ZoneMode.find, relief: true, random: Random(3));
+        await show(t, page, size: size, text: text);
+        expect(t.takeException(), isNull);
+      }
+    }
+  });
+
   Future<void> answer(WidgetTester t, {required bool right}) async {
     final q = state(t).quiz[state(t).at];
     await tap(t, 'zones_answer_${right ? q.zone.id : q.choices.firstWhere((c) => c.id != q.zone.id).id}');
@@ -120,6 +131,34 @@ void main() {
       Uint8List file(String n) => File('assets/zones/$n.webp').readAsBytesSync();
       expect(shown(), [file(dark ? 'land_dark' : 'land_light'), file(state(t).quiz[0].zone.id)]);
     }
+  });
+
+  testWidgets('on relief: pale under the zones, bright at the end, in both themes, with its credit', (t) async {
+    const s = S('ka');
+    for (final dark in [false, true]) {
+      await t.pumpWidget(const SizedBox());
+      await show(
+        t,
+        ZonesPage(s: s, level: ZoneLevel.easy, relief: true, random: Random(3)),
+        dark: dark,
+      );
+      List<Uint8List> shown() => [
+        for (final i in t.widgetList<Image>(find.byType(Image))) (i.image as MemoryImage).bytes,
+      ];
+      Uint8List file(String n) => File('assets/zones/$n.webp').readAsBytesSync();
+      expect(shown(), [file('relief_pale'), file(state(t).quiz[0].zone.id)]);
+      expect(find.text(s['zones_relief_key']), findsOneWidget);
+      expect(find.textContaining('OpenTopoMap'), findsOneWidget);
+      for (var i = 0; i < 7; i++) {
+        await answer(t, right: true);
+        await tap(t, 'zones_next');
+      }
+      expect(shown(), [file('relief')]);
+    }
+    await t.pumpWidget(const SizedBox());
+    await show(t, game(ZoneLevel.easy));
+    expect(find.text(s['zones_relief_key']), findsNothing);
+    expect(find.textContaining('OpenTopoMap'), findsNothing);
   });
 
   testWidgets('a screen reader hears where the zone lies, not its name', (t) async {
@@ -282,8 +321,10 @@ void main() {
     testWidgets('chosen in the setup, of the contest too', (t) async {
       await show(t, const ZonesSetupPage(s: S('ka')));
       await tap(t, 'zones_mode_find');
+      await tap(t, 'zones_map_relief');
       await tap(t, 'zones_play');
       expect(t.widget<ZonesPage>(find.byType(ZonesPage)).mode, ZoneMode.find);
+      expect(t.widget<ZonesPage>(find.byType(ZonesPage)).relief, isTrue);
       await t.pumpWidget(const SizedBox());
       await show(t, const ZonesSetupPage(s: S('ka'), contest: true));
       expect(find.byKey(const Key('zones_mode_find')), findsOneWidget);

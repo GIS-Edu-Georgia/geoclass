@@ -7,7 +7,7 @@ import '../a11y.dart';
 import '../mapping.dart' show formatClock;
 import '../nicknames.dart';
 import '../session_base.dart';
-import '../zones/zones.dart' show Zone, ZoneMode, zoneModeOf, zones;
+import '../zones/zones.dart' show Zone, ZoneMode, zoneModeOf, zoneReliefOf, zones;
 import 'contest.dart';
 import 'turning.dart';
 
@@ -190,6 +190,7 @@ class _TurningSessionPageState extends SessionPageState<TurningSessionPage> {
               child: Text(
                 [
                   if (mode != null) s['zones_mode_${mode.name}'],
+                  if (_zones && zoneReliefOf(_st)) s['zones_ground_relief'],
                   s['turning_${level.name}'],
                   if (kind != null) s['turning_kind_$kind'],
                   _zones ? s.f('zones_questions', [_rounds.length]) : '${s['contest_rounds']}: ${_rounds.length}',

@@ -23,6 +23,10 @@ typedef ZoneMaps = Map<String, Uint8List>;
 
 const touchFile = 'touch.bin';
 
+/// The map with heights (tool/zones/build_relief.py): in full colour without a zone, pale under one, so that the zone
+/// stands out.
+const _relief = 'relief', _reliefPale = 'relief_pale';
+
 /// Gets all pictures of the level before [builder] shows anything: a browser that loses the internet later still has
 /// them, and in a contest nobody waits in the middle.
 class ZoneMapsLoader extends StatefulWidget {
@@ -31,8 +35,18 @@ class ZoneMapsLoader extends StatefulWidget {
 
   /// Also [touchFile], for zones to be found by touch.
   final bool touch;
+
+  /// The map with heights instead of the plain one.
+  final bool relief;
   final Widget Function(ZoneMaps maps) builder;
-  const ZoneMapsLoader({super.key, required this.s, required this.level, this.touch = false, required this.builder});
+  const ZoneMapsLoader({
+    super.key,
+    required this.s,
+    required this.level,
+    this.touch = false,
+    this.relief = false,
+    required this.builder,
+  });
   @override
   State<ZoneMapsLoader> createState() => _ZoneMapsLoaderState();
 }
@@ -55,8 +69,7 @@ class _ZoneMapsLoaderState extends State<ZoneMapsLoader> {
     setState(() => _failed = false);
     try {
       final names = [
-        'land_light',
-        'land_dark',
+        if (widget.relief) ...[_relief, _reliefPale] else ...['land_light', 'land_dark'],
         for (final z in zonesOf(widget.level)) z.id,
         if (widget.touch) touchFile,
       ];
@@ -141,6 +154,7 @@ class _ZoneBoardState extends State<ZoneBoard> {
   Size _stage = Size.zero;
 
   S get s => widget.s;
+  bool get _onRelief => widget.maps.containsKey(_relief);
 
   @override
   void didUpdateWidget(ZoneBoard old) {
@@ -181,8 +195,12 @@ class _ZoneBoardState extends State<ZoneBoard> {
   Widget _map() {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final zone = widget.hidden ? null : widget.zone;
+    final ground = _onRelief ? (zone == null ? _relief : _reliefPale) : (dark ? 'land_dark' : 'land_light');
     Widget picture(String name) => Image.memory(
       widget.maps[name]!,
+      // The pale map has no dark twin.
+      color: dark && name == _reliefPale ? const Color(0xFFB4B4B4) : null,
+      colorBlendMode: BlendMode.modulate,
       fit: BoxFit.fill,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
@@ -213,7 +231,7 @@ class _ZoneBoardState extends State<ZoneBoard> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          picture(dark ? 'land_dark' : 'land_light'),
+                          picture(ground),
                           // A new picture, not the last one until this is read: that would show the wrong zone.
                           if (zone != null) KeyedSubtree(key: ValueKey(zone.id), child: picture(zone.id)),
                           if (widget.mark case final mark?) _marker(mark),
@@ -252,7 +270,8 @@ class _ZoneBoardState extends State<ZoneBoard> {
             if (header != null) _top(header),
             ...widget.panel,
             const SizedBox(height: 12),
-            const MapCredit(zoneCredits, alignment: WrapAlignment.start),
+            if (_onRelief) Text(s['zones_relief_key'], style: Theme.of(context).textTheme.bodySmall),
+            MapCredit([...zoneCredits, if (_onRelief) ...topoCredits], alignment: WrapAlignment.start),
           ],
         ),
       );

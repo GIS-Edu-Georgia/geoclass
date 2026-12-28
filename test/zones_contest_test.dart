@@ -73,6 +73,10 @@ void main() {
     expect(toFind.first.keys, ['zone']);
     expect(contestQuestions(finding).map((q) => q.zone.id), toFind.map((r) => r['zone']));
     expect(() => contestQuestions({...finding, 'mode': 'new'}), throwsArgumentError);
+    // Without relief nothing is said of it, as before.
+    expect(quiz.containsKey('relief'), isFalse);
+    expect(zoneReliefOf(quiz), isFalse);
+    expect(zoneReliefOf(zonesContest(ZoneLevel.easy, Random(1), ZoneMode.guess, true)), isTrue);
     expect(gameModule('zones')!.timed, isTrue);
     expect(pickableGames(), contains('zones'));
   });
@@ -323,6 +327,22 @@ void main() {
       expect(find.byKey(const Key('zones_mark')), findsNothing);
     });
 
+    testWidgets('relief: bright while the zone is to be found, pale under a zone in colour', (t) async {
+      List<int> sizes() => [
+        for (final i in t.widgetList<Image>(find.byType(Image))) (i.image as MemoryImage).bytes.length,
+      ];
+      int size(String name) => File('assets/zones/$name.webp').lengthSync();
+      await show(t, {...student(left: 300, find: true), 'relief': true});
+      final zone = asked('ka');
+      expect(sizes(), [size('relief')]);
+      expect(find.text(s['zones_relief_key']), findsOneWidget);
+      expect(find.textContaining('OpenTopoMap'), findsOneWidget);
+      await point(t, zone);
+      await tap(t, 'zones_check');
+      expect(sizes(), [size('relief_pale'), size(zone.id)]);
+      expect(sent.single['answer'], isNot(contains('relief')));
+    });
+
     testWidgets('finding: a way of playing from a newer version asks to update', (t) async {
       await show(t, {...student(left: 300, find: true), 'mode': 'new'});
       expect(find.text(s['contest_other_version']), findsOneWidget);
@@ -376,6 +396,9 @@ void main() {
   });
 
   testWidgets('setup: a contest gives back its settings', (t) async {
+    t.view.physicalSize = const Size(800, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     Object? got;
     await t.pumpWidget(
       MaterialApp(
@@ -397,15 +420,21 @@ void main() {
     await t.pumpAndSettle();
     final settings = (got! as Map)['zones'] as Map;
     expect(settings.containsKey('mode'), isFalse);
+    expect(settings.containsKey('relief'), isFalse);
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.text(s['zones_find_sight']), findsNothing);
     await t.tap(find.byKey(const Key('zones_mode_find')));
     await t.pumpAndSettle();
     expect(find.text(s['zones_find_sight']), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('zones_map_relief')));
+    await t.tap(find.byKey(const Key('zones_map_relief')));
+    await t.pumpAndSettle();
+    expect(find.text(s['zones_ground_relief_hint']), findsOneWidget);
     await t.tap(find.byKey(const Key('zones_play')));
     await t.pumpAndSettle();
     expect(((got! as Map)['zones'] as Map)['mode'], 'find');
+    expect(((got! as Map)['zones'] as Map)['relief'], isTrue);
     expect(settings['level'], 'hard');
     expect(settings['rounds'], hasLength(12));
   });
@@ -440,7 +469,7 @@ void main() {
         'status': 'open',
         'rev': 1,
         'archived': false,
-        'settings': {...quiz, 'startedAt': now - 120, 'endsAt': now + left},
+        'settings': {...quiz, if (left > 0) 'relief': true, 'startedAt': now - 120, 'endsAt': now + left},
         'createdAt': 1,
         'now': now,
       };
@@ -459,6 +488,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }, () => client);
       expect(find.textContaining(s['zones_mode_guess']), findsOneWidget);
+      expect(find.textContaining(s['zones_ground_relief']), left > 0 ? findsOneWidget : findsNothing);
       final top = find.byKey(const Key('contest_rank_0'));
       expect(find.descendant(of: top, matching: find.text(nickname('par-0000-bbbb', 'ka'))), findsOneWidget);
       expect(find.descendant(of: top, matching: find.textContaining(s.f('zones_answered', [2, 7]))), findsOneWidget);
