@@ -149,7 +149,19 @@ class _LicencesPageState extends State<LicencesPage> {
         return ListView.builder(
           itemCount: names.length + 1,
           itemBuilder: (context, i) {
-            if (i == 0) return Padding(padding: const EdgeInsets.all(16), child: Text(widget.s['licences_about']));
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.s['credits']),
+                    const SizedBox(height: 12),
+                    Text(widget.s['licences_about']),
+                  ],
+                ),
+              );
+            }
             final name = names[i - 1];
             return ListTile(
               title: Text(name),

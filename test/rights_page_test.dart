@@ -42,6 +42,7 @@ void main() {
       await tester.pump();
       final s = S(lang);
       final tile = find.text(s['rights_title']);
+      expect(find.text(s['credits']), findsNothing, reason: 'it stands with the other licences');
       expect(tester.getTopLeft(tile).dy, lessThan(tester.getTopLeft(find.text(s['licences_title'])).dy));
 
       await tester.tap(tile);
@@ -56,6 +57,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(LicencesPage), findsOneWidget);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+      await tester.pump();
+      expect(find.text(s['credits']), findsOneWidget);
     });
 
     testWidgets('the rights fit a narrow phone with large text in $lang', (tester) async {

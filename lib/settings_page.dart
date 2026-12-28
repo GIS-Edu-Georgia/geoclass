@@ -282,8 +282,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: Text(s['privacy']),
                     onTap: () => launchUrl(Uri.parse('$publicUrl/privacy/')),
                   ),
-                  const SizedBox(height: 8),
-                  Text(s['credits'], style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 24),
                   GithubCard(s: s),
                 ],
