@@ -12,9 +12,9 @@ GeoClass არის გეოგრაფიის საკლასო თ�
 
 **Idea and development / იდეა და შემუშავება:** Giorgi Kapanadze, Associate Professor at the Business and Technology University (BTU) / გიორგი კაპანაძე, ბიზნესისა და ტექნოლოგიების უნივერსიტეტის (BTU) ასოცირებული პროფესორი.
 
-**Status:** 23 games, live at https://geoclass.qgis.ge (version 1.11.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
+**Status:** 23 games, live at https://geoclass.qgis.ge (version 1.12.0). The latest [release](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) on GitHub is v1.6.0, archived on Zenodo ([10.5281/zenodo.25564778](https://doi.org/10.5281/zenodo.25564778)); [10.5281/zenodo.24144115](https://doi.org/10.5281/zenodo.24144115) stands for all versions. The Android app is in testing on Google Play and is not public there yet, see [docs/play-store.md](docs/play-store.md).
 
-**მდგომარეობა:** 23 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.11.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
+**მდგომარეობა:** 23 თამაში მუშაობს საიტზე https://geoclass.qgis.ge (ვერსია 1.12.0). GitHub-ზე ბოლო [რელიზი](https://github.com/GIS-Edu-Georgia/geoclass/releases/latest) v1.6.0-ია და Zenodo-ზეც ინახება. Android-ის აპი Google Play-ზე ტესტირებაშია და იქ საჯაროდ ჯერ არ ჩანს.
 
 [For teachers: a guide in Georgian · მასწავლებლის სახელმძღვანელო](https://geoclass.qgis.ge/guide/) · [About](https://geoclass.qgis.ge/en/about/) · [აპის შესახებ](https://geoclass.qgis.ge/about/)
 
@@ -38,7 +38,7 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Map duel | Two or more students at one big screen name the place lit on the map, each against their own clock | Countries of the world, regions and municipalities of Georgia |
 | Name carousel | Turn the names round the points where three places meet, until each is on its own place | Where the regions, their centres and the municipalities lie, and which are neighbours |
 | Round map | Turn the rings of a round map until its roads and rivers join up, then name the place | Following lines on a map, recognising a place from its rivers, coast and roads |
-| Which zone is it? | Name the natural zone lit on the map of the world, or read a name and find the zone on the map | The natural zones of the world and what each is like |
+| Which zone is it? | Name the natural zone lit on the map of the world or of Georgia, or read a name and find the zone on the map | The natural zones of the world and of Georgia, and what each is like |
 | Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
 
 ### GIS lab: terrain, water and data
@@ -294,7 +294,7 @@ On one screen nothing is sent or stored. In the contest every student gets the s
 
 The teacher can choose a map with relief instead of the plain one, as a hint: bright while a zone is to be found, pale under a zone in colour. Everyone in a contest gets the same map; an app older than 1.11.0 shows the plain one.
 
-The game can also be played on the map of Georgia, on one screen or as a contest, with seven zones (`lib/zones/georgia.dart`) from the Colchis lowland to the glaciers. An app older than this map asks to update as soon as such a contest is opened. No open map of these zones was found, so they are drawn by rules from heights, slopes and river basins, after "Natural Forests of Georgia" (Ilia State University, 2023) and the Georgian Encyclopedia. The map is a scheme, and the game says so.
+The game can also be played on the map of Georgia, on one screen or as a contest, with seven zones (`lib/zones/georgia.dart`) from the Colchis lowland to the glaciers. An app older than 1.12.0 cannot play such a contest: a student is asked to update as soon as it is opened. No open map of these zones was found, so they are drawn by rules from heights, slopes and river basins, after "Natural Forests of Georgia" (Ilia State University, 2023) and the Georgian Encyclopedia. The map is a scheme, and the game says so.
 
 The maps are built from local copies of the open data listed in the scripts:
 
@@ -475,6 +475,7 @@ node tool/build_places.mjs cities15000.txt GE.txt
 - State border on the game maps (`assets/ge_border.json`, drawn by `lib/state_border.dart`): [EuroRegionalMap 2026](https://www.mapsforeurope.org/datasets/euro-regional-map), © EuroGeographics, data for Georgia from the National Agency of Public Registry, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence); simplified to 100 m and shown from zoom 5 to 11. The puzzle, the map layout, the colour plates, the thematic map and the map duel don't have it: they are drawn from their own outlines, from OSM and Natural Earth. This dataset includes Intellectual Property from European National Mapping and Cadastral Authorities and is licensed on behalf of these by EuroGeographics. Original dataset is available for free at https://www.mapsforeurope.org. Terms of the licence available at https://www.mapsforeurope.org/licence. To rebuild it, keep the download outside the project and run `python3 tool/border/build_border.py path/to/FullEurope.gpkg`.
 - Heights in the terrain games (`tool/areas/`): Kazbegi, Rioni and Mestia from the Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Tbilisi and Borjomi from NASA SRTM Global 1 arc second v3 ([SRTMGL1](https://doi.org/10.5067/MEaSUREs/SRTM/SRTMGL1.003)), public domain.
 - Pictures in Round map (`assets/rings/`) and on the pieces of the map puzzle (`assets/puzzle/`): © OpenStreetMap contributors (ODbL); hill shading from NASA SRTMGL1 (public domain).
+- Maps of the natural zones of Georgia (`assets/zones_ge/`, drawn by `tool/zones/build_georgia_zones.py`): heights NASA SRTM (public domain), outline © OpenStreetMap contributors (ODbL), part of the dry zone from RESOLVE Ecoregions 2017 (CC BY 4.0); the rules follow "Natural Forests of Georgia", Ilia State University, 2023
 - Maps of the natural zones (`assets/zones/`, drawn by `tool/zones/build_zone_maps.py`): [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/) (CC BY 4.0); wetlands from [GLWD v2](https://www.hydrosheds.org/products/glwd), Lehner et al. 2025 (CC BY 4.0); coral reefs from WRI, [Reefs at Risk Revisited](https://www.wri.org/data/reefs-risk-revisited), 2011 (CC BY 4.0), compiled from IMaRS/USF, IRD, UNEP-WCMC and the WorldFish Center; glaciers from Natural Earth (public domain). The relief under them (`relief.webp`, `relief_pale.webp`, drawn by `tool/zones/build_relief.py`) is OpenTopoMap, bent to another projection and, in the second, made pale: map data © OpenStreetMap contributors, SRTM; map style © OpenTopoMap (CC-BY-SA); both pictures stay under CC-BY-SA. Changed: joined into twelve zones, simplified, reefs and wetlands drawn thicker.
 - Satellite pictures in the time-lapse: Landsat, courtesy of the U.S. Geological Survey (public domain); Sentinel-2, contains modified Copernicus Sentinel data.
 - Places: GeoNames (CC BY 4.0). Country names: Unicode CLDR.
@@ -497,14 +498,14 @@ If you use GeoClass in research, a paper or teaching materials, please cite it. 
   author      = {Kapanadze, Giorgi},
   title       = {{GeoClass}: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / {Interactive Geography Games for School Students}},
   year        = {2026},
-  version     = {1.11.0},
+  version     = {1.12.0},
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.24144115},
   url         = {https://doi.org/10.5281/zenodo.24144115}
 }
 ```
 
-Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.11.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
+Kapanadze, G. (2026). GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students (Version 1.12.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24144115
 
 ## License · ლიცენზია
 
