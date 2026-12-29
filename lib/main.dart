@@ -8,6 +8,7 @@ import 'connection.dart';
 import 'duel/duel_remote_page.dart';
 import 'home_page.dart';
 import 'licences_page.dart';
+import 'play_page.dart';
 import 'settings.dart';
 import 'student_page.dart';
 import 'terrain/areas_page.dart';
@@ -67,6 +68,9 @@ String? duelRoom(String? routeName) =>
 /// The terrain areas preview: `#/areas`.
 bool isAreasRoute(String? routeName) => RegExp(r'^/(?:#/)?areas/?$').hasMatch(routePath(routeName) ?? '');
 
+/// The games for a visitor without a key: `#/play`, where `/play` leads (web/play/index.html).
+bool isPlayRoute(String? routeName) => RegExp(r'^/(?:#/)?play/?$').hasMatch(routePath(routeName) ?? '');
+
 class App extends StatelessWidget {
   final Settings settings;
   const App({super.key, required this.settings});
@@ -81,6 +85,8 @@ class App extends StatelessWidget {
               ? DuelRemoteRoute(settings: settings, room: room)
           : isAreasRoute(name)
               ? AreasPage(s: settings.s)
+          : isPlayRoute(name)
+              ? PlayPage(settings: settings)
               : HomePage(settings: settings),
     );
   }

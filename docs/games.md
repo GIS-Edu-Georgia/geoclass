@@ -186,6 +186,10 @@ python3 tool/zones/build_zone_maps.py <data dir>
 python3 tool/zones/build_relief.py <dir with OpenTopoMap tiles>
 ```
 
+## Playing without a key
+
+`geoclass.qgis.ge/play` lets a visitor play Name carousel, Round map and Which zone is it? on one screen, with neither a teacher's key nor a session (`lib/play_page.dart`). `web/play/index.html` only leads to `/#/play`: a link to `/` would be taken over by an installed Android app.
+
 ## The base map
 
 OpenStreetMap's live map writes names as they are used on the spot, which in Abkhazia and the Tskhinvali Region is not in Georgian. So the live game maps show GeoClass's own tiles in Georgia, drawn from the same OpenStreetMap data: names come only from `name:ka`, or from `name` when it is in Georgian letters, and a place without one gets no label. The own map goes to zoom 14 in the whole country and to zoom 15, enlarged beyond that, in those two; elsewhere and closer the live map shows. At the border both are joined into one picture (`lib/georgian_tiles.dart`).

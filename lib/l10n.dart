@@ -169,6 +169,11 @@ class S {
       'contest_average': 'საშუალო ქულა: {0}',
       'offline_works_turning': '„სახელების კარუსელი“ და „მრგვალი რუკა“ ერთ ეკრანზე (ბრაუზერში მხოლოდ უკვე ნანახი მრგვალი რუკები)',
       // Which zone is it: natural zones on the world map, on one screen
+      'play_title': 'აირჩიე თამაში',
+      'play_intro': 'ითამაშე პირდაპირ აქ: რეგისტრაცია და გასაღები არ სჭირდება.',
+      'play_turning': 'საქართველოს რუკაზე სახელები აირია. ატრიალე სამ-სამი, სანამ ყველა თავის ადგილს დაუბრუნდება.',
+      'play_rings': 'მრგვალი რუკის რგოლები დატრიალდა. ააწყვე რუკა და გამოიცანი, რომელი ადგილია.',
+      'play_zones': 'იპოვე და იცანი ბუნებრივი ზონები მსოფლიოსა და საქართველოს რუკაზე.',
       'game_zones': 'რომელი ზონაა?',
       'zones_how': 'მსოფლიოს რუკაზე ერთი ბუნებრივი ზონა ფერადდება. აირჩიე ოთხი პასუხიდან, რომელი ზონაა. პასუხის შემდეგ მოკლე ახსნას ნახავ.',
       'zones_easy_hint': '7 დიდი ზონა: ტაიგა, ტუნდრა, უდაბნო, სავანა, სტეპი, ტროპიკული ტყე და მყინვარები.',
@@ -1745,6 +1750,11 @@ class S {
       'contest_average': 'Average points: {0}',
       'offline_works_turning': '"Name carousel" and "Round map" on one screen (in a browser, only the round maps already seen)',
       // The map duel: one screen, the teacher judges
+      'play_title': 'Choose a game',
+      'play_intro': 'Play right here: no sign-up and no key needed.',
+      'play_turning': 'The names on the map of Georgia are mixed up. Turn them three at a time until each one is back in its place.',
+      'play_rings': 'The rings of a round map have been turned. Put the map together and guess which place it is.',
+      'play_zones': 'Find and name the natural zones on the map of the world and of Georgia.',
       'game_zones': 'Which zone is it?',
       'zones_how': 'One natural zone lights up on the map of the world. Choose which one it is from four answers. After the answer you see a short explanation.',
       'zones_easy_hint': '7 large zones: taiga, tundra, desert, savanna, steppe, tropical forest and glaciers.',
