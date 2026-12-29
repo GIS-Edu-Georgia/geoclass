@@ -6,6 +6,7 @@ import '../a11y.dart';
 import '../l10n.dart';
 import '../puzzle.dart' show canvasFont;
 import 'contest.dart';
+import 'names_layout.dart';
 import 'turning.dart';
 import 'turning_parts.dart';
 
@@ -48,6 +49,14 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
   final _stage = GlobalKey();
   final _clock = Stopwatch()..start();
   Size? _size;
+
+  /// Where the names stand now, and what they cover, by place.
+  final _placed = _Placed();
+  List<Rect> get covered => _placed.boxes;
+
+  /// The whole stage before it is zoomed, in the map's units.
+  Rect get stage =>
+      Rect.fromCenter(center: map.size.center(Offset.zero), width: _size!.width / _fit, height: _size!.height / _fit);
 
   /// The picked point.
   int? point;
@@ -195,6 +204,8 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
                         point: game.solved ? null : point,
                         points: !game.solved,
                         fit: _fit,
+                        stage: stage,
+                        placed: _placed,
                         view: _view,
                         move: _move,
                         text: MediaQuery.textScalerOf(context),
@@ -335,6 +346,13 @@ class NamesPageState extends State<NamesPage> with SingleTickerProviderStateMixi
   }
 }
 
+/// The names' spots, kept from one frame to the next.
+class _Placed {
+  Object? key;
+  var at = <Offset>[];
+  var boxes = <Rect>[];
+}
+
 class _NamesPainter extends CustomPainter {
   final NamesMap map;
   final List<String> names; // what is written on each place
@@ -343,6 +361,8 @@ class _NamesPainter extends CustomPainter {
   final int? point;
   final bool points;
   final double fit;
+  final Rect stage;
+  final _Placed placed;
   final TransformationController view;
   final Animation<double> move;
   final TextScaler text;
@@ -355,6 +375,8 @@ class _NamesPainter extends CustomPainter {
     required this.point,
     required this.points,
     required this.fit,
+    required this.stage,
+    required this.placed,
     required this.view,
     required this.move,
     required this.text,
@@ -407,21 +429,32 @@ class _NamesPainter extends CustomPainter {
     final font = (room / 12).clamp(11 * max(1, growth), 26 * max(1, growth)).toDouble();
     final t = Curves.easeInOut.transform(move.value);
     final em = font * px;
-    // Small places first: a large one has more room to give way.
-    final order = [...map.places]..sort((a, b) => a.bounds.shortestSide.compareTo(b.bounds.shortestSide));
-    final taken = <Rect>[];
-    for (final p in order) {
-      final ok = right.contains(p.index);
-      // On a small map long names take two lines.
-      final label = _label(names[p.index], em, ok ? _green : _ink, (room / font).clamp(8.0, 11.0));
-      final tick = ok ? em * _tickRoom : 0.0;
-      final to = _free(p.labelAt, label.size, em, tick, taken, (dot + 3) * px);
-      taken.add(_box(to, label.size, tick));
-      final at = from.isEmpty ? to : Offset.lerp(map.places[from[p.index]].labelAt, to, t)!;
+    final labels = [
+      for (final p in map.places)
+        // On a small map long names take two lines.
+        _label(names[p.index], em, right.contains(p.index) ? _green : _ink, (room / font).clamp(8.0, 11.0)),
+    ];
+    _place(labels, em, px, (dot + 3) * px);
+    // The lines first: a name is read over them. While the names move there are none.
+    if (t == 1) {
+      for (final p in map.places) {
+        final to = nameLine(placed.boxes[p.index], p.labelAt, em);
+        if (to == null) continue;
+        for (final (color, width) in const [(Color(0xEEFFFFFF), 4.0), (_ink, 1.5)]) {
+          canvas.drawLine(to.$1, to.$2, stroke(color, width)..strokeCap = StrokeCap.round);
+          canvas.drawCircle(to.$2, (width / 2 + 1.5) * px, Paint()..color = color);
+        }
+      }
+    }
+    for (final (i, label) in labels.indexed) {
+      final to = placed.at[i];
+      final at = from.isEmpty ? to : Offset.lerp(placed.at[from[i]], to, t)!;
       final corner = at - label.size.center(Offset.zero);
       label.paint(canvas, corner);
       // Drawn, not written: the font has no check mark.
-      if (ok) _tick(canvas, corner + Offset(label.computeLineMetrics().first.left - em * 0.55, em * 0.6), em);
+      if (right.contains(i)) {
+        _tick(canvas, corner + Offset(label.computeLineMetrics().first.left - em * 0.55, em * 0.6), em);
+      }
       label.dispose();
     }
   }
@@ -429,35 +462,35 @@ class _NamesPainter extends CustomPainter {
   /// The room of a check mark before a name, in letter sizes.
   static const _tickRoom = 0.95;
 
-  /// What a name in the middle of [at] covers, with its check mark.
-  Rect _box(Offset at, Size label, double tick) => Rect.fromLTRB(
-    at.dx - label.width / 2 - tick,
-    at.dy - label.height / 2,
-    at.dx + label.width / 2,
-    at.dy + label.height / 2,
-  );
-
-  /// Where a name goes: as near to the middle of its place as it can be without lying on a point or another name.
-  Offset _free(Offset middle, Size label, double size, double tick, List<Rect> taken, double point) {
-    var best = middle;
-    var least = double.infinity;
-    for (var dy = -4; dy <= 4; dy++) {
-      for (var dx = -4; dx <= 4; dx++) {
-        final at = middle + Offset(dx * 0.4, dy * 0.35) * size;
-        final rect = _box(at, label, 0);
-        var cost = (at - middle).distance / size * 0.2;
-        for (final p in map.points) {
-          final near = Offset(p.at.dx.clamp(rect.left, rect.right), p.at.dy.clamp(rect.top, rect.bottom));
-          cost += max(0, 1 - (near - p.at).distance / point) * 3;
-        }
-        for (final other in taken) {
-          final over = _box(at, label, tick).intersect(other);
-          if (over.width > 0 && over.height > 0) cost += 3 + over.height / size;
-        }
-        if (cost < least) (best, least) = (at, cost);
-      }
-    }
-    return best;
+  /// Finds the names' spots, unless they are the same as at the last frame.
+  void _place(List<TextPainter> labels, double em, double px, double reach) {
+    final key = (map, names.join('|'), (right.toList()..sort()).join(','), points, em, px, stage);
+    if (placed.key == key) return;
+    final sizes = [for (final l in labels) l.size];
+    final ticks = [for (var i = 0; i < labels.length; i++) right.contains(i) ? em * _tickRoom : 0.0];
+    final whole = view.value.getMaxScaleOnAxis() < 1.05;
+    placed
+      ..key = key
+      ..at = layNames(
+        middles: [for (final p in map.places) p.labelAt],
+        sizes: sizes,
+        ticks: ticks,
+        // Small places first: a large one has more room to give way.
+        order: [
+          for (final p in [...map.places]..sort((a, b) => a.bounds.shortestSide.compareTo(b.bounds.shortestSide)))
+            p.index,
+        ],
+        points: [
+          if (points)
+            for (final p in map.points) p.at,
+        ],
+        reach: reach,
+        em: em,
+        stage: stage.deflate(3 * px),
+        // The zoom buttons.
+        blocked: [if (whole) Rect.fromLTRB(stage.right - 60 * px, stage.top, stage.right, stage.top + 116 * px)],
+      )
+      ..boxes = [for (var i = 0; i < labels.length; i++) nameBox(placed.at[i], sizes[i], ticks[i])];
   }
 
   void _tick(Canvas canvas, Offset at, double size) {
