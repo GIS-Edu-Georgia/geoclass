@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,7 +19,6 @@ import 'puzzle.dart';
 import 'puzzle_setup_page.dart';
 import 'layout.dart';
 import 'layout_setup_page.dart';
-import 'privacy_info.dart';
 import 'api.dart';
 import 'contact.dart';
 import 'coordinates_setup_page.dart';
@@ -33,19 +33,27 @@ import 'settings.dart';
 import 'settings_page.dart';
 import 'student_mode.dart';
 import 'update.dart';
+import 'update_page.dart' as play;
 
 /// The app's entry point. A signed-in teacher gets the sessions; anyone else picks Teacher (the key, once) or
 /// Student (scan or paste the session's link).
 class HomePage extends StatelessWidget {
   final Settings settings;
-  const HomePage({super.key, required this.settings});
+
+  /// These stand in for kIsWeb and [play.playReleased] in tests.
+  final bool? web, playReleased;
+  const HomePage({super.key, required this.settings, this.web, this.playReleased});
+
+  /// The way to Google Play is for the site only: the Android app is there already, and an iPhone can't use it.
+  bool get _showPlay =>
+      (web ?? kIsWeb) && (playReleased ?? play.playReleased) && defaultTargetPlatform != TargetPlatform.iOS;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: settings,
         builder: (_, _) => UpdateNotice(
           s: settings.s,
-          child: settings.isTeacher ? _SessionList(settings: settings) : _ModePage(settings: settings),
+          child: settings.isTeacher ? _SessionList(settings: settings) : _ModePage(settings: settings, showPlay: _showPlay),
         ),
       );
 }
@@ -53,7 +61,8 @@ class HomePage extends StatelessWidget {
 /// Teacher or student: the two ways into the app.
 class _ModePage extends StatelessWidget {
   final Settings settings;
-  const _ModePage({required this.settings});
+  final bool showPlay;
+  const _ModePage({required this.settings, required this.showPlay});
 
   S get s => settings.s;
 
@@ -108,7 +117,6 @@ class _ModePage extends StatelessWidget {
         appBar: AppBar(
           title: Text(s['app_title']),
           actions: [
-            PrivacyInfoButton(s: s),
             IconButton(
               tooltip: s['settings'],
               icon: const Icon(Icons.settings),
@@ -124,8 +132,6 @@ class _ModePage extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               children: [
                 Text(s['tagline'], style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
-                const SizedBox(height: 16),
-                Text(s['mode_title'], style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 16),
                 _choice(
                   context,
@@ -144,6 +150,16 @@ class _ModePage extends StatelessWidget {
                   hint: s['mode_teacher_hint'],
                   page: (_) => TeacherKeyPage(settings: settings),
                 ),
+                if (showPlay) ...[
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    key: const Key('home_play'),
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+                    onPressed: () => launchUrl(play.playUrl, mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.shop_outlined),
+                    label: Text(s['home_play'], textAlign: TextAlign.center),
+                  ),
+                ],
               ],
             ),
           ),
@@ -237,7 +253,6 @@ class _TeacherKeyPageState extends State<TeacherKeyPage> {
         appBar: AppBar(
           title: Text(s['app_title']),
           actions: [
-            PrivacyInfoButton(s: s),
             IconButton(
               tooltip: s['settings'],
               icon: const Icon(Icons.settings),
@@ -618,7 +633,6 @@ class _SessionListState extends State<_SessionList> {
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: _sessions?.isNotEmpty == true ? _deleteAll : null,
           ),
-          PrivacyInfoButton(s: s),
           IconButton(
             tooltip: s['settings'],
             icon: const Icon(Icons.settings),

@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below."
 type: software
 title: "GeoClass: ინტერაქციული გეოგრაფიული თამაშები სკოლის მოსწავლეებისთვის / Interactive Geography Games for School Students"
 abstract: >-
-  Classroom geography games for students in grades 6–9: online maps,
+  Classroom geography games for school students: online maps,
   coordinates, memory and map layout, played on students' own phones
   with live results for the teacher.
 authors:
@@ -11,8 +11,8 @@ authors:
     given-names: Giorgi
     orcid: "https://orcid.org/0009-0006-4193-5939"
     affiliation: "Business and Technology University (BTU)"
-version: 1.12.4
-date-released: 2026-12-29
+version: 1.12.5
+date-released: 2026-12-30
 license-url: "https://github.com/GIS-Edu-Georgia/geoclass/blob/v1.12.2/LICENSE"
 doi: 10.5281/zenodo.24144115
 identifiers:

@@ -15,6 +15,7 @@ import 'l10n.dart';
 import 'licences_page.dart';
 import 'map_data_page.dart';
 import 'offline_page.dart';
+import 'privacy_info.dart';
 import 'rights_page.dart';
 import 'settings.dart';
 import 'teachers_page.dart';
@@ -178,6 +179,16 @@ class _SettingsPageState extends State<SettingsPage> {
                       MaterialPageRoute<void>(builder: (_) => UpdatePage(s: s)),
                     ),
                   ),
+                  ListTile(
+                    key: const Key('settings_privacy'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(s['info_title']),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => PrivacyInfoDialog(s: s),
+                    ),
+                  ),
                   if (widget.teacherTools && _me != null) ...[
                     _title(s['account']),
                     if (_owner) ...[
@@ -275,12 +286,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => LicencesPage(s: s)),
                     ),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.privacy_tip_outlined),
-                    title: Text(s['privacy']),
-                    onTap: () => launchUrl(Uri.parse('$publicUrl/privacy/')),
                   ),
                   const SizedBox(height: 24),
                   GithubCard(s: s),

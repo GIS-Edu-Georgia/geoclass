@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'games/registry.dart';
 import 'l10n.dart';
-import 'privacy_info.dart';
 import 'settings.dart';
 import 'settings_page.dart';
 import 'turning/turning_setup_page.dart';
@@ -52,7 +51,6 @@ class PlayPage extends StatelessWidget {
         appBar: AppBar(
           title: Text(s['app_title']),
           actions: [
-            PrivacyInfoButton(s: s),
             IconButton(
               tooltip: s['settings'],
               icon: const Icon(Icons.settings),

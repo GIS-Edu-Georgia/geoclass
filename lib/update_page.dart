@@ -9,6 +9,10 @@ import 'update.dart';
 
 final playUrl = Uri.parse('https://play.google.com/store/apps/details?id=ge.qgis.geoclass');
 
+/// Whether anyone can install the app from Play. In closed testing the page above opens for testers only, so the
+/// site's first page doesn't lead there. Turn this on when Google has let the app into production.
+const playReleased = false;
+
 /// Settings → Updating the app: this version, and how to get the newest one in a browser and from Play.
 class UpdatePage extends StatefulWidget {
   final S s;

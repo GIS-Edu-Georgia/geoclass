@@ -142,3 +142,7 @@ Done for this app: `web/.well-known/assetlinks.json` lists the upload key and Pl
 3. Build the web app and deploy.
 
 Check on a phone with the build from Play: `adb shell pm get-app-links ge.qgis.geoclass` should say `verified` for `geoclass.qgis.ge`. Students who scan the QR with the phone's own camera app then land in GeoClass; inside GeoClass they can also use Student Mode → Scan QR code.
+
+## When the app is in production
+
+The site's first page has a button to the app's page on Google Play. It is hidden, because during closed testing that page opens for testers only. Once anyone can install the app, set `playReleased` to `true` in `lib/update_page.dart` and publish the site with a new version. The button isn't shown in the Android app itself or on an iPhone.
