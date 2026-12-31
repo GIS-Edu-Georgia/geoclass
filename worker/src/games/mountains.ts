@@ -17,7 +17,10 @@ import type { GameModule } from './types';
  *           a later change of the data doesn't touch it.
  *   recall  the student shows summits on an empty map and writes their names from memory. Any summit of the
  *           region counts, not only the well-known ones.
- * Either way the whole answer is sent once, and the first one counts.
+ * Either way the whole answer is sent once, and the first one counts. With more than one try each is a round of its own
+ * and the last one counts: before it the student learns only what was wrong, never what is right. So nothing is gained
+ * by a phone that sends the last one first.
+ * The time limit and the number of hints are kept by the phone; the server passes them on.
  * A glacier is an area with the year it was mapped. A touch inside it or by its edge is a hit; if the teacher asks for
  * it, half of the points for the place of a big one are for its outline, drawn by the student.
  * A range is a line. A touch anywhere along it is a hit; of a long one the line may be asked for in the same way.
@@ -40,16 +43,19 @@ const LONG = 20;
 /** Points of a drawn outline, and of all of them in one answer, which has to fit into a submission. */
 const MAX_RING = 30, MAX_POINTS = 200;
 const WHAT = ['peaks', 'glaciers', 'ranges'];
+const MAX_TRIES = 3, MAX_HINTS = 10, MAX_MINUTES = 60;
 
 /** A summit, or with [rings] a glacier, or with [lines] a range. */
 type Peak = {
-  id: string; name: { ka: string; en?: string }; also?: string[]; at: number[]; regions: string[]; level: number;
+  id: string; name: { ka: string; en?: string }; also?: string[]; at: number[]; regions: string[]; level: number; elevationM?: number;
   rings?: number[][][]; areaKm2?: number; observed?: string;
   lines?: number[][][]; lengthKm?: number;
 };
 type Kind = 'peak' | 'glacier' | 'range';
-type Spot = { id: string; ka: string; en: string; at: [number, number]; year?: string; rings?: Ring[]; kind?: 'range'; lines?: Line[] };
-type Common = { map: string; show: boolean };
+type Spot = { id: string; ka: string; en: string; at: [number, number]; year?: string; rings?: Ring[]; kind?: 'range'; lines?: Line[]; hint?: Hint };
+/** Where a named place is and how high, big or long. */
+type Hint = { regions: string[]; metres?: number; km2?: number; km?: number };
+type Common = { map: string; show: boolean; tries?: number; hints?: number; minutes?: number };
 type Match = Common & { mode: 'match'; drag: boolean; spots: Spot[]; names: number[] };
 type Recall = Common & { mode: 'recall'; region: string | null; count: number; level: string; typos: boolean; what?: string[]; draw?: boolean };
 type MountainSettings = Match | Recall;
@@ -97,7 +103,30 @@ export const placeShare = (metres: number, level: string) => shareWithin(metres,
 
 function common(r: Record<string, unknown>): Common {
   if (!MAPS.includes(r.map as string) || typeof r.show !== 'boolean') bad();
-  return { map: r.map as string, show: r.show as boolean };
+  const { tries = 1, hints = 0, minutes = null } = r;
+  if (!isInt(tries, 1, MAX_TRIES) || !isInt(hints, 0, MAX_HINTS) || (minutes !== null && !isInt(minutes, 1, MAX_MINUTES))) bad();
+  // Without a word about what was wrong another try would be a guess.
+  if ((tries as number) > 1 && !r.show) bad();
+  return {
+    map: r.map as string, show: r.show as boolean,
+    ...((tries as number) > 1 ? { tries: tries as number } : {}),
+    ...((hints as number) > 0 ? { hints: hints as number } : {}),
+    ...(minutes !== null ? { minutes: minutes as number } : {}),
+  };
+}
+
+const hintOf = (p: Peak): Hint => ({
+  regions: p.regions,
+  ...(p.elevationM ? { metres: Math.round(p.elevationM) } : {}),
+  ...(p.areaKm2 ? { km2: p.areaKm2 } : {}),
+  ...(p.lengthKm ? { km: p.lengthKm } : {}),
+});
+
+/** How many hints the student says they used: nothing if none. */
+function hintsOf(raw: Record<string, unknown>, s: Common): { hints?: number } {
+  if (raw.hints === undefined || raw.hints === 0) return {};
+  if (!isInt(raw.hints, 1, s.hints ?? 0)) bad('bad_answer');
+  return { hints: raw.hints as number };
 }
 
 function recallSettings(r: Record<string, unknown>): Recall {
@@ -130,9 +159,10 @@ function matchSettings(r: Record<string, unknown>): Match {
   const chosen = (r.peaks as unknown[]).map((id) => byId.get(id as string) ?? bad());
   // Two of one name could not be told apart in the list; this also refuses the same one twice.
   if (new Set(chosen.map((p) => p.name.ka)).size !== chosen.length) bad();
+  const rules = common(r);
   // From west to east, so that the order of the places says nothing of the teacher's list.
-  const spots = chosen.map((p): Spot => ({ ...spot(p), ...(p.rings ? { rings: p.rings as Ring[] } : {}), ...(p.lines ? { lines: p.lines as Line[] } : {}) })).sort((a, b) => a.at[0] - b.at[0]);
-  return { mode: 'match', ...common(r), drag: r.drag as boolean, spots, names: shuffled(spots.length) };
+  const spots = chosen.map((p): Spot => ({ ...spot(p), ...(p.rings ? { rings: p.rings as Ring[] } : {}), ...(p.lines ? { lines: p.lines as Line[] } : {}), ...(rules.hints ? { hint: hintOf(p) } : {}) })).sort((a, b) => a.at[0] - b.at[0]);
+  return { mode: 'match', ...rules, drag: r.drag as boolean, spots, names: shuffled(spots.length) };
 }
 
 /** A ring or line of [least] to [most] points on the globe, or null. */
@@ -143,13 +173,28 @@ function ringOf(raw: unknown, most: number, least = 3): Ring | null {
   return raw.map(([lon, lat]) => [lon, lat] as [number, number]);
 }
 
+function restoredHint(raw: unknown): Hint {
+  const h = record(raw);
+  if (!Array.isArray(h.regions) || h.regions.length > 20 || !h.regions.every((x) => typeof x === 'string' && x.length <= 60)) bad();
+  const out: Hint = { regions: h.regions as string[] };
+  for (const k of ['metres', 'km2', 'km'] as const) {
+    if (h[k] === undefined) continue;
+    if (typeof h[k] !== 'number' || !((h[k] as number) >= 0 && (h[k] as number) < 1e5)) bad();
+    out[k] = h[k] as number;
+  }
+  return out;
+}
+
 function restoredMatch(r: Record<string, unknown>): Match {
   if (!Array.isArray(r.spots) || r.spots.length < MIN_MATCH || r.spots.length > MAX_PEAKS || typeof r.drag !== 'boolean') bad();
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 80 ? v : bad());
   const degrees = (v: unknown, most: number) => (typeof v === 'number' && Math.abs(v) <= most ? v : bad());
   const spots = (r.spots as unknown[]).map(record).map((p): Spot => {
     const at = Array.isArray(p.at) ? p.at : bad();
-    const base: Spot = { id: text(p.id), ka: text(p.ka), en: text(p.en), at: [degrees(at[0], 180), degrees(at[1], 90)] };
+    const base: Spot = {
+      id: text(p.id), ka: text(p.ka), en: text(p.en), at: [degrees(at[0], 180), degrees(at[1], 90)],
+      ...(p.hint === undefined ? {} : { hint: restoredHint(p.hint) }),
+    };
     if (p.lines !== undefined) {
       if (!Array.isArray(p.lines) || p.lines.length === 0 || p.lines.length > 20) bad();
       return { ...base, kind: 'range', lines: (p.lines as unknown[]).map((line) => ringOf(line, 2000, 2) ?? bad()) };
@@ -195,7 +240,7 @@ function find(s: Recall, kind: Kind, given: string, lat: number, lon: number, us
   return free.reduce((a, b) => (away(b) < away(a) ? b : a));
 }
 
-function recallAnswer(raw: Record<string, unknown>, s: Recall): { items: Item[] } {
+function recallAnswer(raw: Record<string, unknown>, s: Recall): { items: Item[]; hints?: number } {
   if (!Array.isArray(raw.items) || raw.items.length === 0 || raw.items.length > s.count) bad('bad_answer');
   const used = new Set<string>(), what = s.what ?? ['peaks'];
   let points = 0;
@@ -234,16 +279,31 @@ function recallAnswer(raw: Record<string, unknown>, s: Recall): { items: Item[] 
     used.add(p.id);
     Object.assign(item, { ...found, peak: spot(p) });
   }
-  return { items };
+  return { items, ...hintsOf(raw, s) };
 }
 
-function matchAnswer(raw: Record<string, unknown>, s: Match): { pairs: (number | null)[] } {
+function matchAnswer(raw: Record<string, unknown>, s: Match): { pairs: (number | null)[]; hints?: number } {
   const n = s.spots.length;
   if (!Array.isArray(raw.pairs) || raw.pairs.length !== n) bad('bad_answer');
   const pairs = raw.pairs as (number | null)[];
   const given = pairs.filter((v) => v !== null);
   if (given.length === 0 || !given.every((v) => isInt(v, 0, n - 1)) || new Set(given).size !== given.length) bad('bad_answer');
-  return { pairs: [...pairs] };
+  return { pairs: [...pairs], ...hintsOf(raw, s) };
+}
+
+/**
+ * A template (templates.ts): what the setup page sends for a session, and what its list was chosen from, so that the
+ * page opens as it was left. Checked as a session is, since one is made from it.
+ */
+export function readTemplateData(raw: unknown): Record<string, unknown> {
+  const r = record(raw);
+  if (r.mode === 'recall') return recallSettings(r);
+  if (r.mode !== 'match') bad();
+  matchSettings(r);
+  const { region = null, what = ['peaks'], pool = 1 } = r;
+  if (region !== null && !regions.has(region as string)) bad();
+  if (!Array.isArray(what) || what.length === 0 || !what.every((w) => WHAT.includes(w)) || !isInt(pool, 1, 3)) bad();
+  return { mode: 'match', ...common(r), drag: r.drag, peaks: r.peaks, region, what: WHAT.filter((w) => (what as string[]).includes(w)), pool };
 }
 
 export const mountains: GameModule<MountainSettings> = {
@@ -261,25 +321,33 @@ export const mountains: GameModule<MountainSettings> = {
     // The outlines by the number of their place, each with its year.
     const areas = spots.flatMap((p, i) => (p.rings ? [{ i, year: p.year, rings: p.rings }] : []));
     const ridges = spots.flatMap((p, i) => (p.lines ? [{ i, lines: p.lines }] : []));
-    return { ...rest, ...(areas.length ? { areas } : {}), ...(ridges.length ? { ridges } : {}), spots: spots.map((p) => p.at), names: names.map((i) => ({ ka: spots[i].ka, en: spots[i].en })) };
+    return { ...rest, ...(areas.length ? { areas } : {}), ...(ridges.length ? { ridges } : {}), spots: spots.map((p) => p.at), names: names.map((i) => ({ ka: spots[i].ka, en: spots[i].en, ...(spots[i].hint ? { hint: spots[i].hint } : {}) })) };
   },
   validateAnswer(raw, s) {
     const a = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
     return s.mode === 'match' ? matchAnswer(a, s) : recallAnswer(a, s);
   },
   score(s, answer, _place, round) {
-    if (round !== 0) throw new HttpError(400, 'bad_round');
+    if (!isInt(round, 0, (s.tries ?? 1) - 1)) throw new HttpError(400, 'bad_round');
+    const n = round as number;
     if (s.mode === 'match') {
       const right = (answer.pairs as (number | null)[]).filter((v, i) => v !== null && s.names[v] === i).length;
-      return { round: 0, distance: null, score: Math.round((100 * right) / s.spots.length) };
+      return { round: n, distance: null, score: Math.round((100 * right) / s.spots.length) };
     }
     const sum = (answer.items as Item[]).reduce((a, i) => a + (i.named ? 50 : 0) + 50 * i.place, 0);
-    return { round: 0, distance: null, score: Math.round(sum / s.count) };
+    return { round: n, distance: null, score: Math.round(sum / s.count) };
   },
   feedback(s, row) {
     if (!s.show) return { stored: true };
-    if (s.mode === 'match') return { score: row.score, right: s.spots.map((_, i) => s.names.indexOf(i)) };
-    const items = row.answer ? (JSON.parse(row.answer) as { items: Item[] }).items : [];
+    const answer = (row.answer ? JSON.parse(row.answer) : {}) as { pairs?: (number | null)[]; items?: Item[] };
+    const more = row.round < (s.tries ?? 1) - 1 && (row.score ?? 0) < 100;
+    if (s.mode === 'match') {
+      if (more) return { score: row.score, more, marks: (answer.pairs ?? []).map((v, i) => (v === null ? null : s.names[v] === i)) };
+      return { score: row.score, right: s.spots.map((_, i) => s.names.indexOf(i)) };
+    }
+    const items = answer.items ?? [];
+    // Not which one it was near, nor how far: that would be the answer.
+    if (more) return { score: row.score, more, items: items.map(({ peak: _, m, ...i }) => (i.named ? { ...i, m } : i)) };
     const named = new Set(items.map((i) => i.peak?.id));
     const others = inScope(s).filter((p) => p.level === 1 && !named.has(p.id)).map(spot);
     return { score: row.score, items, others };

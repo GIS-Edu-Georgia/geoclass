@@ -198,6 +198,34 @@ List<Peak> peaksIn(List<Peak> all, String? region, int level) => [
     if (p.level <= level && (region == null || p.regions.contains(region))) p,
 ];
 
+/// The measure of a place: how high, how big or how long; null when it is not known.
+String? sizeText(S s, {num? metres, num? km2, num? km}) => metres != null
+    ? s.f('mountains_metres', [metres.round()])
+    : km2 != null
+    ? s.f('mountains_hint_km2', [km2])
+    : km != null
+    ? s.f('mountains_length', [km.round()])
+    : null;
+
+/// What the hints of a session from memory may be about: the well-known places it counts, one of each kind in turn,
+/// the greatest first. A region without well-known ones gives whatever it has.
+List<Peak> hintPlaces(List<Peak> all, List<PlaceKind> kinds, String? region) {
+  num size(Peak p) => p.metres ?? p.km2 ?? p.km ?? 0;
+  final here = [
+    for (final p in peaksIn(all, region, 3))
+      if (kinds.contains(p.kind)) p,
+  ];
+  final known = peaksIn(here, null, 1), from = known.isEmpty ? here : known;
+  final lists = [
+    for (final k in kinds) from.where((p) => p.kind == k).toList()..sort((a, b) => size(b).compareTo(size(a))),
+  ];
+  return [
+    for (var i = 0; i < from.length; i++)
+      for (final list in lists)
+        if (i < list.length) list[i],
+  ];
+}
+
 /// How many different names there are. Two summits of one name can't both be in a matching game.
 int namesIn(List<Peak> peaks) => peaks.map((p) => p.ka).toSet().length;
 

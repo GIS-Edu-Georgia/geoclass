@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../mountains/mountains_play.dart';
@@ -21,10 +22,13 @@ class MountainsGame extends GameModule {
   bool get hasSetup => true;
 
   @override
-  Future<Map<String, dynamic>?> setup(BuildContext context, S s, String lang) =>
+  Future<Map<String, dynamic>?> setup(BuildContext context, S s, String lang) => setupWith(context, s, lang, Api());
+
+  @override
+  Future<Map<String, dynamic>?> setupWith(BuildContext context, S s, String lang, Api api) =>
       Navigator.of(context).push<Map<String, dynamic>>(
         MaterialPageRoute(
-          builder: (_) => MountainsSetupPage(s: s, lang: lang),
+          builder: (_) => MountainsSetupPage(s: s, lang: lang, api: api),
         ),
       );
 

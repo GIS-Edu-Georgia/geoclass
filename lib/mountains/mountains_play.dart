@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -9,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../a11y.dart';
 import '../games/game.dart';
 import '../l10n.dart';
-import '../puzzle.dart' show loadGeoUnits;
+import '../mapping.dart' show formatClock;
+import '../puzzle.dart' show GeoUnit, loadGeoUnits;
 import '../queue.dart';
 import '../timelapse/frame_map.dart' show draftLayers, outlineLayer;
 import 'mountain_map.dart';
@@ -21,11 +23,13 @@ typedef Mark = ({LatLng at, String name, PlaceKind kind, List<LatLng>? outline})
 /// As the server's: points of one outline, and of all in an answer.
 const maxRing = 30, maxOutlines = 200;
 
-/// The student's screen of both games. The whole answer is sent once, at the end; until then it is kept on the
-/// device, so that a closed page loses nothing.
+/// The student's screen of both games. The whole answer is sent at once, at the end; until then it is kept on the
+/// device, so that a closed page loses nothing. The teacher may allow more than one try, some hints and only so much
+/// time; the time and the hints are counted here, on the phone.
 class MountainsPlay extends StatefulWidget {
   final PlayContext ctx;
-  const MountainsPlay({super.key, required this.ctx});
+  final DateTime Function() now;
+  const MountainsPlay({super.key, required this.ctx, this.now = DateTime.now});
   @override
   State<MountainsPlay> createState() => _MountainsPlayState();
 }
@@ -41,7 +45,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
   bool _match = true, _drag = true;
   String _map = 'plain';
   List<LatLng> _spots = const [];
-  List<({String ka, String en})> _names = const [];
+  List<({String ka, String en, Map<String, dynamic>? hint})> _names = const [];
   int _count = 0;
   String? _region, _regionName;
 
@@ -54,6 +58,27 @@ class _MountainsPlayState extends State<MountainsPlay> {
 
   /// The ranges among them in the same way.
   Map<int, List<List<LatLng>>> _ridges = const {};
+
+  // The rules.
+  int _tries = 1, _hintsMax = 0;
+  int? _minutes;
+
+  /// Which try this is, from 0; the last answer sent; and the marks whose name was wrong in the try before.
+  int _round = 0;
+  Map<String, dynamic>? _answer;
+  Set<String> _wrong = {};
+
+  /// The hints used: the names, or from memory the places, by id.
+  final _hinted = <int>{};
+  final _given = <String>[];
+  List<Peak> _hintFrom = const [];
+  List<GeoUnit> _units = const [];
+
+  // The student's own time, in seconds; [_over] once it has run out and the answer went by itself.
+  int? _startedAt;
+  bool _over = false, _asking = false;
+  final _left = ValueNotifier(0);
+  Timer? _clock;
 
   /// For the result from memory.
   Map<String, Peak> _shapes = const {};
@@ -87,6 +112,11 @@ class _MountainsPlayState extends State<MountainsPlay> {
   List<LatLng> get _shown => [..._spots, for (final lines in _ridges.values) ...lines.expand((l) => l)];
   int get _whole => _match ? _spots.length : _count;
 
+  /// Nothing more will be sent.
+  bool get _done => _sent && (_round >= _tries - 1 || (_reply != null && _reply!['more'] != true));
+  int get _hintsUsed => _hinted.length + _given.length;
+  int get _hintsLeft => max(0, _hintsMax - _hintsUsed);
+
   @override
   void initState() {
     super.initState();
@@ -95,12 +125,15 @@ class _MountainsPlayState extends State<MountainsPlay> {
       _match = st['mode'] == 'match';
       _map = st['map'] as String;
       if (!mountainMaps.contains(_map) || (!_match && st['mode'] != 'recall')) throw const FormatException();
+      _tries = (st['tries'] as num? ?? 1).toInt();
+      _hintsMax = (st['hints'] as num? ?? 0).toInt();
+      _minutes = (st['minutes'] as num?)?.toInt();
       if (_match) {
         _drag = st['drag'] as bool;
         _spots = [for (final p in st['spots'] as List) pointOf(p as List)];
         _names = [
           for (final n in (st['names'] as List).cast<Map<String, dynamic>>())
-            (ka: n['ka'] as String, en: n['en'] as String),
+            (ka: n['ka'] as String, en: n['en'] as String, hint: n['hint'] as Map<String, dynamic>?),
         ];
         if (_spots.isEmpty || _spots.length != _names.length) throw const FormatException();
         _areas = {
@@ -128,6 +161,8 @@ class _MountainsPlayState extends State<MountainsPlay> {
   @override
   void dispose() {
     _retry?.cancel();
+    _clock?.cancel();
+    _left.dispose();
     _typed.dispose();
     _typing.dispose();
     super.dispose();
@@ -154,6 +189,12 @@ class _MountainsPlayState extends State<MountainsPlay> {
                 ),
             ]);
           }
+          _round = d['round'] as int? ?? 0;
+          _answer = d['answer'] as Map<String, dynamic>?;
+          _wrong = {...(d['wrong'] as List? ?? const []).cast<String>()};
+          _hinted.addAll((d['hinted'] as List? ?? const []).cast<int>());
+          _given.addAll((d['given'] as List? ?? const []).cast<String>());
+          _startedAt = d['startedAt'] as int?;
           _sent = d['sent'] == true;
           _reply = d['reply'] as Map<String, dynamic>?;
         }
@@ -163,7 +204,14 @@ class _MountainsPlayState extends State<MountainsPlay> {
     }
     if (!mounted) return;
     setState(() => _ready = true);
+    if (_minutes != null && !_done) {
+      _startedAt ??= _now;
+      _save();
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+      _tick();
+    }
     _send();
+    if (_hintsMax > 0) await _loadHints();
     if (!_match) {
       final shapes = await shapesById(_what);
       if (mounted) setState(() => _shapes = shapes);
@@ -176,6 +224,196 @@ class _MountainsPlayState extends State<MountainsPlay> {
         // The task is said without the region's name; the server still says what counted.
       }
     }
+  }
+
+  Future<void> _loadHints() async {
+    try {
+      final units = (await loadGeoUnits()).regions;
+      final from = _match
+          ? const <Peak>[]
+          : hintPlaces(
+              [
+                if (_what.contains(PlaceKind.peak)) ...await loadPeaks(),
+                if (_what.contains(PlaceKind.glacier)) ...await loadGlaciers(),
+                if (_what.contains(PlaceKind.range)) ...await loadRanges(),
+              ],
+              _what,
+              _region,
+            );
+      if (!mounted) return;
+      setState(() {
+        _units = units;
+        _hintFrom = from;
+      });
+    } on Object {
+      // Without the lists there are no hints from memory; the game goes on.
+    }
+  }
+
+  // --- The student's time ---
+
+  int get _now => widget.now().millisecondsSinceEpoch ~/ 1000;
+
+  void _tick() {
+    final left = _startedAt! + _minutes! * 60 - _now;
+    _left.value = max(0, left);
+    if (_done) {
+      _clock?.cancel();
+    } else if (left <= 0) {
+      _timeUp();
+    }
+  }
+
+  /// What is filled in goes as the last try. While an answer is on its way this waits for what comes back.
+  void _timeUp() {
+    if (_busy || (_sent && _reply == null)) return;
+    _clock?.cancel();
+    if (_asking) Navigator.of(context, rootNavigator: true).pop(false);
+    if (_drawing case final i?) {
+      _stopDrawing(keep: _ring.length >= (_marks[i].kind == PlaceKind.range ? 2 : 3));
+    }
+    if (_pending != null) _addMark();
+    setState(() {
+      _over = true;
+      _pending = null;
+    });
+    if (_sent || _filled == 0) {
+      if (_answer != null) _finish();
+    } else {
+      _deliver(_content, _tries - 1);
+    }
+  }
+
+  // --- Tries ---
+
+  Map<String, dynamic> get _content => _match ? {'pairs': _pairs} : {'items': _markJson};
+  static String _markKey(Mark m) => '${m.at.latitude},${m.at.longitude},${m.name}';
+
+  /// The last answer once more as the last try: it counts the same, and the right answers come back with it.
+  Future<void> _finish() {
+    // The result shows what was sent, not what was begun after it.
+    if (_match) _pairs = [...(_answer!['pairs'] as List).cast<int?>()];
+    return _deliver(_answer!, _tries - 1);
+  }
+
+  void _tryAgain() {
+    final reply = _reply!;
+    setState(() {
+      if (_match) {
+        final marks = reply['marks'] as List;
+        _pairs = [for (final (i, p) in _pairs.indexed) marks[i] == true ? p : null];
+      } else {
+        // What earned nothing goes; a wrong name at a good place stays, with a sign.
+        final items = (reply['items'] as List).cast<Map<String, dynamic>>();
+        final kept = <Mark>[];
+        _wrong = {};
+        for (final (i, item) in items.indexed) {
+          if ((item['place'] as num) <= 0) continue;
+          kept.add(_marks[i]);
+          if (item['named'] != true) _wrong.add(_markKey(_marks[i]));
+        }
+        _marks
+          ..clear()
+          ..addAll(kept);
+      }
+      _round++;
+      _sent = false;
+      _reply = _error = null;
+    });
+    _save();
+  }
+
+  // --- Hints ---
+
+  void _hintName() {
+    setState(() => _hinted.add(_name!));
+    _save();
+  }
+
+  /// The first well-known place the student has not named yet.
+  Peak? get _nextHint => _hintFrom
+      .where(
+        (p) =>
+            !_given.contains(p.id) &&
+            !_marks.any((m) => p.name(lang).toLowerCase().startsWith(m.name.trim().toLowerCase())),
+      )
+      .firstOrNull;
+
+  void _hintPlace() {
+    final p = _nextHint;
+    if (p == null) return;
+    setState(() => _given.add(p.id));
+    _save();
+  }
+
+  String _where(Iterable<dynamic> regions) => [
+    for (final u in _units)
+      if (regions.contains(u.id)) u.name(lang),
+  ].join(', ');
+
+  String _hintOfName(int i) {
+    final h = _names[i].hint ?? const {}, where = _where(h['regions'] as List? ?? const []);
+    final size = sizeText(s, metres: h['metres'] as num?, km2: h['km2'] as num?, km: h['km'] as num?);
+    return '${_nameOf(i)}: ${[if (where.isNotEmpty) where, ?size].join(', ')}';
+  }
+
+  String _hintOfPlace(Peak p) => [
+    s.f('mountains_hint_first', [s['mountains_kind_${p.kind.name}'], p.name(lang).characters.first]),
+    _where(p.regions),
+    ?sizeText(s, metres: p.metres, km2: p.km2, km: p.km),
+  ].where((t) => t.isNotEmpty).join(', ');
+
+  /// The regions of the chosen name, once its hint is used.
+  Widget _hintArea() => PolygonLayer(
+    polygons: [
+      if (_name case final i? when _hinted.contains(i))
+        for (final u in _units)
+          if ((_names[i].hint?['regions'] as List? ?? const []).contains(u.id))
+            for (final ring in u.rings)
+              Polygon(
+                points: [for (final p in ring) LatLng(p.dy, p.dx)],
+                color: const Color(0x22AD1457),
+                borderColor: const Color(0xFFAD1457),
+                borderStrokeWidth: 3,
+              ),
+    ],
+  );
+
+  List<Widget> _hintPart() {
+    if (_hintsMax == 0) return const [];
+    final name = _name;
+    final canName = name != null && !_hinted.contains(name);
+    final told = _match
+        ? [if (name != null && _hinted.contains(name)) _hintOfName(name)]
+        : [
+            for (final id in _given)
+              for (final p in _hintFrom)
+                if (p.id == id) _hintOfPlace(p),
+          ];
+    return [
+      const SizedBox(height: 8),
+      if (_hintsLeft > 0)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            key: const Key('mountains_hint'),
+            onPressed: _match ? (canName ? _hintName : null) : (_nextHint == null ? null : _hintPlace),
+            icon: const Icon(Icons.lightbulb_outline),
+            // In the button, not under it: a line that comes and goes would move the map.
+            label: Text(s.f(_match && name == null ? 'mountains_hint_pick' : 'mountains_hint', [_hintsLeft])),
+          ),
+        ),
+      if (told.isNotEmpty)
+        Live(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, t) in told.indexed)
+                Padding(key: Key('mountains_hint_text_$i'), padding: const EdgeInsets.only(top: 6), child: Text(t)),
+            ],
+          ),
+        ),
+    ];
   }
 
   List<Map<String, dynamic>> get _markJson => [
@@ -200,13 +438,20 @@ class _MountainsPlayState extends State<MountainsPlay> {
     jsonEncode({
       'resetAt': widget.ctx.resetAt,
       if (_match) 'pairs': _pairs else 'marks': _markJson,
+      'round': _round,
+      'answer': _answer,
+      'wrong': [..._wrong],
+      'hinted': [..._hinted],
+      'given': _given,
+      'startedAt': _startedAt,
       'sent': _sent,
       'reply': _reply,
     }),
   );
 
   void _onReply(Map<String, dynamic> item, Map<String, dynamic> reply) {
-    if (item['token'] != widget.ctx.token || !mounted) return;
+    // What comes back to an earlier try says nothing about this one.
+    if (item['token'] != widget.ctx.token || item['round'] != _round || !mounted) return;
     setState(() => _reply = reply);
     _save();
   }
@@ -236,11 +481,14 @@ class _MountainsPlayState extends State<MountainsPlay> {
   Future<void> _submit() async {
     if (_busy || _filled == 0) return;
     if (_filled < _whole) {
+      _asking = true;
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(s['mountains_unfinished']),
-          content: Text(s.f('mountains_unfinished_text', [_filled, _whole])),
+          content: Text(
+            s.f(_round < _tries - 1 ? 'mountains_unfinished_try' : 'mountains_unfinished_text', [_filled, _whole]),
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['cancel'])),
             FilledButton(
@@ -251,11 +499,18 @@ class _MountainsPlayState extends State<MountainsPlay> {
           ],
         ),
       );
-      if (sure != true || !mounted) return;
+      _asking = false;
+      if (sure != true || !mounted || _busy || _sent) return;
     }
+    await _deliver(_content, _round);
+  }
+
+  Future<void> _deliver(Map<String, dynamic> answer, int round) async {
     setState(() {
       _busy = true;
-      _error = null;
+      _round = round;
+      _answer = answer;
+      _reply = _error = null;
       _name = _spot = _pending = _drawing = null;
       _ring = const [];
     });
@@ -263,8 +518,8 @@ class _MountainsPlayState extends State<MountainsPlay> {
       'token': widget.ctx.token,
       'submissionId': randomId(),
       'participantId': _participant,
-      'round': 0,
-      'answer': _match ? {'pairs': _pairs} : {'items': _markJson},
+      'round': round,
+      'answer': {...answer, if (_hintsUsed > 0) 'hints': _hintsUsed},
       // The places are in the answer; the server wants numbers here all the same.
       'lat': 0,
       'lon': 0,
@@ -463,6 +718,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
   List<Widget> _layers() => _match
       ? [
           glacierLayer([for (final a in _areas.values) a.rings]),
+          _hintArea(),
           rangeLayer(_ridges.values, chosen: _ridges[_spot]),
           MarkerLayer(markers: _spotMarkers()),
         ]
@@ -665,6 +921,11 @@ class _MountainsPlayState extends State<MountainsPlay> {
                       semanticLabel: s['mountains_kind_${_marks[i].kind.name}'],
                     ),
                   ),
+                if (_wrong.contains(_markKey(_marks[i])))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(Icons.error_outline, size: 18, semanticLabel: s['mountains_try_wrong']),
+                  ),
                 Flexible(child: Text('${i + 1}. ${_marks[i].name}')),
                 if (_draw && _marks[i].kind != PlaceKind.peak)
                   IconButton(
@@ -724,6 +985,102 @@ class _MountainsPlayState extends State<MountainsPlay> {
     },
   );
 
+  Widget _clockLine(TextTheme text) => _over
+      ? Live(child: Text(s['mountains_time_over'], style: text.titleMedium))
+      : ValueListenableBuilder(
+          valueListenable: _left,
+          // Said twice, not every second.
+          builder: (_, left, _) => Live(
+            on: left == 60 || left == 10,
+            child: Text(
+              s.f('mountains_left', [formatClock(left)]),
+              key: const Key('mountains_clock'),
+              style: text.titleMedium,
+            ),
+          ),
+        );
+
+  /// Between two tries: what was right and what not, and nothing of the right answers.
+  Widget _between(Map<String, dynamic> reply, TextTheme text) {
+    final marks = _match ? reply['marks'] as List : const [];
+    final items = _match ? const <Map<String, dynamic>>[] : (reply['items'] as List).cast<Map<String, dynamic>>();
+    bool good(Map<String, dynamic> i) => i['named'] == true && (i['place'] as num) > 0;
+    String note(Map<String, dynamic> i) =>
+        i['named'] != true && (i['place'] as num) > 0 ? s['mountains_try_place'] : markNote(s, lang, i);
+    return _split(
+      MountainMap(
+        key: const Key('mountains_between'),
+        s: s,
+        map: _map,
+        fit: _shown,
+        years: {for (final a in _areas.values) a.year},
+        layers: [
+          glacierLayer([for (final a in _areas.values) a.rings]),
+          rangeLayer(_ridges.values),
+          for (final m in _match ? const <Mark>[] : _marks)
+            if (m.outline case final ring?) drawnLayer(m.kind, ring, const Color(0xFF5E35B1)),
+          MarkerLayer(
+            markers: [
+              if (_match)
+                for (final (i, at) in _spots.indexed)
+                  mountainMarker(
+                    at: at,
+                    sign: '${i + 1}',
+                    icon: marks[i] == null ? null : (marks[i] == true ? Icons.check : Icons.close),
+                    colour: marks[i] == null ? mountainOpen : (marks[i] == true ? mountainRight : mountainWrong),
+                    name: _pairs[i] == null ? null : _nameOf(_pairs[i]!),
+                  )
+              else
+                for (final (i, m) in items.indexed)
+                  mountainMarker(
+                    at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
+                    sign: '${i + 1}',
+                    colour: good(m) ? mountainRight : mountainWrong,
+                    name: m['name'] as String,
+                  ),
+            ],
+          ),
+        ],
+      ),
+      [
+        if (_minutes != null) _clockLine(text),
+        Text(s.f('mountains_try_of', [_round + 1, _tries]), key: const Key('mountains_try')),
+        Live(
+          child: Text(
+            s.f('order_score', [(reply['score'] as num).toInt()]),
+            key: const Key('mountains_score'),
+            style: text.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('mountains_try_again'),
+          onPressed: _busy ? null : _tryAgain,
+          icon: const Icon(Icons.replay),
+          label: Padding(padding: const EdgeInsets.all(8), child: Text(s['mountains_try_again'])),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('mountains_try_end'),
+          onPressed: _busy ? null : _finish,
+          child: Padding(padding: const EdgeInsets.all(8), child: Text(s['mountains_try_end'])),
+        ),
+        const SizedBox(height: 8),
+        Text(s.f('mountains_try_note', [_tries - 1 - _round])),
+        if (_error != null) _problem(),
+        if (_match)
+          for (var i = 0; i < _spots.length; i++)
+            _line(
+              marks[i] == true,
+              '${i + 1}. ${_pairs[i] == null ? s['mountains_no_answer'] : _nameOf(_pairs[i]!)}',
+              null,
+            )
+        else
+          for (final (i, m) in items.indexed) _line(good(m), '${i + 1}. ${m['name']}', note(m)),
+      ],
+    );
+  }
+
   Widget _playing(TextTheme text) => _split(
     MountainMap(
       key: const Key('mountains_map'),
@@ -735,6 +1092,8 @@ class _MountainsPlayState extends State<MountainsPlay> {
       years: {for (final a in _areas.values) a.year},
     ),
     [
+      if (_minutes != null) _clockLine(text),
+      if (_tries > 1) Text(s.f('mountains_try_of', [_round + 1, _tries]), key: const Key('mountains_try')),
       _task(text),
       const SizedBox(height: 8),
       ...(_match
@@ -742,6 +1101,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
           : _drawing != null
           ? _drawPanel()
           : _recallPanel()),
+      if (_drawing == null) ..._hintPart(),
       if (_error != null) _problem(),
       const SizedBox(height: 8),
       FilledButton.icon(
@@ -758,6 +1118,21 @@ class _MountainsPlayState extends State<MountainsPlay> {
     final text = Theme.of(context).textTheme;
     if (_bad) return Center(child: Text(s['session_unreadable']));
     if (!_ready) return const Center(child: CircularProgressIndicator());
+    if (!_sent && _over && _filled == 0 && !_busy) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Live(
+            child: Text(
+              s['mountains_time_nothing'],
+              key: const Key('mountains_time_nothing'),
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+          ),
+        ),
+      );
+    }
     if (!_sent) return _playing(text);
     final reply = _reply;
     if (reply == null || reply['score'] is! num) {
@@ -769,7 +1144,11 @@ class _MountainsPlayState extends State<MountainsPlay> {
             children: [
               Live(
                 child: Text(
-                  s[reply == null ? 'emergency_queued' : 'mountains_taken'],
+                  s[reply != null
+                      ? 'mountains_taken'
+                      : _busy
+                      ? 'contest_sending'
+                      : 'emergency_queued'],
                   key: const Key('mountains_taken'),
                   textAlign: TextAlign.center,
                   style: text.titleLarge,
@@ -781,6 +1160,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
         ),
       );
     }
+    if (reply['more'] == true) return _between(reply, text);
     final (layers, lines, years) = _match ? _matchResult(reply) : _recallResult(reply);
     final map = MountainMap(
       key: const Key('mountains_result'),
@@ -791,6 +1171,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
       years: years,
     );
     return _split(map, [
+      if (_over) Text(s['mountains_time_over'], key: const Key('mountains_over'), style: text.titleMedium),
       Live(
         child: Text(
           s.f('order_score', [(reply['score'] as num).toInt()]),

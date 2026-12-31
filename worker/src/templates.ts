@@ -2,7 +2,7 @@
 // scenarios and photos). Kept in D1 (migrations/0013_templates.sql); the photos in R2 under
 // photos/<template id>/<photo id>.jpg, deleted with their template.
 //
-//   GET    /api/templates?game=emergency       the actor's templates (the 112 and time-lapse games) (the owner's: all), without their data
+//   GET    /api/templates?game=emergency       the actor's templates (the 112, time-lapse and mountains games) (the owner's: all), without their data
 //   GET    /api/templates/:id                  one template with its data
 //   POST   /api/templates                      { game, name, data } -> { template }
 //   PATCH  /api/templates/:id                  { name?, data? }
@@ -16,6 +16,7 @@
 
 import { HttpError } from './validate';
 import { readTemplateData } from './games/emergency';
+import { readTemplateData as readMountainsData } from './games/mountains';
 import { readTemplateData as readTimelapseData } from './games/timelapse';
 
 export type Owner = { admin: boolean; id: string | null };
@@ -29,7 +30,9 @@ const PHOTO_ID = /^[0-9a-f]{16}$/;
 const PHOTO_PATH = /^\/photos\/([0-9a-f-]{36})\/([0-9a-f]{16})\.jpg$/;
 
 /** The games that have templates, and how each checks a template's data as saved. */
-const READERS: Record<string, (raw: unknown) => unknown> = { emergency: readTemplateData, timelapse: (raw) => readTimelapseData(raw) };
+const READERS: Record<string, (raw: unknown) => unknown> = {
+  emergency: readTemplateData, timelapse: (raw) => readTimelapseData(raw), mountains: readMountainsData,
+};
 /** A new template's data when none is sent; a game without one needs its data from the start (the site). */
 const EMPTY: Record<string, unknown> = { emergency: { points: [] } };
 

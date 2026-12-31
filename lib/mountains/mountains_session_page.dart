@@ -21,7 +21,10 @@ class MountainRow {
 
   /// From memory: as the server judged them.
   final List<Map<String, dynamic>> items;
-  const MountainRow(this.participantId, this.score, this.pairs, this.items);
+
+  /// Which try it was, from 0, and how many hints the student had used by then.
+  final int round, hints;
+  const MountainRow(this.participantId, this.score, this.pairs, this.items, {this.round = 0, this.hints = 0});
 
   static MountainRow? of(Map<String, dynamic> j) {
     try {
@@ -31,10 +34,29 @@ class MountainRow {
         (j['score'] as num?)?.toInt() ?? 0,
         [for (final v in a['pairs'] as List? ?? const []) (v as num?)?.toInt()],
         [for (final i in a['items'] as List? ?? const []) (i as Map).cast<String, dynamic>()],
+        round: (j['round'] as num?)?.toInt() ?? 0,
+        hints: (a['hints'] as num?)?.toInt() ?? 0,
       );
     } on Object {
       return null;
     }
+  }
+
+  /// The same answer sent again, to finish and see the right ones: not another try.
+  bool _same(MountainRow o) => jsonEncode([pairs, items]) == jsonEncode([o.pairs, o.items]);
+
+  /// Each student's last try, which is the one that counts, and how many there were.
+  static (List<MountainRow>, Map<String, int>) last(Iterable<MountainRow> all) {
+    final by = <String, List<MountainRow>>{};
+    for (final r in all) {
+      (by[r.participantId] ??= []).add(r);
+    }
+    final tries = <String, int>{};
+    for (final MapEntry(key: who, value: rows) in by.entries) {
+      rows.sort((a, b) => a.round - b.round);
+      tries[who] = rows.length - (rows.length > 1 && rows.last._same(rows[rows.length - 2]) ? 1 : 0);
+    }
+    return ([for (final rows in by.values) rows.last], tries);
   }
 }
 
@@ -48,6 +70,7 @@ class MountainsSessionPage extends SessionPageBase {
 
 class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> {
   List<MountainRow> _rows = const [];
+  Map<String, int> _tries = const {};
   bool _open = false;
 
   /// The shapes for a session from memory: the answers only name the glacier or the range.
@@ -106,7 +129,9 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
 
   @override
   void onRows(List<Map<String, dynamic>> rows) {
-    _rows = [for (final r in rows) ?MountainRow.of(r)];
+    final (last, tries) = MountainRow.last([for (final r in rows) ?MountainRow.of(r)]);
+    _rows = last;
+    _tries = tries;
     if (!_rows.any((r) => r.participantId == _student)) _student = null;
   }
 
@@ -126,9 +151,9 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
 
   @override
   String exportCsv() {
-    final out = StringBuffer('\uFEFFnickname,score,number,answer,right,place_points,distance_m\r\n');
+    final out = StringBuffer('\uFEFFnickname,score,tries,hints,number,answer,right,place_points,distance_m\r\n');
     for (final r in _rows) {
-      final who = '${_csv(nickname(r.participantId, lang))},${r.score}';
+      final who = '${_csv(nickname(r.participantId, lang))},${r.score},${_tries[r.participantId] ?? 1},${r.hints}';
       if (_match) {
         for (final (i, p) in _spots.indexed) {
           final said = _said(r, i);
@@ -402,6 +427,9 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
                 dense: true,
                 leading: Text('${i + 1}'),
                 title: Text(nickname(r.participantId, lang)),
+                subtitle: session.settings['tries'] == null && session.settings['hints'] == null
+                    ? null
+                    : Text(s.f('mountains_used', [_tries[r.participantId] ?? 1, r.hints])),
                 trailing: RowEnd(child: Text('${r.score}', style: text.titleMedium)),
               ),
           ],

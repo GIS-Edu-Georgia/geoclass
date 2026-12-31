@@ -3,10 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../a11y.dart';
+import '../api.dart';
 import '../l10n.dart';
 import '../puzzle.dart' show GeoUnit, loadGeoUnits;
 import 'mountain_map.dart';
 import 'peaks.dart';
+import 'templates.dart';
 
 const minMatch = 3, maxMountains = 20;
 
@@ -17,6 +19,9 @@ class MountainsSetupPage extends StatefulWidget {
   final Future<List<Peak>> Function() loadPeaksOf, loadGlaciersOf, loadRangesOf;
   final Future<List<GeoUnit>> Function() loadRegions;
   final Random? random;
+
+  /// The teacher's; without it there are no templates.
+  final Api? api;
   const MountainsSetupPage({
     super.key,
     required this.s,
@@ -26,6 +31,7 @@ class MountainsSetupPage extends StatefulWidget {
     this.loadRangesOf = loadRanges,
     this.loadRegions = MountainsSetupPage._regions,
     this.random,
+    this.api,
   });
 
   static Future<List<GeoUnit>> _regions() async => (await loadGeoUnits()).regions;
@@ -47,6 +53,15 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
   int _pool = 1, _count = 10, _marks = 5;
   String _near = 'normal', _map = 'plain';
   List<Peak> _chosen = const [];
+
+  // The rules a teacher may leave as they are.
+  int _tries = 1, _hints = 0;
+  int? _minutes;
+
+  /// The template on the page, when it was opened from one or saved as one.
+  MountainTemplate? _template;
+  bool _saving = false;
+  late final _templates = widget.api == null ? null : MountainTemplateApi(widget.api!);
 
   S get s => widget.s;
 
@@ -114,29 +129,199 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
     if (chosen != null && mounted) setState(() => _chosen = chosen);
   }
 
-  void _create() => Navigator.pop(context, {
-    'mountains': {
-      'mode': _match ? 'match' : 'recall',
-      'map': _map,
-      'show': _show,
-      if (_match) ...{
-        'drag': _drag,
-        'peaks': [for (final p in _chosen) p.id],
-      } else ...{
-        'region': _region,
-        'count': _marks,
-        'level': _near,
-        'typos': _typos,
-        if (_drawable) ...{
-          'what': [
-            for (final k in PlaceKind.values)
-              if (_what.contains(k)) k.many,
-          ],
-          'draw': _draw,
-        },
-      },
+  /// What the server gets for a session (worker/src/games/mountains.ts).
+  Map<String, dynamic> get _made => {
+    'mode': _match ? 'match' : 'recall',
+    'map': _map,
+    'show': _show,
+    // Another try needs to know what was wrong.
+    if (_show && _tries > 1) 'tries': _tries,
+    if (_hints > 0) 'hints': _hints,
+    'minutes': ?_minutes,
+    if (_match) ...{
+      'drag': _drag,
+      'peaks': [for (final p in _chosen) p.id],
+    } else ...{
+      'region': _region,
+      'count': _marks,
+      'level': _near,
+      'typos': _typos,
+      if (_drawable) ...{'what': _whatNames, 'draw': _draw},
     },
-  });
+  };
+  List<String> get _whatNames => [
+    for (final k in PlaceKind.values)
+      if (_what.contains(k)) k.many,
+  ];
+
+  void _create() => Navigator.pop(context, {'mountains': _made});
+
+  // --- Templates ---
+
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _openTemplate() async {
+    final t = await Navigator.of(context).push<MountainTemplate>(
+      MaterialPageRoute(
+        builder: (_) => MountainTemplatesPage(s: s, templates: _templates!),
+      ),
+    );
+    if (t == null || !mounted) return;
+    try {
+      final missing = _fill(t.data!);
+      setState(() => _template = t);
+      if (missing > 0) _say(s.f('mountains_template_less', [missing]));
+    } on Object {
+      setState(() {});
+      _say(s['mountains_template_bad']);
+    }
+  }
+
+  /// Puts a template on the page; gives how many of its places are not in our lists any more.
+  int _fill(Map<String, dynamic> d) {
+    // All of it is read before anything is changed.
+    final match = d['mode'] == 'match', map = d['map'] as String, show = d['show'] as bool;
+    if (!mountainMaps.contains(map) || (!match && d['mode'] != 'recall')) throw const FormatException();
+    final tries = d['tries'] as int? ?? 1, hints = d['hints'] as int? ?? 0, minutes = d['minutes'] as int?;
+    final what = kindsOf(d['what']).toSet();
+    final ids = match ? (d['peaks'] as List).cast<String>() : const <String>[];
+    final byId = {for (final p in _everything!) p.id: p};
+    final chosen = [for (final id in ids) ?byId[id]];
+    final drag = d['drag'] as bool? ?? true, pool = d['pool'] as int? ?? 1;
+    final count = d['count'] as int?, level = d['level'] as String?;
+    if (!match && (count == null || level == null)) throw const FormatException();
+
+    _match = match;
+    _map = map;
+    _show = show;
+    _tries = tries;
+    _hints = hints;
+    _minutes = minutes;
+    _what
+      ..clear()
+      ..addAll(what);
+    _region = d['region'] as String?;
+    if (!_regions.any((r) => r.id == _region)) _region = null;
+    if (match) {
+      _drag = drag;
+      _pool = pool;
+      _chosen = chosen;
+      _count = ids.length;
+    } else {
+      _marks = count!;
+      _near = level!;
+      _typos = d['typos'] == true;
+      _draw = d['draw'] == true;
+      _pool = 1;
+      _pick();
+    }
+    return ids.length - chosen.length;
+  }
+
+  Future<void> _saveTemplate({required bool asNew}) async {
+    final name = asNew ? await askTemplateName(context, s) : null;
+    if ((asNew && name == null) || !mounted) return;
+    setState(() => _saving = true);
+    final data = {
+      ..._made,
+      // So that "others" in the opened template picks from the same.
+      if (_match) ...{'region': _region, 'what': _whatNames, 'pool': _pool},
+    };
+    try {
+      final t = asNew ? await _templates!.create(name!, data) : await _templates!.save(_template!, data);
+      if (!mounted) return;
+      setState(() => _template = t);
+      _say(s['saved']);
+    } on Exception catch (e) {
+      if (mounted) _say(templateError(s, e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  List<Widget> _templatePart(TextTheme text, bool ready) => [
+    _title('mountains_template'),
+    Text(
+      _template == null ? s['mountains_template_hint'] : s.f('mountains_template_open', [_template!.name]),
+      key: const Key('mountains_template_note'),
+      style: text.bodyMedium,
+    ),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (_template != null)
+          OutlinedButton.icon(
+            key: const Key('mountains_template_change'),
+            onPressed: ready && !_saving ? () => _saveTemplate(asNew: false) : null,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(s['mountains_template_change']),
+          ),
+        OutlinedButton.icon(
+          key: const Key('mountains_template_new'),
+          onPressed: ready && !_saving ? () => _saveTemplate(asNew: true) : null,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: Text(s[_template == null ? 'mountains_template_save' : 'mountains_template_other']),
+        ),
+      ],
+    ),
+  ];
+
+  // --- Rules ---
+
+  String get _rulesNow => [
+    _minutes == null ? s['mountains_time_none'] : s.f('mountains_minutes', [_minutes!]),
+    s.f('mountains_tries_n', [_show ? _tries : 1]),
+    s.f('mountains_hints_n', [_hints]),
+  ].join(' · ');
+
+  Widget _rules(TextTheme text) => ExpansionTile(
+    key: const Key('mountains_rules'),
+    tilePadding: EdgeInsets.zero,
+    childrenPadding: const EdgeInsets.only(bottom: 8),
+    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+    shape: const Border(),
+    title: Text(s['mountains_rules']),
+    subtitle: Text(_rulesNow),
+    children: [
+      _title('mountains_time'),
+      _chips<int?>(
+        'time',
+        {
+          null: s['mountains_time_none'],
+          for (final n in const [5, 10, 15, 20, 30]) n: s.f('mountains_minutes', [n]),
+        },
+        _minutes,
+        (v) => _minutes = v,
+      ),
+      const SizedBox(height: 8),
+      Text(s['mountains_time_hint'], style: text.bodyMedium),
+      _title('mountains_tries'),
+      _chips(
+        'tries',
+        {
+          for (final n in const [1, 2, 3]) n: '$n',
+        },
+        _show ? _tries : 1,
+        (v) => _tries = v,
+        allowed: (n) => n == 1 || _show,
+      ),
+      const SizedBox(height: 8),
+      Text(s[_show ? 'mountains_tries_hint' : 'mountains_tries_shown'], style: text.bodyMedium),
+      _title('mountains_hints'),
+      _chips(
+        'hints',
+        {
+          for (final n in const [0, 1, 3, 5]) n: '$n',
+        },
+        _hints,
+        (v) => _hints = v,
+      ),
+      const SizedBox(height: 8),
+      Text(s[_match ? 'mountains_hints_match' : 'mountains_hints_recall'], style: text.bodyMedium),
+    ],
+  );
 
   Widget _title(String key) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 8),
@@ -325,6 +510,19 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    if (_templates != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: OutlinedButton.icon(
+                            key: const Key('mountains_templates'),
+                            onPressed: _openTemplate,
+                            icon: const Icon(Icons.bookmarks_outlined),
+                            label: Text(s['mountains_templates']),
+                          ),
+                        ),
+                      ),
                     Text(s['mountains_mode'], style: text.titleMedium),
                     const SizedBox(height: 8),
                     _chips(
@@ -372,6 +570,8 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                     ),
                     const SizedBox(height: 8),
                     _switch('show', _show, (v) => _show = v),
+                    _rules(text),
+                    if (_templates != null) ..._templatePart(text, ready),
                     const SizedBox(height: 8),
                     if (_what.contains(PlaceKind.peak)) Text(s['mountains_data_note'], style: text.bodySmall),
                     if (_what.contains(PlaceKind.glacier)) Text(s['mountains_data_glaciers'], style: text.bodySmall),
