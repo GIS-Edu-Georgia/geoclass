@@ -102,6 +102,9 @@ flutter:
     - assets/zones/
     # Georgia and its natural zones, drawn by tool/zones/build_georgia_zones.py.
     - assets/zones_ge/
+    # The mountains of Georgia (tool/features/build_peaks.py) and its relief without names (pack_relief.py).
+    - assets/features/ge_peaks.json
+    - assets/features/ge_relief.pack
     # GeoClass's own licence, shown from the rights page (lib/rights_page.dart).
     - LICENSE
     # Shown on the licences page (lib/licences_page.dart).

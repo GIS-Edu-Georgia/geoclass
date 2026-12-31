@@ -2,10 +2,12 @@
 """GeoClass's own base map of Georgia, with Georgian names, as XYZ tiles.
 
   tool/tiles/build_tiles.py work_dir hgt_dir out_dir --zooms 5-14 [--box west,south,east,north] [--units id,id] [--jobs 4]
+                            [--plain]
 
 work_dir comes from prepare.sh, hgt_dir holds SRTM .hgt files. Outside Georgia the tiles are transparent, and a tile
 with nothing of Georgia is not written. A place without a Georgian name in OpenStreetMap gets no label: nothing is
-transliterated or guessed. Needs GDAL, numpy, pycairo and Pillow.
+transliterated or guessed. With --plain the map is for the game about mountains, glaciers and ranges: heights in colour,
+relief, rivers and lakes, and no names, summits, glaciers, settlements or roads. Needs GDAL, numpy, pycairo and Pillow.
 """
 import argparse, glob, io, json, math, os, re
 from multiprocessing import Pool
@@ -239,6 +241,19 @@ def relief(hgt, box, w, h, z):
     return np.clip(light, 0, 1) / math.sin(up)
 
 
+# Height in metres and the colour of the land there. None is near white, which would look like a glacier.
+HEIGHTS = [(0, (178, 206, 160)), (300, (199, 217, 167)), (800, (226, 226, 176)), (1500, (225, 203, 150)),
+           (2200, (207, 174, 126)), (3000, (184, 147, 112)), (4000, (163, 128, 107)), (5200, (150, 118, 104))]
+
+
+def tint(hgt, box, w, h, z):
+    dem = gdal.Warp('', hgt, format='MEM', dstSRS='EPSG:3857', outputBounds=box, width=w, height=h,
+                    resampleAlg='bilinear' if z >= 11 else 'average', srcNodata=-32768, dstNodata=0)
+    e = dem.ReadAsArray()
+    steps = [s for s, _ in HEIGHTS]
+    return np.stack([np.interp(e, steps, [c[k] for _, c in HEIGHTS]) for k in (2, 1, 0)], axis=-1)
+
+
 ROADS = [  # (kinds, first zoom, width at that zoom, width gained per zoom, fill)
     ("'service','track','pedestrian'", 15, 1.6, 0.8, (255, 255, 255)),
     ("'residential','unclassified','living_street'", 12, .7, 1.0, (255, 255, 255)),
@@ -251,9 +266,9 @@ ROADS = [  # (kinds, first zoom, width at that zoom, width gained per zoom, fill
 STATE = {}
 
 
-def start(work, hgt, out, z, whole, sea, labels, only):
+def start(work, hgt, out, z, whole, sea, labels, only, plain):
     gdal.SetConfigOption('GDAL_NUM_THREADS', '1')
-    STATE.update(work=work, hgt=hgt, out=out, z=z, labels=labels, whole=ogr.CreateGeometryFromWkb(whole),
+    STATE.update(plain=plain, work=work, hgt=hgt, out=out, z=z, labels=labels, whole=ogr.CreateGeometryFromWkb(whole),
                  line=ogr.CreateGeometryFromWkb(whole).Boundary(), sea=ogr.CreateGeometryFromWkb(sea), only=only and ogr.CreateGeometryFromWkb(only))
 
 
@@ -299,17 +314,21 @@ def draw(at_tile):
 
     colour(LAND)
     ctx.paint()
-    fill('land', "\"natural\" IN ('wood') OR landuse = 'forest'", (190, 217, 174))
-    fill('land', "landuse IN ('grass','meadow','orchard','vineyard','recreation_ground') OR leisure IN ('park','garden')",
-         (217, 231, 197), .85)
-    fill('land', "\"natural\" = 'glacier'", (235, 245, 250))
+    plain = STATE['plain']
+    if not plain:
+        fill('land', "\"natural\" IN ('wood') OR landuse = 'forest'", (190, 217, 174))
+        fill('land', "landuse IN ('grass','meadow','orchard','vineyard','recreation_ground') OR leisure IN ('park','garden')",
+             (217, 231, 197), .85)
+        fill('land', "\"natural\" = 'glacier'", (235, 245, 250))
     surf.flush()
     a = np.ndarray((side, side, 4), 'uint8', surf.get_data())
+    if plain:
+        a[..., :3] = tint(STATE['hgt'], box, side, side, z)
     shade = relief(STATE['hgt'], box, side, side, z)
-    a[..., :3] = np.clip(a[..., :3] * np.minimum(.70 + .30 * shade, 1.03)[..., None], 0, 255)
+    a[..., :3] = np.clip(a[..., :3] * (np.minimum(.52 + .48 * shade, 1.06) if plain else np.minimum(.70 + .30 * shade, 1.03))[..., None], 0, 255)
     surf.mark_dirty()
 
-    if z >= 10:
+    if z >= 10 and not plain:
         fill('land', "landuse IN ('residential','commercial','industrial','retail')", (226, 219, 212), .9)
     colour(SEA)
     wide = boxed((box[0] - 9 * r, box[1] - 9 * r, box[2] + 9 * r, box[3] + 9 * r))
@@ -320,18 +339,18 @@ def draw(at_tile):
     if z >= 13:
         stroke("waterway IN ('stream','canal') AND (tunnel IS NULL OR tunnel = 'no')", RIVER, .7 + .3 * (z - 13), .8)
     fill('land', "\"natural\" = 'water' OR landuse IN ('reservoir','basin') OR waterway = 'riverbank'", WATER, 1, 2)
-    if z >= 13:
+    if z >= 13 and not plain:
         fill('land', "aeroway IN ('aerodrome','apron')", (224, 222, 230), .8)
         stroke("aeroway = 'runway'", (190, 188, 200), 1.5 * 2 ** (z - 12))
-    if z >= 14:
+    if z >= 14 and not plain:
         fill('buildings', '1 = 1', (206, 195, 185))
-    drawn = [(k, w + g * (z - f), c) for k, f, w, g, c in ROADS if z >= f]
+    drawn = [(k, w + g * (z - f), c) for k, f, w, g, c in ROADS if z >= f and not plain]
     if z >= 10:
         for kinds, w, _ in drawn:
             stroke(f'highway IN ({kinds})', (165, 150, 135), w + 1.3, .75)
     for kinds, w, c in drawn:
         stroke(f'highway IN ({kinds})', c if z >= 10 or c != (255, 255, 255) else (200, 190, 180), w)
-    if z >= 9:
+    if z >= 9 and not plain:
         stroke("railway = 'rail' AND service IS NULL", (120, 118, 118), .8 + .15 * (z - 9))
 
     if z >= 12:
@@ -403,6 +422,7 @@ def main():
     p.add_argument('--box', help='west,south,east,north in degrees; the whole country without it')
     p.add_argument('--units', help='only the tiles that touch these units; whole tiles, so their outline does not show')
     p.add_argument('--jobs', type=int, default=4)
+    p.add_argument('--plain', action='store_true', help='without names and other hints, for the game about mountains')
     o = p.parse_args()
     whole, sea = country(o.work)
     hgt = sorted(glob.glob(o.hgt + '/*.hgt'))
@@ -420,11 +440,11 @@ def main():
         # Labels of the whole country at the lower zooms, of the box and a margin above: the same ones either way.
         margin = 0 if z >= 11 else 1e6
         near = (area[0] - margin - 3 * size, area[1] - margin - 3 * size, area[2] + margin + 3 * size, area[3] + margin + 3 * size)
-        labels = place_labels(o.work, z, near, whole)
+        labels = [] if o.plain else place_labels(o.work, z, near, whole)
         xs = range(int((area[0] + E) // size) // META * META, int((area[2] + E) // size) + 1, META)
         ys = range(int((E - area[3]) // size) // META * META, int((E - area[1]) // size) + 1, META)
         with Pool(o.jobs, start, (o.work, hgt, o.out, z, bytes(whole.ExportToWkb()), bytes(sea.ExportToWkb()), labels,
-                                   only and bytes(only.ExportToWkb()))) as pool:
+                                   only and bytes(only.ExportToWkb()), o.plain)) as pool:
             sizes = [b for done in pool.imap_unordered(draw, [(x, y) for x in xs for y in ys]) for b in done]
         print(json.dumps({'zoom': z, 'tiles': len(sizes), 'kb': round(sum(sizes) / 1024), 'labels': len(labels)}), flush=True)
 

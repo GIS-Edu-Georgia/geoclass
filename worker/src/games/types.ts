@@ -3,7 +3,7 @@
 // instead of switching on the game's name. Games not moved yet are still handled there directly.
 
 /** The stored result of a student's answer, as read back for a retry or a second try. */
-export type StoredAnswer = { round: number; score: number | null; distance_m: number | null };
+export type StoredAnswer = { round: number; score: number | null; distance_m: number | null; /** As stored, JSON. */ answer?: string };
 
 /** Where the student's answer points, as sent with every submission. */
 export type Place = { lat: number; lon: number };

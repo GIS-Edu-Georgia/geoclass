@@ -613,7 +613,7 @@ async function submitEvidence(
 }
 
 async function storedAnswer(env: Env, sessionId: string, participantId: string, round: number): Promise<StoredAnswer | null> {
-  return env.DB.prepare('SELECT round, score, distance_m FROM responses WHERE session_id = ? AND participant_id = ? AND round = ?')
+  return env.DB.prepare('SELECT round, score, distance_m, answer FROM responses WHERE session_id = ? AND participant_id = ? AND round = ?')
     .bind(sessionId, participantId, round)
     .first<StoredAnswer>();
 }

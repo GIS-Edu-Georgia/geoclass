@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../a11y.dart';
+import '../geo_map.dart';
+import '../l10n.dart';
+import '../map_credit.dart';
+import '../state_border.dart';
+import 'relief_tiles.dart';
+
+/// The maps a teacher can choose from. Only the first has no names on it.
+const mountainMaps = ['plain', 'osm', 'topo'];
+
+final _georgia = LatLngBounds(const LatLng(41.05, 39.95), const LatLng(43.6, 46.75));
+
+/// The map of the mountains game. The credits stand under it, not over it, where they would cover the south.
+class MountainMap extends StatefulWidget {
+  final S s;
+  final String map;
+  final List<Widget> layers;
+  final ValueChanged<LatLng>? onTap;
+
+  /// What to show at first; the whole country without it.
+  final List<LatLng> fit;
+  const MountainMap({
+    super.key,
+    required this.s,
+    required this.map,
+    this.layers = const [],
+    this.onTap,
+    this.fit = const [],
+  });
+
+  @override
+  State<MountainMap> createState() => _MountainMapState();
+}
+
+class _MountainMapState extends State<MountainMap> {
+  ReliefPack? _relief = ReliefPack.loaded;
+  bool _failed = false;
+
+  bool get _plain => widget.map == 'plain';
+  BaseMap get _base => widget.map == 'topo' ? BaseMap.topo : BaseMap.osm;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_plain && _relief == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final pack = await ReliefPack.load();
+      if (mounted) setState(() => _relief = pack);
+    } on Object {
+      if (mounted) setState(() => _failed = true); // The border and the points still make a map.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final relief = _relief;
+    return Column(
+      children: [
+        Expanded(
+          child: TouchSurface(
+            child: FlutterMap(
+              options: MapOptions(
+                backgroundColor: const Color(0xFFE4E8EA),
+                initialCameraFit: CameraFit.bounds(
+                  bounds: widget.fit.length < 2 ? _georgia : LatLngBounds.fromPoints(widget.fit),
+                  // Room for the names under the places and for the zoom buttons.
+                  padding: const EdgeInsets.fromLTRB(40, 28, 56, 44),
+                  maxZoom: 10,
+                ),
+                minZoom: 5.5,
+                maxZoom: 14,
+                onTap: (_, at) => widget.onTap?.call(at),
+                interactionOptions: const InteractionOptions(
+                  // A double tap would put two points where the student wanted one.
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.doubleTapZoom,
+                ),
+              ),
+              children: [
+                if (!_plain) ...baseLayers(_base, 1) else ...reliefLayers(relief),
+                ...widget.layers,
+                const Scalebar(alignment: Alignment.bottomLeft, padding: EdgeInsets.all(8)),
+                // Above an open keyboard there is no room for them.
+                Builder(
+                  builder: (context) => MapCamera.of(context).nonRotatedSize.height < 130
+                      ? const SizedBox.shrink()
+                      : const MapZoom(bottom: 8),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_failed) Padding(padding: const EdgeInsets.all(4), child: Text(widget.s['mountains_map_failed'])),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          child: ConstrainedBox(
+            // The largest text would leave no room for the map; then the credits scroll.
+            constraints: const BoxConstraints(maxHeight: 48),
+            child: SingleChildScrollView(
+              child: MapCredit([
+                ...(_plain ? [topoCredits.first] : baseSources[_base]!.credits),
+                borderCredit,
+              ]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The colours of right and wrong on the light map, the same in the dark theme; a sign always stands beside them.
+const mountainRight = Color(0xFF1B7F3B), mountainWrong = Color(0xFFB3261E), mountainOpen = Color(0xFF1F4E79);
+
+/// A place on the map: a round sign exactly on it, and under it a name when there is one. Only the sign is pressed,
+/// so a long name doesn't cover its neighbour.
+Marker mountainMarker({
+  required LatLng at,
+  String sign = '',
+  IconData? icon,
+  required Color colour,
+  String? name,
+  Key? key,
+  String? label,
+  bool chosen = false,
+  VoidCallback? onTap,
+  Widget Function(Widget)? wrap,
+}) {
+  const width = 150.0, height = 120.0, touch = 44.0;
+  final circle = Semantics(
+    label: label,
+    button: onTap != null,
+    selected: chosen,
+    excludeSemantics: label != null,
+    onTap: onTap,
+    child: GestureDetector(
+      key: key,
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: touch,
+        height: touch,
+        child: Center(
+          child: Container(
+            width: chosen ? 38 : 30,
+            height: chosen ? 38 : 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colour,
+              shape: BoxShape.circle,
+              border: Border.all(color: chosen ? const Color(0xFFFFC107) : Colors.white, width: chosen ? 4 : 2),
+              boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black45)],
+            ),
+            // A tick or a triangle as an icon: the app's fonts have no such letters.
+            child: icon != null
+                ? Icon(icon, color: Colors.white, size: 20)
+                : Text(
+                    sign,
+                    textScaler: TextScaler.noScaling, // It has to fit into the circle.
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14, height: 1),
+                  ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return Marker(
+    point: at,
+    width: width,
+    height: height,
+    child: Stack(
+      children: [
+        Positioned(left: (width - touch) / 2, top: (height - touch) / 2, child: wrap == null ? circle : wrap(circle)),
+        if (name != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: height / 2 + 18,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                excluding: label != null,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}

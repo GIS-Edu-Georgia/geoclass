@@ -13,6 +13,8 @@ The full credit lines are in the README section "Data and credits".
 | Component | Where | License |
 |---|---|---|
 | Regions and municipalities of Georgia, © OpenStreetMap contributors | `assets/ge_units.json`, part of `assets/plates.json` | ODbL 1.0 |
+| Peaks of Georgia, © OpenStreetMap contributors (changed: chosen, names tidied) | `assets/features/ge_peaks.json`, `docs/mountains-peaks-review.xlsx` | ODbL 1.0 |
+| Relief of Georgia without names: rivers and lakes © OpenStreetMap contributors, heights from SRTM (NASA, public domain) | `assets/features/ge_relief.pack` | ODbL 1.0 |
 | Country outlines, Natural Earth | `assets/world.json`, part of `assets/plates.json` | Public domain |
 | Places, GeoNames | `assets/places.txt` | CC BY 4.0 |
 | Country names, Unicode CLDR | `assets/countries.json` | Unicode License |

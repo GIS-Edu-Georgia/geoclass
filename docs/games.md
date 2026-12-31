@@ -247,3 +247,20 @@ An exercise, never a call: nothing here reaches 112. The teacher prepares up to 
 One clear satellite picture a year, from 1984, for four places: the Chiatura manganese pits, the Chorokhi delta and Batumi, the Madneuli pit at Kazreti, and Tbilisi. A few years are missing where no clear picture was found. The teacher picks two years and outlines what is to be found; the student does the same on both pictures and sees the areas and the change. The score is how well the outlines overlap.
 
 The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelapse/build_timelapse.py` and kept in R2.
+
+## Mountains of Georgia
+
+Stage 2 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits only, not published yet. Glaciers and ranges come later.
+
+Two ways to play. *Names on the map*: 3 to 20 numbered places on the map and their names in mixed order. A name is put to its place by tapping (always) or also by dragging (the teacher chooses). *From memory*: an empty map; the student marks summits and writes their names. Any of the 918 summits in the chosen area counts, not only the well-known ones.
+
+The Worker scores the answer (`worker/src/games/mountains.ts`); a phone gets the places and the names, not which is which. The whole answer is sent once and the first one counts. *Names on the map*: the share of right names. *From memory*: half for the name and half for the place, which falls from full to nothing between 2 and 15 km (easy 5 and 30, hard 1 and 8). With a wrong name the points for the place stay, but only near a well-known summit: with all 918 of them any tap in the mountains would be near one. Of two summits with one name, the nearer to the mark is meant, and none counts twice. Letter case, spaces, the word "mount" and Georgian in Latin letters do not matter (`worker/src/games/feature_names.ts`); one wrong letter passes only if the teacher allows it.
+
+The map without names comes with the app, `assets/features/ge_relief.pack` (zoom 6 to 10, 1.3 MB). To make it again:
+
+```sh
+python3 tool/tiles/build_tiles.py <work dir> <dir with SRTM .hgt files> <tiles dir> --zooms 6-10 --plain
+python3 tool/features/pack_relief.py <tiles dir> assets/features/ge_relief.pack
+```
+
+Not there yet: a time limit, more than one try, hints, own weights for the points, saved templates, and showing the result only after the session is closed.

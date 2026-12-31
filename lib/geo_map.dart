@@ -7,6 +7,7 @@ import 'coords.dart';
 import 'georgian_tiles.dart';
 import 'l10n.dart';
 import 'map_credit.dart';
+import 'mountains/relief_tiles.dart';
 import 'state_border.dart';
 import 'tile_loader.dart';
 
@@ -52,6 +53,19 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
     const StateBorderLayer(),
   ];
 }
+
+/// The relief of Georgia that comes with the app, without a single name, and the state border over it, as in
+/// [baseLayers]. Until [relief] is loaded the border is there alone.
+List<Widget> reliefLayers(ReliefPack? relief) => [
+  if (relief != null)
+    TileLayer(
+      tileProvider: ReliefTileProvider(relief),
+      minNativeZoom: ReliefPack.minZoom,
+      maxNativeZoom: ReliefPack.maxZoom,
+      maxZoom: 20,
+    ),
+  const StateBorderLayer(),
+];
 
 /// Zoom buttons, for those who can't pinch or have no wheel; Tab and Enter reach them too.
 class MapZoom extends StatelessWidget {

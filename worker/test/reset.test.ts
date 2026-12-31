@@ -15,7 +15,7 @@ const call = (method: string, path: string, body?: unknown, headers: Record<stri
   });
 
 /** As little as every game can show a student. */
-const bare = { answers: 'online', points: [], questions: [], rounds: [], tasks: [], pairs: [], order: [], deck: [], at: 0 };
+const bare = { answers: 'online', points: [], questions: [], rounds: [], tasks: [], pairs: [], order: [], deck: [], spots: [], names: [], at: 0 };
 
 describe('clearing the answers reaches the students', () => {
   for (const game of [...moduleIds(), 'coordinates', 'mapping', 'cards', 'evidence', 'plates', 'puzzle', 'layout']) {
