@@ -11,11 +11,15 @@ import '../games/game.dart';
 import '../l10n.dart';
 import '../puzzle.dart' show loadGeoUnits;
 import '../queue.dart';
+import '../timelapse/frame_map.dart' show draftLayers, outlineLayer;
 import 'mountain_map.dart';
 import 'peaks.dart';
 
-/// A summit the student showed and named from memory.
-typedef Mark = ({LatLng at, String name});
+/// A summit or glacier the student showed and named from memory; a glacier maybe with its outline drawn.
+typedef Mark = ({LatLng at, String name, bool glacier, List<LatLng>? outline});
+
+/// As the server's: points of one outline, and of all in an answer.
+const maxRing = 30, maxOutlines = 200;
 
 /// The student's screen of both games. The whole answer is sent once, at the end; until then it is kept on the
 /// device, so that a closed page loses nothing.
@@ -41,6 +45,16 @@ class _MountainsPlayState extends State<MountainsPlay> {
   int _count = 0;
   String? _region, _regionName;
 
+  /// From memory: peaks, glaciers or both, and whether big glaciers are drawn too.
+  String _what = 'peaks';
+  bool _draw = false;
+
+  /// Names to places: the glaciers among the places, by the number of their place.
+  Map<int, ({String year, List<List<LatLng>> rings})> _areas = const {};
+
+  /// For the result from memory.
+  Map<String, Peak> _glaciers = const {};
+
   // The answer so far.
   List<int?> _pairs = const []; // the name at each place
   final _marks = <Mark>[];
@@ -52,6 +66,11 @@ class _MountainsPlayState extends State<MountainsPlay> {
   // What is being done right now.
   int? _name, _spot;
   LatLng? _pending;
+  bool _glacier = false; // what the pending mark is
+
+  /// The mark whose outline is being drawn, and its points so far.
+  int? _drawing;
+  List<LatLng> _ring = const [];
   final _typed = TextEditingController();
   final _typing = FocusNode();
 
@@ -78,10 +97,18 @@ class _MountainsPlayState extends State<MountainsPlay> {
             (ka: n['ka'] as String, en: n['en'] as String),
         ];
         if (_spots.isEmpty || _spots.length != _names.length) throw const FormatException();
+        _areas = {
+          for (final a in (st['areas'] as List? ?? const []).cast<Map<String, dynamic>>())
+            (a['i'] as num).toInt(): (year: a['year'] as String, rings: ringsOf(a['rings'] as List)),
+        };
         _pairs = List.filled(_spots.length, null);
       } else {
         _count = (st['count'] as num).toInt();
         _region = st['region'] as String?;
+        _what = st['what'] as String? ?? 'peaks';
+        _draw = st['draw'] == true;
+        if (!const ['peaks', 'glaciers', 'both'].contains(_what)) throw const FormatException();
+        _glacier = _what == 'glaciers';
       }
     } on Object {
       _bad = true;
@@ -110,7 +137,12 @@ class _MountainsPlayState extends State<MountainsPlay> {
           } else {
             _marks.addAll([
               for (final m in (d['marks'] as List).cast<Map<String, dynamic>>())
-                (at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()), name: m['name'] as String),
+                (
+                  at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
+                  name: m['name'] as String,
+                  glacier: m['kind'] == 'glacier',
+                  outline: m['outline'] == null ? null : ringsOf([m['outline']]).single,
+                ),
             ]);
           }
           _sent = d['sent'] == true;
@@ -123,6 +155,10 @@ class _MountainsPlayState extends State<MountainsPlay> {
     if (!mounted) return;
     setState(() => _ready = true);
     _send();
+    if (!_match && _what != 'peaks') {
+      final glaciers = await glaciersById();
+      if (mounted) setState(() => _glaciers = glaciers);
+    }
     if (_region != null) {
       try {
         final name = (await loadGeoUnits()).region(_region!)?.name(lang);
@@ -134,7 +170,20 @@ class _MountainsPlayState extends State<MountainsPlay> {
   }
 
   List<Map<String, dynamic>> get _markJson => [
-    for (final m in _marks) {'lat': m.at.latitude, 'lon': m.at.longitude, 'name': m.name},
+    for (final m in _marks)
+      {
+        'lat': m.at.latitude,
+        'lon': m.at.longitude,
+        'name': m.name,
+        if (m.glacier) 'kind': 'glacier',
+        if (m.outline case final ring?) 'outline': [for (final p in ring) _short(p)],
+      },
+  ];
+
+  /// To about a metre: more digits would only fill the message.
+  static List<double> _short(LatLng p) => [
+    (p.longitude * 1e5).roundToDouble() / 1e5,
+    (p.latitude * 1e5).roundToDouble() / 1e5,
   ];
 
   Future<void> _save() async => (await SharedPreferences.getInstance()).setString(
@@ -198,7 +247,8 @@ class _MountainsPlayState extends State<MountainsPlay> {
     setState(() {
       _busy = true;
       _error = null;
-      _name = _spot = _pending = null;
+      _name = _spot = _pending = _drawing = null;
+      _ring = const [];
     });
     await _queue.add({
       'token': widget.ctx.token,
@@ -332,7 +382,34 @@ class _MountainsPlayState extends State<MountainsPlay> {
 
   // --- From memory ---
 
+  int get _drawnPoints => _marks.fold(0, (n, m) => n + (m.outline?.length ?? 0));
+
+  void _startDrawing(int i) => setState(() {
+    _marks[i] = (at: _marks[i].at, name: _marks[i].name, glacier: true, outline: null);
+    _drawing = i;
+    _ring = const [];
+    _pending = _error = null;
+  });
+
+  void _stopDrawing({required bool keep}) {
+    final i = _drawing!, m = _marks[i];
+    setState(() {
+      if (keep) _marks[i] = (at: m.at, name: m.name, glacier: true, outline: _ring);
+      _drawing = _error = null;
+      _ring = const [];
+    });
+    _save();
+  }
+
   void _tapMap(LatLng at) {
+    if (_drawing != null) {
+      final full = _ring.length >= maxRing || _drawnPoints + _ring.length >= maxOutlines;
+      setState(() {
+        _error = full ? s['mountains_draw_full'] : null;
+        if (!full) _ring = [..._ring, at];
+      });
+      return;
+    }
     if (_marks.length >= _count) {
       setState(() => _error = s['mountains_all_marked']);
       return;
@@ -351,7 +428,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
     final at = _pending, name = _typed.text.trim();
     if (at == null || name.isEmpty) return;
     setState(() {
-      _marks.add((at: at, name: name));
+      _marks.add((at: at, name: name, glacier: _glacier, outline: null));
       _pending = null;
       _typed.clear();
     });
@@ -374,6 +451,21 @@ class _MountainsPlayState extends State<MountainsPlay> {
       mountainMarker(key: const Key('mountains_pending'), at: _pending!, sign: '?', colour: mountainOpen, chosen: true),
   ];
 
+  List<Widget> _layers() => _match
+      ? [
+          glacierLayer([for (final a in _areas.values) a.rings]),
+          MarkerLayer(markers: _spotMarkers()),
+        ]
+      : [
+          for (final m in _marks)
+            if (m.outline case final ring?) outlineLayer([ring], const Color(0xFF5E35B1)),
+          MarkerLayer(markers: _markMarkers()),
+          if (_drawing != null) ...[
+            if (_ring.length > 2) outlineLayer([_ring], mountainOpen, width: 1),
+            ...draftLayers(_ring, mountainOpen),
+          ],
+        ];
+
   // --- The page ---
 
   static bool _wide(BuildContext context) => MediaQuery.sizeOf(context).width >= 800;
@@ -389,11 +481,26 @@ class _MountainsPlayState extends State<MountainsPlay> {
 
   Widget _task(TextTheme text) {
     if (!_match) {
-      final where = _regionName;
-      return Text(
-        where == null ? s.f('mountains_do_recall', [_count]) : s.f('mountains_do_recall_in', [_count, where]),
+      if (_drawing case final i?) {
+        return Live(child: Text(s.f('mountains_draw_do', [_marks[i].name]), style: text.titleMedium));
+      }
+      final where = _regionName, what = s['mountains_noun_$_what'];
+      final task = Text(
+        where == null
+            ? s.f('mountains_do_recall', [_count, what])
+            : s.f('mountains_do_recall_in', [_count, what, where]),
         style: text.titleMedium,
       );
+      return !_draw
+          ? task
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                task,
+                const SizedBox(height: 4),
+                Text(s['mountains_draw_too'], style: text.bodyMedium),
+              ],
+            );
     }
     final spot = _spot, name = _name;
     return Live(
@@ -425,7 +532,56 @@ class _MountainsPlayState extends State<MountainsPlay> {
     ];
   }
 
+  List<Widget> _drawPanel() => [
+    Text(s.f('mountains_draw_points', [_ring.length, maxRing])),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.icon(
+          key: const Key('mountains_draw_done'),
+          onPressed: _ring.length < 3 ? null : () => _stopDrawing(keep: true),
+          icon: const Icon(Icons.check),
+          label: Text(s['mountains_draw_done']),
+        ),
+        OutlinedButton.icon(
+          key: const Key('mountains_draw_undo'),
+          onPressed: _ring.isEmpty
+              ? null
+              : () => setState(() {
+                  _ring = _ring.sublist(0, _ring.length - 1);
+                  _error = null;
+                }),
+          icon: const Icon(Icons.undo),
+          label: Text(s['mountains_draw_undo']),
+        ),
+        TextButton(
+          key: const Key('mountains_draw_drop'),
+          onPressed: () => _stopDrawing(keep: false),
+          child: Text(s['cancel']),
+        ),
+      ],
+    ),
+  ];
+
   List<Widget> _recallPanel() => [
+    if (_pending != null && _what == 'both')
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final (kind, glacier) in const [('peak', false), ('glacier', true)])
+              ChoiceChip(
+                key: Key('mountains_kind_$kind'),
+                label: Text(s['mountains_kind_$kind']),
+                selected: _glacier == glacier,
+                onSelected: (_) => setState(() => _glacier = glacier),
+              ),
+          ],
+        ),
+      ),
     if (_pending != null)
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -441,7 +597,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
                 enableSuggestions: false, // a keyboard that knows the mountains would answer for the student
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: s['mountains_what_name'],
+                  labelText: s[_glacier ? 'mountains_what_glacier' : 'mountains_what_name'],
                   counterText: '',
                   border: const OutlineInputBorder(),
                 ),
@@ -475,7 +631,27 @@ class _MountainsPlayState extends State<MountainsPlay> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_what == 'both')
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      _marks[i].glacier ? Icons.ac_unit : Icons.landscape,
+                      size: 18,
+                      semanticLabel: s[_marks[i].glacier ? 'mountains_kind_glacier' : 'mountains_kind_peak'],
+                    ),
+                  ),
                 Flexible(child: Text('${i + 1}. ${_marks[i].name}')),
+                if (_draw && _marks[i].glacier)
+                  IconButton(
+                    key: Key('mountains_draw_$i'),
+                    tooltip: s.f(_marks[i].outline == null ? 'mountains_draw_one' : 'mountains_draw_again', [
+                      _marks[i].name,
+                    ]),
+                    isSelected: _marks[i].outline != null,
+                    onPressed: () => _startDrawing(i),
+                    icon: const Icon(Icons.draw_outlined, size: 20),
+                    selectedIcon: const Icon(Icons.draw, size: 20),
+                  ),
                 IconButton(
                   key: Key('mountains_remove_$i'),
                   tooltip: s.f('mountains_remove', [_marks[i].name]),
@@ -529,17 +705,22 @@ class _MountainsPlayState extends State<MountainsPlay> {
       map: _map,
       fit: _spots,
       onTap: _match ? null : _tapMap,
-      layers: [MarkerLayer(markers: _match ? _spotMarkers() : _markMarkers())],
+      layers: _layers(),
+      years: {for (final a in _areas.values) a.year},
     ),
     [
       _task(text),
       const SizedBox(height: 8),
-      ...(_match ? _matchPanel() : _recallPanel()),
+      ...(_match
+          ? _matchPanel()
+          : _drawing != null
+          ? _drawPanel()
+          : _recallPanel()),
       if (_error != null) _problem(),
       const SizedBox(height: 8),
       FilledButton.icon(
         key: const Key('mountains_send'),
-        onPressed: _busy || _filled == 0 ? null : _submit,
+        onPressed: _busy || _filled == 0 || _drawing != null ? null : _submit,
         icon: const Icon(Icons.send),
         label: Padding(padding: const EdgeInsets.all(8), child: Text(s.f('mountains_send', [_filled, _whole]))),
       ),
@@ -574,8 +755,16 @@ class _MountainsPlayState extends State<MountainsPlay> {
         ),
       );
     }
-    final (layers, lines) = _match ? _matchResult(reply) : _recallResult(reply);
-    return _split(MountainMap(key: const Key('mountains_result'), s: s, map: _map, fit: _spots, layers: layers), [
+    final (layers, lines, years) = _match ? _matchResult(reply) : _recallResult(reply);
+    final map = MountainMap(
+      key: const Key('mountains_result'),
+      s: s,
+      map: _map,
+      fit: _spots,
+      layers: layers,
+      years: years,
+    );
+    return _split(map, [
       Live(
         child: Text(
           s.f('order_score', [(reply['score'] as num).toInt()]),
@@ -600,10 +789,11 @@ class _MountainsPlayState extends State<MountainsPlay> {
     subtitle: more == null ? null : Text(more),
   );
 
-  (List<Widget>, List<Widget>) _matchResult(Map<String, dynamic> reply) {
+  (List<Widget>, List<Widget>, Set<String>) _matchResult(Map<String, dynamic> reply) {
     final right = (reply['right'] as List).cast<int>();
     return (
       [
+        glacierLayer([for (final a in _areas.values) a.rings]),
         MarkerLayer(
           markers: [
             for (final (i, at) in _spots.indexed)
@@ -628,14 +818,29 @@ class _MountainsPlayState extends State<MountainsPlay> {
                 : s.f('mountains_you_said', [_nameOf(_pairs[i]!)]),
           ),
       ],
+      {for (final a in _areas.values) a.year},
     );
   }
 
-  (List<Widget>, List<Widget>) _recallResult(Map<String, dynamic> reply) {
+  (List<Widget>, List<Widget>, Set<String>) _recallResult(Map<String, dynamic> reply) {
     final items = (reply['items'] as List).cast<Map<String, dynamic>>();
     final others = [for (final p in reply['others'] as List) Peak.of((p as Map).cast<String, dynamic>())];
+    final areas = [
+      for (final p in [
+        for (final m in items)
+          if (m['peak'] case final Map<String, dynamic> p) p['id'],
+        for (final p in others) p.id,
+      ])
+        ?_glaciers[p],
+    ];
     return (
       [
+        glacierLayer([for (final g in areas) g.rings]),
+        for (final m in items)
+          if (m['outline'] case final List<dynamic> ring)
+            outlineLayer([
+              ringsOf([ring]).single,
+            ], const Color(0xFF5E35B1)),
         _Others(others, lang),
         MarkerLayer(
           markers: [
@@ -643,7 +848,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
               if (m['peak'] case final Map<String, dynamic> peak)
                 mountainMarker(
                   at: Peak.of(peak).at,
-                  icon: Icons.landscape,
+                  icon: signOf(Peak.of(peak)),
                   colour: mountainRight,
                   name: Peak.of(peak).name(lang),
                 ),
@@ -664,6 +869,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
           Text(s['mountains_others'], style: Theme.of(context).textTheme.bodyMedium),
         ],
       ],
+      {for (final g in areas) g.year!},
     );
   }
 }
@@ -724,7 +930,7 @@ class _Others extends StatelessWidget {
           )
         : MarkerLayer(
             markers: [
-              for (final p in peaks) mountainMarker(at: p.at, icon: Icons.landscape, colour: grey, name: p.name(lang)),
+              for (final p in peaks) mountainMarker(at: p.at, icon: signOf(p), colour: grey, name: p.name(lang)),
             ],
           );
   }

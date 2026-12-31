@@ -250,7 +250,7 @@ The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelaps
 
 ## Mountains of Georgia
 
-Stage 2 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits only, not published yet. Glaciers and ranges come later.
+Stage 3 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits and glaciers, not published yet. Ranges come later. The teacher chooses mountains, glaciers or both together.
 
 Two ways to play. *Names on the map*: 3 to 20 numbered places on the map and their names in mixed order. A name is put to its place by tapping (always) or also by dragging (the teacher chooses). *From memory*: an empty map; the student marks summits and writes their names. Any of the 918 summits in the chosen area counts, not only the well-known ones.
 
@@ -260,6 +260,8 @@ The map without names comes with the app, `assets/features/ge_relief.pack` (zoom
 
 ```sh
 python3 tool/tiles/build_tiles.py <work dir> <dir with SRTM .hgt files> <tiles dir> --zooms 6-10 --plain
+A glacier is an area, mapped in 2019 or 2020; its outline is never shown without the year, since glaciers shrink. In *Names on the map* the outlines are on the map under their numbers. *From memory*, a touch inside the outline or up to 500 m from its edge earns all the points for the place, which fall to nothing at the same distance as for a summit. When both kinds are in the session the student says which one a mark is, so "Ushba" the summit and "Ushba" the glacier are told apart. The word "glacier" does not matter, nor whether the name is in the genitive ("ადიში", "ადიშის"). If the teacher turns on *Drawing big glaciers*, half of the points for the place of a glacier over 5 km² are for its outline, up to 30 points drawn by the student: overlap (IoU) of a half earns them all, a tenth nothing. The outlines and the names are two files under two licences; see [mountains-data.md](mountains-data.md).
+
 python3 tool/features/pack_relief.py <tiles dir> assets/features/ge_relief.pack
 ```
 

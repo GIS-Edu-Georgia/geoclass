@@ -3,7 +3,7 @@ import { normaliseName } from '../validate';
 // Names of mountains as students write them, told apart from the words around them.
 
 /** Words that say what the thing is, not which one. */
-const KINDS = new Set(['მთა', 'მ', 'მწვერვალი', 'პიკი', 'mount', 'mt', 'mountain', 'peak', 'mta', 'mtsvervali']);
+const KINDS = new Set(['მთა', 'მ', 'მწვერვალი', 'პიკი', 'mount', 'mt', 'mountain', 'peak', 'mta', 'mtsvervali', 'მყინვარი', 'glacier', 'mqinvari']);
 
 /** The name without case, spaces, signs and the word "mount"; empty when there is nothing to compare. */
 export function nameKey(name: string): string {

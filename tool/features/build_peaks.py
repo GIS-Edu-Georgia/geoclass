@@ -180,6 +180,11 @@ def review(path, good, held, unnamed):
         ('4 ქართული სახელი აკლია', ['სახელი OSM-ში', 'ინგლისურად', 'სიმაღლე, მ', 'მხარე', 'ქართული სახელი', 'რუკაზე'],
          [[r['other'], r['en'] or '', r['ele'], place(r), '', link(r)] for r in unnamed], (4,)),
     ]
+    write_sheets(path, sheets)
+
+
+def write_sheets(path, sheets):
+    """Sheets of (title, header, lines, numbers of the columns to fill in) as one flat OpenDocument file."""
     widths = {'მხარე': 6.5, 'რუკაზე': 9, 'რა არის გასარკვევი': 8, 'სახელი': 6, 'სახელი OSM-ში': 6, 'რა არის': 9, 'რა უნდა გააკეთო': 15, 'ფურცელი': 6}
 
     def cell(v, style):

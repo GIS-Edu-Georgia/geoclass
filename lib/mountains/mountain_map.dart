@@ -7,6 +7,7 @@ import '../geo_map.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../state_border.dart';
+import 'peaks.dart';
 import 'relief_tiles.dart';
 
 /// The maps a teacher can choose from. Only the first has no names on it.
@@ -23,6 +24,9 @@ class MountainMap extends StatefulWidget {
 
   /// What to show at first; the whole country without it.
   final List<LatLng> fit;
+
+  /// The years of the glacier outlines on the map; each is written under it, with who mapped them.
+  final Set<String> years;
   const MountainMap({
     super.key,
     required this.s,
@@ -30,6 +34,7 @@ class MountainMap extends StatefulWidget {
     this.layers = const [],
     this.onTap,
     this.fit = const [],
+    this.years = const {},
   });
 
   @override
@@ -101,12 +106,23 @@ class _MountainMapState extends State<MountainMap> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: ConstrainedBox(
             // The largest text would leave no room for the map; then the credits scroll.
-            constraints: const BoxConstraints(maxHeight: 48),
+            constraints: BoxConstraints(maxHeight: widget.years.isEmpty ? 48 : 84),
             child: SingleChildScrollView(
-              child: MapCredit([
-                ...(_plain ? [topoCredits.first] : baseSources[_base]!.credits),
-                borderCredit,
-              ]),
+              child: Column(
+                children: [
+                  if (widget.years.isNotEmpty)
+                    Text(
+                      widget.s.f('mountains_outline_year', [(widget.years.toList()..sort()).join(', ')]),
+                      key: const Key('mountains_year'),
+                      textAlign: TextAlign.center,
+                    ),
+                  MapCredit([
+                    if (widget.years.isNotEmpty) glacierCredit,
+                    ...(_plain ? [topoCredits.first] : baseSources[_base]!.credits),
+                    borderCredit,
+                  ]),
+                ],
+              ),
             ),
           ),
         ),
@@ -114,6 +130,23 @@ class _MountainMapState extends State<MountainMap> {
     );
   }
 }
+
+const Credit glacierCredit = (
+  text: 'Glaciers: Tielidze et al. 2021, CC BY 4.0 (simplified)',
+  url: 'https://doi.org/10.5281/zenodo.5116329',
+);
+
+/// The outlines of glaciers. Whoever shows them gives [MountainMap.years] too.
+Widget glacierLayer(Iterable<List<List<LatLng>>> glaciers, {Color colour = const Color(0xFF0277BD)}) => PolygonLayer(
+  polygons: [
+    for (final rings in glaciers)
+      for (final ring in rings)
+        Polygon(points: ring, color: colour.withValues(alpha: 0.35), borderColor: colour, borderStrokeWidth: 2),
+  ],
+);
+
+/// The sign of a named place on a result.
+IconData signOf(Peak p) => p.glacier ? Icons.ac_unit : Icons.landscape;
 
 /// The colours of right and wrong on the light map, the same in the dark theme; a sign always stands beside them.
 const mountainRight = Color(0xFF1B7F3B), mountainWrong = Color(0xFFB3261E), mountainOpen = Color(0xFF1F4E79);

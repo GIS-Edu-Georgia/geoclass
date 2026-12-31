@@ -14,7 +14,7 @@ const minMatch = 3, maxMountains = 20;
 class MountainsSetupPage extends StatefulWidget {
   final S s;
   final String lang;
-  final Future<List<Peak>> Function() loadPeaksOf;
+  final Future<List<Peak>> Function() loadPeaksOf, loadGlaciersOf;
   final Future<List<GeoUnit>> Function() loadRegions;
   final Random? random;
   const MountainsSetupPage({
@@ -22,6 +22,7 @@ class MountainsSetupPage extends StatefulWidget {
     required this.s,
     required this.lang,
     this.loadPeaksOf = loadPeaks,
+    this.loadGlaciersOf = loadGlaciers,
     this.loadRegions = MountainsSetupPage._regions,
     this.random,
   });
@@ -34,11 +35,14 @@ class MountainsSetupPage extends StatefulWidget {
 
 class _MountainsSetupPageState extends State<MountainsSetupPage> {
   late final _random = widget.random ?? Random();
-  List<Peak>? _all;
-  List<GeoUnit> _regions = const [];
+  List<Peak>? _everything;
+  List<GeoUnit> _allRegions = const [];
   bool _failed = false;
 
-  bool _match = true, _drag = true, _show = true, _typos = false;
+  bool _match = true, _drag = true, _show = true, _typos = false, _draw = false;
+
+  /// peaks, glaciers or both
+  String _what = 'peaks';
   String? _region;
   int _pool = 1, _count = 10, _marks = 5;
   String _near = 'normal', _map = 'plain';
@@ -55,15 +59,15 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
-      final (peaks, regions) = await (widget.loadPeaksOf(), widget.loadRegions()).wait;
+      final (peaks, glaciers, regions) = await (
+        widget.loadPeaksOf(),
+        widget.loadGlaciersOf(),
+        widget.loadRegions(),
+      ).wait;
       if (!mounted) return;
       setState(() {
-        _all = peaks;
-        // Not a region with two summits: neither game can be made of it.
-        _regions = [
-          for (final r in regions)
-            if (namesIn(peaksIn(peaks, r.id, 3)) >= minMatch) r,
-        ];
+        _everything = [...peaks, ...glaciers];
+        _allRegions = regions;
         _pick();
       });
     } on Object {
@@ -71,15 +75,36 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
     }
   }
 
-  List<Peak> get _from => peaksIn(_all!, _region, _pool);
-  int get _inRegion => peaksIn(_all!, _region, 3).length;
+  List<Peak> get _all => [
+    for (final p in _everything!)
+      if (_what == 'both' || p.glacier == (_what == 'glaciers')) p,
+  ];
 
-  void _pick() => _chosen = pickPeaks(_from, _count, _random);
+  /// Not a region with two summits: neither game can be made of it.
+  List<GeoUnit> get _regions => [
+    for (final r in _allRegions)
+      if (namesIn(peaksIn(_all, r.id, 3)) >= minMatch) r,
+  ];
+  List<Peak> get _from => peaksIn(_all, _region, _pool);
+  int get _inRegion => peaksIn(_all, _region, 3).length;
+
+  void _pick() => _chosen = _what == 'both' ? pickBoth(_from, _count, _random) : pickPeaks(_from, _count, _random);
+
+  /// Another area or other things in it: go as far down the list as the game needs, and pick again.
+  void _rescope() {
+    if (!_regions.any((r) => r.id == _region)) _region = null;
+    // A region may have no well-known summits at all.
+    _pool = [1, 2, 3].firstWhere((l) => namesIn(peaksIn(_all, _region, l)) >= minMatch, orElse: () => 3);
+    while (_marks > 3 && _marks > _inRegion) {
+      _marks = _marks == 10 ? 5 : 3;
+    }
+    _pick();
+  }
 
   Future<void> _choose() async {
     final chosen = await Navigator.of(context).push<List<Peak>>(
       MaterialPageRoute(
-        builder: (_) => PeakPicker(s: s, lang: widget.lang, peaks: peaksIn(_all!, _region, 3), chosen: _chosen),
+        builder: (_) => PeakPicker(s: s, lang: widget.lang, peaks: peaksIn(_all, _region, 3), chosen: _chosen),
       ),
     );
     if (chosen != null && mounted) setState(() => _chosen = chosen);
@@ -98,6 +123,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
         'count': _marks,
         'level': _near,
         'typos': _typos,
+        if (_what != 'peaks') ...{'what': _what, 'draw': _draw},
       },
     },
   });
@@ -144,12 +170,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
       ],
       onChanged: (v) => setState(() {
         _region = v;
-        // A region may have no well-known summits at all: go as far down the list as the game needs.
-        _pool = [1, 2, 3].firstWhere((l) => namesIn(peaksIn(_all!, v, l)) >= minMatch, orElse: () => 3);
-        while (_marks > 3 && _marks > _inRegion) {
-          _marks = _marks == 10 ? 5 : 3;
-        }
-        _pick();
+        _rescope();
       }),
     ),
   );
@@ -166,7 +187,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
         _pool = v;
         _pick();
       },
-      allowed: (l) => namesIn(peaksIn(_all!, _region, l)) >= minMatch,
+      allowed: (l) => namesIn(peaksIn(_all, _region, l)) >= minMatch,
     ),
     _title('mountains_count'),
     _chips(
@@ -226,22 +247,27 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
     _title('mountains_near'),
     _chips(
       'near',
-      {
-        for (final l in const ['easy', 'normal', 'hard']) l: s['turning_$l'],
-      },
+      {'easy': s['turning_easy'], 'normal': s['turning_medium'], 'hard': s['turning_hard']},
       _near,
       (v) => _near = v,
     ),
     const SizedBox(height: 8),
-    Text(s['mountains_near_$_near'], style: text.bodyMedium),
+    Text(
+      [
+        if (_what != 'glaciers') s['mountains_near_$_near'],
+        if (_what != 'peaks') s['mountains_near_glacier_$_near'],
+      ].join(' '),
+      style: text.bodyMedium,
+    ),
     const SizedBox(height: 8),
     _switch('typos', _typos, (v) => _typos = v),
+    if (_what != 'peaks') _switch('draw', _draw, (v) => _draw = v),
   ];
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ready = _all != null && (!_match || _chosen.length >= minMatch);
+    final ready = _everything != null && (!_match || _chosen.length >= minMatch);
     return Scaffold(
       appBar: AppBar(title: Text(s['game_mountains'])),
       bottomNavigationBar: SafeArea(
@@ -268,7 +294,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
           ? Center(
               child: TextButton(onPressed: _load, child: Text(s['mountains_load_failed'])),
             )
-          : _all == null
+          : _everything == null
           ? const Center(child: CircularProgressIndicator())
           : Center(
               child: ConstrainedBox(
@@ -288,6 +314,18 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                     Text(s[_match ? 'mountains_match_hint' : 'mountains_recall_hint'], style: text.bodyMedium),
                     const SizedBox(height: 8),
                     Text(s['mountains_sight'], style: text.bodySmall),
+                    _title('mountains_what'),
+                    _chips(
+                      'what',
+                      {
+                        for (final w in const ['peaks', 'glaciers', 'both']) w: s['mountains_what_$w'],
+                      },
+                      _what,
+                      (v) {
+                        _what = v;
+                        _rescope();
+                      },
+                    ),
                     _title('mountains_region'),
                     _regionChoice(),
                     ...(_match ? _matchPart(text) : _recallPart(text)),
@@ -304,7 +342,8 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                     const SizedBox(height: 8),
                     _switch('show', _show, (v) => _show = v),
                     const SizedBox(height: 8),
-                    Text(s['mountains_data_note'], style: text.bodySmall),
+                    if (_what != 'glaciers') Text(s['mountains_data_note'], style: text.bodySmall),
+                    if (_what != 'peaks') Text(s['mountains_data_glaciers'], style: text.bodySmall),
                   ],
                 ),
               ),
@@ -325,7 +364,15 @@ class PeakPicker extends StatefulWidget {
 }
 
 class _PeakPickerState extends State<PeakPicker> {
-  late final _sorted = [...widget.peaks]..sort((a, b) => (b.metres ?? 0).compareTo(a.metres ?? 0));
+  // The summits by height, then the glaciers by size.
+  late final _sorted = [...widget.peaks]
+    ..sort(
+      (a, b) => a.glacier != b.glacier
+          ? (a.glacier ? 1 : -1)
+          : a.glacier
+          ? b.km2!.compareTo(a.km2!)
+          : (b.metres ?? 0).compareTo(a.metres ?? 0),
+    );
   late final _picked = {for (final p in widget.chosen) p.id: p};
   String _query = '';
 
@@ -391,10 +438,12 @@ class _PeakPickerState extends State<PeakPicker> {
                     final twin = !on && names.contains(p.ka);
                     return CheckboxListTile(
                       key: Key('peak_${p.id}'),
+                      secondary: Icon(signOf(p)),
                       title: Text(p.name(widget.lang)),
                       subtitle: Text(
                         [
                           if (p.metres != null) s.f('mountains_metres', [p.metres]),
+                          if (p.glacier) s.f('mountains_area', [p.km2!.toStringAsFixed(1), p.year]),
                           if (twin) s['mountains_twin'],
                         ].join(' · '),
                       ),

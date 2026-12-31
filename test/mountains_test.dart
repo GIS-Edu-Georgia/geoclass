@@ -26,6 +26,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   const s = S('ka');
   final peaks = parsePeaks(File('assets/features/ge_peaks.json').readAsStringSync());
+  final glaciers = parseGlaciers(
+    File('assets/features/ge_glaciers.json').readAsStringSync(),
+    File('assets/features/ge_glacier_names.json').readAsStringSync(),
+  );
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
 
   void size(WidgetTester tester, Size v) {
@@ -57,6 +61,20 @@ void main() {
       final three = peaks.take(3).toList();
       expect(pickPeaks(three, 10, Random(1)).length, namesIn(three));
     });
+    test('of both, half are glaciers, and none covers another', () {
+      const distance = Distance();
+      for (var seed = 0; seed < 30; seed++) {
+        final picked = pickBoth([...peaksIn(peaks, null, 1), ...peaksIn(glaciers, null, 1)], 10, Random(seed));
+        expect(picked, hasLength(10));
+        expect(namesIn(picked), 10);
+        expect(picked.where((p) => p.glacier), hasLength(5));
+        for (final a in picked) {
+          for (final b in picked) {
+            if (a != b) expect(distance.as(LengthUnit.Meter, a.at, b.at), greaterThanOrEqualTo(5000));
+          }
+        }
+      }
+    });
     test('the relief comes with the app: every tile a picture, the whole country at each zoom', () {
       final pack = ReliefPack(ByteData.sublistView(File('assets/features/ge_relief.pack').readAsBytesSync()));
       expect(pack.length, greaterThan(100));
@@ -87,6 +105,7 @@ void main() {
                     s: s,
                     lang: 'ka',
                     loadPeaksOf: () async => peaks,
+                    loadGlaciersOf: () async => glaciers,
                     loadRegions: () async => units.regions,
                     random: Random(1),
                   ),
@@ -120,6 +139,7 @@ void main() {
       await tester.tap(find.byKey(const Key('mountains_mode_recall')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('mountains_marks_3')));
+      expect(find.textContaining(RegExp('^[a-z]+_[a-z_]+\$')), findsNothing, reason: 'a text without words');
       await tester.tap(find.byKey(const Key('mountains_near_hard')));
       await tester.tap(find.byKey(const Key('mountains_map_topo')));
       await tester.pumpAndSettle();
@@ -137,6 +157,48 @@ void main() {
           'typos': false,
         },
       });
+    });
+
+    testWidgets('glaciers alone and together with the mountains, in both games', (tester) async {
+      size(tester, const Size(700, 2000));
+      final ids = {for (final g in glaciers) g.id};
+      for (final (what, least, most) in [('glaciers', 10, 10), ('both', 5, 5)]) {
+        final made = await open(tester);
+        await tester.tap(find.byKey(Key('mountains_what_$what')));
+        await tester.pumpAndSettle();
+        expect(find.text(s['mountains_data_glaciers']), findsOneWidget);
+        await tester.tap(find.byKey(const Key('mountains_create')));
+        await tester.pumpAndSettle();
+        final chosen = ((made()!['mountains'] as Map)['peaks'] as List).cast<String>();
+        expect(chosen, hasLength(10));
+        expect(chosen.where(ids.contains).length, inInclusiveRange(least, most));
+      }
+      final made = await open(tester);
+      expect(find.byKey(const Key('mountains_draw')), findsNothing);
+      await tester.tap(find.byKey(const Key('mountains_mode_recall')));
+      await tester.tap(find.byKey(const Key('mountains_what_both')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mountains_draw')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mountains_create')));
+      await tester.pumpAndSettle();
+      expect(made()!['mountains'], containsPair('what', 'both'));
+      expect(made()!['mountains'], containsPair('draw', true));
+    });
+
+    testWidgets('a region without glaciers is let go when glaciers are chosen', (tester) async {
+      size(tester, const Size(700, 2000));
+      await open(tester);
+      DropdownButton<String?> menu() => tester.widget(find.byKey(const Key('mountains_region')));
+      menu().onChanged!('ge_samtskhe_javakheti');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mountains_what_glaciers')));
+      await tester.pumpAndSettle();
+      expect(menu().value, isNull);
+      for (final i in menu().items!) {
+        expect(namesIn(peaksIn(glaciers, i.value, 3)), greaterThanOrEqualTo(minMatch));
+      }
+      expect(tester.widget<FilledButton>(find.byKey(const Key('mountains_create'))).onPressed, isNotNull);
     });
 
     testWidgets('the teacher\'s own list: a second summit of one name can\'t be taken', (tester) async {
@@ -392,9 +454,145 @@ void main() {
     expect(again, isEmpty);
   });
 
+  // A square of about 8 km around the middle place.
+  const square = [
+    [43.05, 42.96],
+    [43.15, 42.96],
+    [43.15, 43.04],
+    [43.05, 43.04],
+  ];
+  const withGlacier = {
+    ...match,
+    'areas': [
+      {
+        'i': 1,
+        'year': '2020',
+        'rings': [square],
+      },
+    ],
+  };
+  const ice = {...recall, 'what': 'both', 'draw': true};
+  int rings(WidgetTester tester) => tester
+      .widgetList<PolygonLayer<Object>>(find.byWidgetPredicate((w) => w is PolygonLayer))
+      .fold(0, (n, l) => n + l.polygons.where((p) => p.borderColor == const Color(0xFF0277BD)).length);
+
+  testWidgets('a glacier among the places: its outline, always with its year and who mapped it', (tester) async {
+    size(tester, const Size(390, 760));
+    await play(tester, match, {});
+    expect(rings(tester), 0);
+    expect(find.byKey(const Key('mountains_year')), findsNothing);
+    await play(tester, withGlacier, {});
+    expect(rings(tester), 1);
+    expect(find.text(s.f('mountains_outline_year', ['2020'])), findsOneWidget);
+    // Its licence wants the author named: on the screen, not under a scroll.
+    final credit = find.textContaining('Tielidze');
+    expect(credit, findsOneWidget);
+    final box = find.ancestor(of: credit, matching: find.byType(SingleChildScrollView)).first;
+    expect(tester.getRect(credit).bottom, lessThanOrEqualTo(tester.getRect(box).bottom));
+    expect(find.text('დღევანდელი'), findsNothing);
+  });
+
+  testWidgets('from memory: a mountain and a drawn glacier', (tester) async {
+    size(tester, const Size(390, 760));
+    await play(tester, ice, {});
+    Offset centre() => tester.getCenter(find.byType(FlutterMap));
+    Future<void> tapMap(Offset at) async {
+      await tester.tapAt(centre() + at);
+      await tester.pumpAndSettle();
+    }
+
+    await tapMap(const Offset(-60, 0));
+    await tester.enterText(find.byKey(const Key('mountains_typed')), 'უშბა');
+    await tester.tap(find.byKey(const Key('mountains_add')));
+    await tester.pumpAndSettle();
+    // Only a glacier is drawn.
+    expect(find.byKey(const Key('mountains_draw_0')), findsNothing);
+    await tapMap(const Offset(40, 0));
+    await tester.tap(find.byKey(const Key('mountains_kind_glacier')));
+    await tester.pumpAndSettle();
+    expect(find.text(s['mountains_what_glacier']), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('mountains_typed')), 'ადიში');
+    await tester.tap(find.byKey(const Key('mountains_add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('mountains_draw_1')));
+    await tester.tap(find.byKey(const Key('mountains_draw_1')));
+    await tester.pumpAndSettle();
+    FilledButton done() => tester.widget(find.byKey(const Key('mountains_draw_done')));
+    for (final at in const [Offset(20, -20), Offset(60, -20), Offset(60, 20), Offset(0, 40)]) {
+      await tapMap(at);
+    }
+    expect(find.text(s.f('mountains_draw_points', [4, 30])), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('mountains_draw_undo')));
+    await tester.tap(find.byKey(const Key('mountains_draw_undo')));
+    await tester.pumpAndSettle();
+    expect(done().onPressed, isNotNull);
+    // Not to be sent in the middle of a drawing.
+    expect(tester.widget<FilledButton>(find.byKey(const Key('mountains_send'))).onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const Key('mountains_draw_done')));
+    await tester.tap(find.byKey(const Key('mountains_draw_done')));
+    await tester.pumpAndSettle();
+
+    // The page opened again keeps both, with the outline.
+    final sent = await play(tester, ice, {'stored': true});
+    await tester.ensureVisible(find.byKey(const Key('mountains_send')));
+    await tester.tap(find.byKey(const Key('mountains_send')));
+    await tester.pumpAndSettle();
+    final items = ((sent.single['answer'] as Map)['items'] as List).cast<Map<String, dynamic>>();
+    expect(items.first.keys, isNot(contains('kind')));
+    expect(items.last['kind'], 'glacier');
+    expect(items.last['outline'], hasLength(3));
+    for (final p in (items.last['outline'] as List).cast<List<dynamic>>()) {
+      expect(p.first, closeTo(43.5, 2)); // longitude first
+      expect(p.last, closeTo(42.3, 1));
+      expect('${p.first}'.length, lessThanOrEqualTo(8));
+    }
+  });
+
+  testWidgets('no more points than the server takes', (tester) async {
+    size(tester, const Size(1100, 700));
+    await play(tester, {...ice, 'what': 'glaciers'}, {});
+    await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mountains_kind_glacier')), findsNothing);
+    await tester.enterText(find.byKey(const Key('mountains_typed')), 'ადიში');
+    await tester.tap(find.byKey(const Key('mountains_add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('mountains_draw_0')));
+    await tester.pumpAndSettle();
+    final map = tester.getCenter(find.byType(FlutterMap));
+    for (var i = 0; i < maxRing + 1; i++) {
+      await tester.tapAt(map + Offset(100 * cos(i / 5), 100 * sin(i / 5)));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(s.f('mountains_draw_points', [maxRing, maxRing])), findsOneWidget);
+    expect(find.text(s['mountains_draw_full']), findsOneWidget);
+  });
+
+  test('what is said about a glacier: its own words, and the points for the outline', () {
+    final note = markNote(s, 'ka', {
+      'kind': 'glacier',
+      'named': true,
+      'place': 0.75,
+      'm': 0,
+      'drawn': 0.5,
+      'peak': {
+        'id': 'g',
+        'ka': 'ადიშის მყინვარი',
+        'en': 'Adishi Glacier',
+        'at': [43, 43],
+        'year': '2020',
+      },
+    });
+    expect(note, '${s.f('mountains_away_glacier', ['0.0', 88])}. ${s.f('mountains_drawn', [50])}');
+    expect(
+      markNote(s, 'ka', {'kind': 'glacier', 'named': false, 'place': 0, 'why': 'unknown'}),
+      s['mountains_unknown_glacier'],
+    );
+  });
+
   testWidgets('a small phone with text twice as large: nothing overflows and the map keeps room', (tester) async {
     size(tester, const Size(360, 640));
-    for (final settings in [match, recall]) {
+    for (final settings in [match, recall, withGlacier, ice]) {
       await play(tester, settings, {}, text: 2);
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(FlutterMap)).height, greaterThan(200));
@@ -527,6 +725,43 @@ void main() {
       expect(line(0, '1 / 2'), findsOneWidget);
       expect(line(0, s.f('mountains_mixed', ['ბეტა', 1])), findsOneWidget);
       expect(line(2, '2 / 2'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a glacier\'s outline comes with the answers, with its year', (tester) async {
+      await open(
+        tester,
+        {
+          'mode': 'match',
+          'map': 'plain',
+          'show': true,
+          'drag': true,
+          'spots': [
+            place('ალფა', 40.5, 43.5),
+            {
+              ...place('ბეტა', 43.1, 43.0),
+              'year': '2020',
+              'rings': [square],
+            },
+            place('გამა', 44.5, 42.7),
+          ],
+          'names': [2, 0, 1],
+        },
+        [
+          {
+            'answer': {
+              'pairs': [1, 2, 0],
+            },
+            'score': 100,
+          },
+        ],
+      );
+      expect(find.text(s.f('mountains_outline_year', ['2020'])), findsNothing);
+      await tester.tap(find.byKey(const Key('mountains_open')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(rings(tester), 1);
+      expect(find.text(s.f('mountains_outline_year', ['2020'])), findsOneWidget);
+      expect(find.textContaining('Tielidze'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

@@ -1,5 +1,7 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import glacierNames from '../../assets/features/ge_glacier_names.json';
+import glacierData from '../../assets/features/ge_glaciers.json';
 import data from '../../assets/features/ge_peaks.json';
 import { mountains as game, placeShare } from '../src/games/mountains';
 import type { GameModule } from '../src/games/types';
@@ -228,5 +230,113 @@ describe('through the server', () => {
     expect(mountains.restoreSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);
     refused(() => mountains.restoreSettings({ ...s, names: [0, 0, 1, 2] }));
     refused(() => mountains.restoreSettings({ ...s, spots: [{ id: 'x' }] }));
+  });
+});
+
+describe('glaciers', () => {
+  const names = glacierNames.names as Record<string, { ka: string; en?: string }>;
+  const glacier = (ka: string) => glacierData.features.find((g) => names[g.id].ka === ka)!;
+  const on = (ka: string) => ({ lon: glacier(ka).at[0], lat: glacier(ka).at[1] });
+  const ring = (ka: string, w = 1) => {
+    // The biggest part, squeezed towards its west side.
+    const r = glacier(ka).rings[0] as [number, number][], west = Math.min(...r.map((p) => p[0]));
+    const all = r.map(([x, y]) => [west + (x - west) * w, y] as [number, number]);
+    return all.filter((_, i) => i % Math.ceil(all.length / 30) === 0);
+  };
+  const ice = (more = {}) => recall({ what: 'glaciers', draw: false, ...more });
+  const big = 'ადიშის მყინვარი', small = 'უშბის მყინვარი';
+
+  it('the test glaciers are one big and one small', () => {
+    expect(glacier(big).areaKm2).toBeGreaterThan(5);
+    expect(glacier(small).areaKm2).toBeLessThan(5);
+  });
+
+  it('names to places: the outlines go with their year and number, without a name', async () => {
+    const s = make(match({ peaks: [...four, glacier(big).id, glacier(small).id] }));
+    const view = mountains.studentView(s, 'x') as Record<string, any>;
+    expect(view.areas).toHaveLength(2);
+    for (const a of view.areas) {
+      expect(Object.keys(a).sort()).toEqual(['i', 'rings', 'year']);
+      expect(['2020', '2019–2020']).toContain(a.year);
+      expect([glacier(big), glacier(small)].map((g) => g.at)).toContainEqual(view.spots[a.i]);
+    }
+    expect(JSON.stringify(view)).not.toContain('gl-');
+    const right = s.spots.map((_: unknown, i: number) => s.names.indexOf(i));
+    expect((await grade(s, { pairs: right })).score).toBe(100);
+    expect(mountains.restoreSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    // An outline without its year is not restored.
+    const bare = s.spots.map(({ year, ...rest }: Record<string, unknown>) => rest);
+    refused(() => mountains.restoreSettings({ ...s, spots: bare }));
+  });
+
+  it('a session made before there were glaciers stays as it was', () => {
+    const s = make(recall());
+    expect(s).not.toHaveProperty('what');
+    expect(mountains.restoreSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    expect(mountains.studentView(make(match()), 'x')).not.toHaveProperty('areas');
+  });
+
+  it('anywhere on the glacier is right, under any of its names', async () => {
+    const s = make(ice());
+    const edge = { lon: glacier(big).rings[0][0][0], lat: glacier(big).rings[0][0][1] };
+    for (const name of ['ადიშის მყინვარი', 'ადიში', 'მყინვარი ადიში', 'Adishi Glacier', 'adishi']) {
+      const r = await grade(s, { items: [{ ...edge, name }] });
+      expect(r.answer.items[0]).toMatchObject({ named: true, place: 1, kind: 'glacier', peak: { ka: big, year: '2020' } });
+      expect(r.score).toBe(50);
+    }
+    const far = await grade(s, { items: [{ ...on(big), lat: on(big).lat - 1, name: 'ადიში' }] });
+    expect(far.answer.items[0]).toMatchObject({ named: true, place: 0 });
+  });
+
+  it('a glacier is not a mountain of the same name', async () => {
+    const both = make(ice({ what: 'both' }));
+    const r = await grade(both, { items: [{ ...on('უშბის მყინვარი'), name: 'უშბა', kind: 'glacier' }, { ...at('სამხრეთ უშბა'), name: 'უშბა' }] });
+    expect(r.score).toBe(100);
+    expect(r.answer.items.map((i: any) => i.peak.ka)).toEqual(['უშბის მყინვარი', 'სამხრეთ უშბა']);
+    const asPeak = await grade(both, { items: [{ ...on('დევდარაკის მყინვარი'), name: 'დევდარაკი' }] });
+    expect(asPeak.answer.items[0].named).toBe(false);
+    // In a session of mountains only, the phone can't bring glaciers in.
+    const peaksOnly = await grade(make(recall()), { items: [{ ...on('დევდარაკის მყინვარი'), name: 'დევდარაკი', kind: 'glacier' }] });
+    expect(peaksOnly.answer.items[0].named).toBe(false);
+    expect(peaksOnly.answer.items[0]).not.toHaveProperty('kind');
+  });
+
+  it('a big one is drawn too, for half of the points for the place', async () => {
+    const s = make(ice({ count: 1, draw: true }));
+    const item = { ...on(big), name: big };
+    expect((await grade(s, { items: [item] })).score).toBe(75);
+    const good = await grade(s, { items: [{ ...item, outline: ring(big) }] });
+    expect(good.score).toBe(100);
+    expect(good.answer.items[0].drawn).toBe(1);
+    const thin = await grade(s, { items: [{ ...item, outline: ring(big, 0.6) }] });
+    expect(thin.score).toBeGreaterThan(75);
+    expect(thin.score).toBeLessThan(100);
+  });
+
+  it('a small one needs no outline, and without the teacher\'s wish nothing is drawn', async () => {
+    const drawn = await grade(make(ice({ count: 1, draw: true })), { items: [{ ...on(small), name: small }] });
+    expect(drawn.score).toBe(100);
+    expect(drawn.answer.items[0]).not.toHaveProperty('drawn');
+    const off = await grade(make(ice({ count: 1 })), { items: [{ ...on(big), name: big, outline: ring(big) }] });
+    expect(off.score).toBe(100);
+    expect(off.answer.items[0]).not.toHaveProperty('outline');
+  });
+
+  it('refuses bad settings, outlines and more points than a message holds', () => {
+    for (const bad of [{ what: 'ranges' }, { draw: 1 }, { what: 'peaks', draw: true }, { region: 'ge_adjara', count: 1 }]) refused(() => make(ice(bad)));
+    const s = make(ice({ count: 10, draw: true }));
+    const item = { ...on(big), name: big };
+    const long = Array.from({ length: 31 }, (_, i) => [43 + i / 100, 43]);
+    for (const outline of [[], [[43, 43], [43, 44]], long, 'x', [[43, 43], [43, 44], [43]], [[43, 43], [43, 44], [43, 91]]]) {
+      refused(() => mountains.validateAnswer({ items: [{ ...item, outline }] }, s));
+    }
+    refused(() => mountains.validateAnswer({ items: Array(8).fill({ ...item, outline: long.slice(0, 30) }) }, s));
+  });
+
+  it('the fullest answer fits into a submission', () => {
+    const outline = Array.from({ length: 20 }, () => [43.12345, 43.12345]);
+    const items = Array(10).fill({ lat: 43.123456789012345, lon: 43.123456789012345, name: 'ა'.repeat(60), kind: 'glacier', outline });
+    const body = { token: 'x'.repeat(40), submissionId: 'x'.repeat(40), participantId: 'x'.repeat(40), round: 0, lat: 0, lon: 0, answer: { items } };
+    expect(JSON.stringify(body).length).toBeLessThan(8 * 1024);
   });
 });
