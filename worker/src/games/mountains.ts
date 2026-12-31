@@ -2,6 +2,7 @@ import glacierNames from '../../../assets/features/ge_glacier_names.json';
 import glacierData from '../../../assets/features/ge_glaciers.json';
 import data from '../../../assets/features/ge_peaks.json';
 import rangeData from '../../../assets/features/ge_ranges.json';
+import drawnRanges from '../../../assets/features/ge_ranges_drawn.json';
 import { distanceM, HttpError } from '../validate';
 import { isInt, record } from './contest';
 import { nameKey, romanised, sameButOneLetter } from './feature_names';
@@ -57,10 +58,10 @@ type Item = {
   named: boolean; place: number; m?: number; drawn?: number; peak?: Spot; why?: 'unknown' | 'repeat';
 };
 
-// Outlines and names are two files, since they are from two sources under two licences.
+// Outlines and names are two files, since they are from two sources under two licences; so are the ranges.
 const called = glacierNames.names as Record<string, { ka: string; en?: string; also?: string[] }>;
 const glaciers = (glacierData.features as Omit<Peak, 'name'>[]).map((g): Peak => ({ ...g, name: called[g.id], also: called[g.id].also }));
-const peaks: Peak[] = [...(data.features as Peak[]), ...glaciers, ...(rangeData.features as Peak[])];
+const peaks: Peak[] = [...(data.features as Peak[]), ...glaciers, ...(rangeData.features as Peak[]), ...(drawnRanges.features as Peak[])];
 const kindOf = (p: Peak): Kind => (p.rings ? 'glacier' : p.lines ? 'range' : 'peak');
 const byId = new Map(peaks.map((p) => [p.id, p]));
 const regions = new Set(peaks.flatMap((p) => p.regions));

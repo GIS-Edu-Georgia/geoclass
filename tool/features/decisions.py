@@ -67,10 +67,18 @@ HELD_RANGES = {
     'ქვიარის ქედი': 'ინგლისურად სხვა სახელი წერია: Kvira', 'მესხეთის ქედის მთისწინეთი': 'მთისწინეთია, ქედი არ არის',
 }
 
-# Large ranges for which OpenStreetMap has no line with a Georgian name. Written from general knowledge, for the owner to
-# correct; nothing in the game is made from this list.
-MISSING_RANGES = [
-    'მესხეთის ქედი', 'შავშეთის ქედი', 'არსიანის ქედი', 'ერუშეთის ქედი', 'თრიალეთის ქედი', 'ჯავახეთის ქედი', 'ლოქის ქედი', 'ლიხის ქედი',
-    'ცივ-გომბორის ქედი', 'ქართლის ქედი', 'კახეთის ქედი', 'ალევის ქედი', 'ლომისის ქედი', 'ხარულის ქედი', 'პირიქითის ქედი', 'აწუნთის ქედი',
-    'გაგრის ქედი', 'ბზიფის ქედი', 'ჩხალთის ქედი',
-]
+# build_drawn_ranges.py. Large ranges for which OpenStreetMap has no line with a Georgian name, drawn for the game along
+# the crest of the relief: English name, level (1: known to most) and other names to accept. PROPOSED too.
+DRAWN_RANGES = {
+    'მესხეთის ქედი': ('Meskheti Range', 1, ['მესხეთი', 'აჭარა-იმერეთის ქედი']), 'თრიალეთის ქედი': ('Trialeti Range', 1, ['თრიალეთი']),
+    'ლიხის ქედი': ('Likhi Range', 1, ['ლიხი', 'სურამის ქედი']), 'ჯავახეთის ქედი': ('Javakheti Range', 1, ['ჯავახეთი']),
+    'ცივ-გომბორის ქედი': ('Tsiv-Gombori Range', 1, ['გომბორის ქედი', 'გომბორი', 'ცივ-გომბორი']),
+    'არსიანის ქედი': ('Arsiani Range', 1, ['არსიანი']), 'შავშეთის ქედი': ('Shavsheti Range', 1, ['შავშეთი']),
+    'ქართლის ქედი': ('Kartli Range', 1, ['ქართლი']), 'კახეთის ქედი': ('Kakheti Range', 1, ['კახეთი']),
+    'გაგრის ქედი': ('Gagra Range', 1, ['გაგრა']), 'ბზიფის ქედი': ('Bzipi Range', 1, ['ბზიფი']),
+    'ლომისის ქედი': ('Lomisi Range', 2, ['ლომისი']), 'პირიქითის ქედი': ('Pirikiti Range', 2, ['პირიქითი', 'პირიქითა ქედი']),
+    'აწუნთის ქედი': ('Atsunta Range', 2, ['აწუნთა']),
+}
+
+# Drawn too, but out of the game until the owner has checked their names and ends; the table lists them as missing.
+MISSING_RANGES = ['ერუშეთის ქედი', 'ლოქის ქედი', 'ალევის ქედი', 'ხარულის ქედი', 'ჩხალთის ქედი']

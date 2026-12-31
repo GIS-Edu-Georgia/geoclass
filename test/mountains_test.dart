@@ -30,7 +30,9 @@ void main() {
     File('assets/features/ge_glaciers.json').readAsStringSync(),
     File('assets/features/ge_glacier_names.json').readAsStringSync(),
   );
-  final ranges = parsePeaks(File('assets/features/ge_ranges.json').readAsStringSync());
+  final ranges = [
+    for (final f in ['ge_ranges', 'ge_ranges_drawn']) ...parsePeaks(File('assets/features/$f.json').readAsStringSync()),
+  ];
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
 
   void size(WidgetTester tester, Size v) {

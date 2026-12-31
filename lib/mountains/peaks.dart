@@ -34,8 +34,8 @@ String kindsText(S s, List<PlaceKind> kinds) {
       : '${words.sublist(0, words.length - 1).join(', ')} ${s['mountains_or']} ${words.last}';
 }
 
-/// A summit from assets/features/ge_peaks.json, a glacier from ge_glaciers.json or a range from ge_ranges.json, or one
-/// the server sent.
+/// A summit from assets/features/ge_peaks.json, a glacier from ge_glaciers.json or a range from ge_ranges.json
+/// or ge_ranges_drawn.json, or one the server sent.
 class Peak {
   final String id, ka, en;
   final LatLng at;
@@ -137,8 +137,15 @@ Future<List<Peak>> loadPeaks() =>
     _loading ??= rootBundle.loadString('assets/features/ge_peaks.json', cache: false).then(parsePeaks);
 
 Future<List<Peak>>? _loadingRanges;
-Future<List<Peak>> loadRanges() =>
-    _loadingRanges ??= rootBundle.loadString('assets/features/ge_ranges.json', cache: false).then(parsePeaks);
+
+/// Those of OpenStreetMap and those drawn for GeoClass are two files, under two licences.
+Future<List<Peak>> loadRanges() => _loadingRanges ??= () async {
+  final (osm, drawn) = await (
+    rootBundle.loadString('assets/features/ge_ranges.json', cache: false),
+    rootBundle.loadString('assets/features/ge_ranges_drawn.json', cache: false),
+  ).wait;
+  return [...parsePeaks(osm), ...parsePeaks(drawn)];
+}();
 
 /// The outlines and the names are two files, since they are from two sources under two licences.
 List<Peak> parseGlaciers(String outlines, String names) {

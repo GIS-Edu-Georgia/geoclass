@@ -1,4 +1,5 @@
-// The ranges of Georgia prepared for the mountains game (tool/features/build_ranges.py).
+// The ranges of Georgia prepared for the mountains game (tool/features/build_ranges.py and
+// build_drawn_ranges.py).
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,13 +13,20 @@ const known = {
   'კავკასიონის მთავარი ქედი': (42.505, 44.455, 'ge_mtskheta_mtianeti'), // the Cross Pass
   'რაჭის ქედი': (42.45, 43.10, 'ge_racha_lechkhumi_and_kvemo_svaneti'), // above Nikortsminda
   'სვანეთის ქედი': (42.92, 42.93, 'ge_samegrelo_upper_svaneti'), // Laila
+  'მესხეთის ქედი': (41.83, 42.87, 'ge_imereti'), // the Zekari Pass
+  'თრიალეთის ქედი': (41.69, 43.52, 'ge_samtskhe_javakheti'), // the Tskhratskaro Pass
+  'ლიხის ქედი': (42.06, 43.49, 'ge_imereti'), // the Rikoti Pass
+  'ცივ-გომბორის ქედი': (41.86, 45.28, 'ge_kakheti'), // the Gombori Pass
+  'არსიანის ქედი': (41.63, 42.52, 'ge_adjara'), // the Goderdzi Pass
   'სამსრის ქედი': (41.50, 43.65, 'ge_samtskhe_javakheti'), // between Abuli and Samsari
 };
 
 void main() {
   final file = File('assets/features/ge_ranges.json');
   final data = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-  final ranges = parsePeaks(file.readAsStringSync());
+  final drawnFile = File('assets/features/ge_ranges_drawn.json');
+  final drawn = parsePeaks(drawnFile.readAsStringSync());
+  final ranges = [...parsePeaks(file.readAsStringSync()), ...drawn];
   final units = parseGeoUnits(File('assets/ge_units.json').readAsStringSync());
   const metres = Distance();
   double nearest(Peak r, LatLng at) =>
@@ -29,6 +37,16 @@ void main() {
     expect(source['licence'], 'ODbL 1.0');
     expect(source['attribution'], '© OpenStreetMap contributors');
     expect(source['changes'], isNotEmpty);
+  });
+
+  test('the ranges drawn for GeoClass are a file of their own, with nothing from OpenStreetMap', () {
+    expect(drawnFile.readAsStringSync(), isNot(contains('OpenStreetMap')));
+    expect((jsonDecode(drawnFile.readAsStringSync()) as Map)['sources'], hasLength(1));
+    expect(drawn.every((r) => r.id.startsWith('rd-') && r.lines.length == 1), isTrue);
+    // These wait for the owner's check.
+    for (final name in ['ერუშეთის', 'ლოქის', 'ალევის', 'ხარულის', 'ჩხალთის']) {
+      expect(ranges.map((r) => r.ka), isNot(contains('$name ქედი')));
+    }
   });
 
   test('a name is Georgian, whole and on one range only', () {
@@ -89,6 +107,6 @@ void main() {
 
   test('enough well-known ones for a game, and small enough to come with the app', () {
     expect(ranges.where((r) => r.level == 1).length, greaterThanOrEqualTo(5));
-    expect(file.lengthSync(), lessThan(100 * 1024));
+    expect(file.lengthSync() + drawnFile.lengthSync(), lessThan(100 * 1024));
   });
 }

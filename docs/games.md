@@ -260,7 +260,7 @@ A glacier is an area, mapped in 2019 or 2020; its outline is never shown without
 
 A range is a line, never a point. In *Names on the map* the lines are on the map under their numbers, and the one whose number is pressed stands out. *From memory*, a touch anywhere along the line counts, with the same distances as for a summit. With drawing turned on, half of the points for the place of a range over 20 km are for its line (`worker/src/games/range_shape.ts`): 2PR / (P + R), where P is the share of the drawn line that is by the range and R the share of the range that is by the drawn line, both within 5 km, or a sixth of the length of a shorter range. So neither a short piece nor a line across the map earns everything; the direction does not matter. The whole range is expected, even where it leaves the chosen region. The word "range" ("ქედი") does not matter in a name.
 
-The list of ranges is not complete: only 37 have a line with a Georgian name in OpenStreetMap, and large ones such as the Meskheti and Trialeti ranges are missing. The setup page says so.
+The list of ranges is not complete: 37 have a line with a Georgian name in OpenStreetMap (`ge_ranges.json`), and 14 more, such as the Meskheti and Trialeti, are approximate lines computed along the crest of SRTM relief (`ge_ranges_drawn.json`, not from another map). Five wait for the owner's check. The setup page says so.
 
 The map without names comes with the app, `assets/features/ge_relief.pack` (zoom 6 to 10, 1.3 MB). To make it again:
 

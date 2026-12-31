@@ -4,6 +4,7 @@ import glacierNames from '../../assets/features/ge_glacier_names.json';
 import glacierData from '../../assets/features/ge_glaciers.json';
 import data from '../../assets/features/ge_peaks.json';
 import rangeData from '../../assets/features/ge_ranges.json';
+import drawnRanges from '../../assets/features/ge_ranges_drawn.json';
 import { mountains as game, placeShare } from '../src/games/mountains';
 import type { GameModule } from '../src/games/types';
 import { nameKey, romanised, sameButOneLetter } from '../src/games/feature_names';
@@ -379,6 +380,18 @@ describe('ranges', () => {
       expect(r.answer.items[0]).toMatchObject({ kind: 'range', peak: { ka: main, kind: 'range' } });
     }
     expect((await grade(s, { items: [{ ...on(racha), name: 'სვანეთის ქედი' }] })).score).toBeLessThan(51);
+  });
+  it('those drawn for GeoClass too, wherever the line runs and in either language', async () => {
+    const s = make(lines({ draw: true }));
+    for (const r of drawnRanges.features) {
+      const [line] = r.lines;
+      const outline = Array.from({ length: 30 }, (_, i) => line[Math.round((i * (line.length - 1)) / 29)]);
+      for (const name of [r.name.ka, r.name.en, ...r.also]) {
+        const done = await grade(s, { items: [{ lon: line[0][0], lat: line[0][1], name, outline }] });
+        expect(done.score, name).toBeGreaterThanOrEqual(95);
+        expect(done.answer.items[0].peak.ka, name).toBe(r.name.ka);
+      }
+    }
   });
   it('all three kinds together are told apart', async () => {
     const s = make(lines({ what: ['ranges', 'glaciers', 'peaks'], count: 2 }));

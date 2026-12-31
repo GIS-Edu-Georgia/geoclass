@@ -6,15 +6,17 @@
 |---|---|
 | `assets/features/ge_peaks.json` | 918 მწვერვალი; ODbL 1.0, © OpenStreetMap contributors |
 | `docs/mountains-peaks-review.xlsx` | მფლობელის გადასამოწმებელი ცხრილი |
-| `tool/features/build_peaks.py` | ორივეს აწყობს |
+| `tool/features/build_peaks.py` | `ge_ranges.json`-სა და ცხრილს აწყობს |
 | `assets/features/ge_glaciers.json` | მყინვარების კონტურები, 2019–2020 წ.; CC BY 4.0, Tielidze და სხვ., 2021 |
 | `assets/features/ge_glacier_names.json` | მათი სახელები; ODbL 1.0, © OpenStreetMap contributors |
 | `docs/mountains-glaciers-review.xlsx` | მფლობელის გადასამოწმებელი ცხრილი |
 | `tool/features/build_glaciers.py` | სამივეს აწყობს |
 | `assets/features/ge_ranges.json` | 37 ქედის ხაზი და სახელი; ODbL 1.0, © OpenStreetMap contributors |
+| `assets/features/ge_ranges_drawn.json` | კიდევ 14 ქედი: GeoClass-ისთვის დახაზული მიახლოებითი ხაზები SRTM რელიეფის მიხედვით; OSM-იდან არ არის და მისი ლიცენზია მასზე არ ვრცელდება |
+| `tool/features/build_drawn_ranges.py` | მას აწყობს QGIS-ის ფენიდან |
 | `docs/mountains-ranges-review.xlsx` | მფლობელის გადასამოწმებელი ცხრილი |
 | `tool/features/build_ranges.py` | ორივეს აწყობს |
-| `tool/features/decisions.py` | ხელით მიღებული არჩევანი: 33 ცნობილი მწვერვალი, 17 ცნობილი მყინვარი, 7 ცნობილი ქედი, დამატებითი სახელები, გასარკვევი და საძიებელი ქედები. ჯერ შემოთავაზებაა |
+| `tool/features/decisions.py` | ხელით მიღებული არჩევანი: 33 ცნობილი მწვერვალი, 17 ცნობილი მყინვარი, 7 ცნობილი ქედი, 14 დახაზული ქედი, დამატებითი სახელები, გასარკვევი და საძიებელი ქედები. ჯერ შემოთავაზებაა |
 
 ## წესები
 
@@ -44,7 +46,8 @@
 - მხარეების საზღვარი, რომელიც შეცდომით ქედად არის მონიშნული, არ შედის.
 - SRTM-ით მოწმდება, მიჰყვება თუ არა ხაზი თხემს: ხაზის წერტილი ორივე მხარეს 1 კმ-ზე მდებარე რელიეფზე მაღლა უნდა იყოს. ყველაზე დაბალი შედეგი რაჭის ქედს აქვს (66%), შემდეგ სამსრისას (74%); ეს ორი რუკაზე განსაკუთრებით შესამოწმებელია.
 - `level`: 1 ცნობილი (7), 2 ათი კმ-დან (14), 3 დანარჩენი (16).
-- დიდი ქედები, რომელთა ქართულსახელიანი ხაზი OSM-ში არ არის, ცხრილის მე-4 ფურცელზეა. სია ზოგადი ცოდნით არის შედგენილი და შესამოწმებელია; თამაშში მისგან არაფერი შედის.
+- დიდი ქედები, რომელთა ქართულსახელიანი ხაზი OSM-ში არ არის, ცხრილის მე-4 ფურცელზეა (19). სია ზოგადი ცოდნით არის შედგენილი.
+- მფლობელის გადაწყვეტილებით (2026-12-31) მათი ხაზები დაიხაზა: თხემი SRTM-იდან არის გამოთვლილი და მოგლუვებული, სხვა რუკიდან არაფერია გადახატული. სახელი, სავარაუდო მდებარეობა და ბოლოები ზოგადი ცოდნითაა. თამაშში 14 შედის (სია: `DRAWN_RANGES`). ხუთი მფლობელის შემოწმებას ელოდება: ერუშეთის, ლოქის, ალევის, ხარულისა და ჩხალთის.
 
 ## ხელახლა აწყობა
 
@@ -58,6 +61,7 @@ python3 tool/features/build_glaciers.py CAU_GLAC_GEO_2020.shp georgia.osm.pbf re
 
 ```bash
 python3 tool/features/build_ranges.py georgia.osm.pbf hgt_dir review.fods
+python3 tool/features/build_drawn_ranges.py ranges.gpkg hgt_dir
 ```
 
 ```bash

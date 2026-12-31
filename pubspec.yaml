@@ -109,6 +109,8 @@ flutter:
     - assets/features/ge_glacier_names.json
     # And its ranges (build_ranges.py).
     - assets/features/ge_ranges.json
+    # The ranges drawn for GeoClass, in a file of their own for the licence (build_drawn_ranges.py).
+    - assets/features/ge_ranges_drawn.json
     - assets/features/ge_relief.pack
     # GeoClass's own licence, shown from the rights page (lib/rights_page.dart).
     - LICENSE
