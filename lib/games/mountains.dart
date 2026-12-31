@@ -8,7 +8,8 @@ import '../mountains/mountains_setup_page.dart';
 import '../settings.dart';
 import 'game.dart';
 
-/// Mountains of Georgia: names put to their places on a map without names, or summits shown and named from memory.
+/// Mountains of Georgia: names put to their places on a map without names, or summits, glaciers and ranges shown and named
+/// from memory.
 class MountainsGame extends GameModule {
   const MountainsGame();
 

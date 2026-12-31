@@ -6,7 +6,36 @@ import 'package:latlong2/latlong.dart';
 
 import '../l10n.dart';
 
-/// A summit from assets/features/ge_peaks.json or a glacier from ge_glaciers.json, or one the server sent.
+/// What a place can be; the session's settings say "peaks", "glaciers" and "ranges".
+enum PlaceKind {
+  peak,
+  glacier,
+  range;
+
+  String get many => '${name}s';
+}
+
+/// The kinds of a session from memory; one made before there were others says nothing.
+List<PlaceKind> kindsOf(Object? what) => what == null
+    ? const [PlaceKind.peak]
+    : [
+        for (final w in what as List)
+          PlaceKind.values.firstWhere((k) => k.many == w, orElse: () => throw const FormatException()),
+      ];
+
+/// The kind of a mark, as the phone or the server wrote it; a mountain says nothing.
+PlaceKind kindOf(Object? kind) => PlaceKind.values.firstWhere((k) => k.name == kind, orElse: () => PlaceKind.peak);
+
+/// "mountains, glaciers or ranges"
+String kindsText(S s, List<PlaceKind> kinds) {
+  final words = [for (final k in kinds) s['mountains_noun_${k.many}']];
+  return words.length == 1
+      ? words.single
+      : '${words.sublist(0, words.length - 1).join(', ')} ${s['mountains_or']} ${words.last}';
+}
+
+/// A summit from assets/features/ge_peaks.json, a glacier from ge_glaciers.json or a range from ge_ranges.json, or one
+/// the server sent.
 class Peak {
   final String id, ka, en;
   final LatLng at;
@@ -22,6 +51,11 @@ class Peak {
   /// A glacier's outline, in one part or more; empty for a summit.
   final List<List<LatLng>> rings;
   final double? km2;
+
+  /// A range's line, in one part or more, and its length; empty for the others and where the server only names it.
+  final List<List<LatLng>> lines;
+  final double? km;
+  final PlaceKind kind;
   const Peak(
     this.id,
     this.ka,
@@ -33,11 +67,16 @@ class Peak {
     this.year,
     this.rings = const [],
     this.km2,
+    this.lines = const [],
+    this.km,
+    this.kind = PlaceKind.peak,
   });
 
-  bool get glacier => year != null;
+  bool get glacier => kind == PlaceKind.glacier;
+  bool get range => kind == PlaceKind.range;
 
-  /// As the server writes it: `{id, ka, en, at: [lon, lat]}`, for a glacier with its year and maybe its outline.
+  /// As the server writes it: `{id, ka, en, at: [lon, lat]}`, for a glacier with its year and maybe its outline,
+  /// for a range with its kind and maybe its line.
   factory Peak.of(Map<String, dynamic> j) => Peak(
     j['id'] as String? ?? '',
     j['ka'] as String,
@@ -45,6 +84,8 @@ class Peak {
     pointOf(j['at'] as List),
     year: j['year'] as String?,
     rings: ringsOf(j['rings'] as List? ?? const []),
+    lines: ringsOf(j['lines'] as List? ?? const []),
+    kind: j['year'] != null ? PlaceKind.glacier : kindOf(j['kind']),
   );
 
   String name(String lang) => lang == 'ka' ? ka : en;
@@ -55,9 +96,10 @@ String markNote(S s, String lang, Map<String, dynamic> mark) {
   final named = mark['named'] == true, place = (mark['place'] as num? ?? 0).toDouble();
   final points = ((named ? 50 : 0) + 50 * place).round();
   final km = ((mark['m'] as num? ?? 0) / 1000).toStringAsFixed(1);
-  final kind = mark['kind'] == 'glacier' ? '_glacier' : '';
+  final what = kindOf(mark['kind']), kind = what == PlaceKind.peak ? '' : '_${what.name}';
   final drawn = switch (mark['drawn']) {
-    final num d => '. ${s.f('mountains_drawn', [(d * 100).round()])}',
+    final num d =>
+      '. ${s.f(what == PlaceKind.range ? 'mountains_drawn_range' : 'mountains_drawn', [(d * 100).round()])}',
     _ => '',
   };
   if (named) return s.f('mountains_away$kind', [km, points]) + drawn;
@@ -82,6 +124,9 @@ List<Peak> parsePeaks(String json) => [
       ((p['name'] as Map)['en'] ?? (p['name'] as Map)['ka']) as String,
       pointOf(p['at'] as List),
       metres: (p['elevationM'] as num?)?.round(),
+      lines: ringsOf(p['lines'] as List? ?? const []),
+      km: (p['lengthKm'] as num?)?.toDouble(),
+      kind: kindOf(p['kind']),
       level: (p['level'] as num).toInt(),
       regions: (p['regions'] as List).cast<String>(),
     ),
@@ -90,6 +135,10 @@ List<Peak> parsePeaks(String json) => [
 Future<List<Peak>>? _loading;
 Future<List<Peak>> loadPeaks() =>
     _loading ??= rootBundle.loadString('assets/features/ge_peaks.json', cache: false).then(parsePeaks);
+
+Future<List<Peak>>? _loadingRanges;
+Future<List<Peak>> loadRanges() =>
+    _loadingRanges ??= rootBundle.loadString('assets/features/ge_ranges.json', cache: false).then(parsePeaks);
 
 /// The outlines and the names are two files, since they are from two sources under two licences.
 List<Peak> parseGlaciers(String outlines, String names) {
@@ -107,6 +156,7 @@ List<Peak> parseGlaciers(String outlines, String names) {
           year: g['observed'] as String,
           rings: ringsOf(g['rings'] as List),
           km2: (g['areaKm2'] as num).toDouble(),
+          kind: PlaceKind.glacier,
         ),
   ];
 }
@@ -120,11 +170,16 @@ Future<List<Peak>> loadGlaciers() => _loadingGlaciers ??= () async {
   return parseGlaciers(outlines, names);
 }();
 
-/// The outlines by glacier, for a result from memory, where the server names only the glacier. Without them the marks
-/// are still there.
-Future<Map<String, Peak>> glaciersById() async {
+/// Glaciers and ranges with their shapes, for a result from memory, where the server only names them. Without them the
+/// marks are still there.
+Future<Map<String, Peak>> shapesById(List<PlaceKind> kinds) async {
   try {
-    return {for (final g in await loadGlaciers()) g.id: g};
+    return {
+      if (kinds.contains(PlaceKind.glacier))
+        for (final g in await loadGlaciers()) g.id: g,
+      if (kinds.contains(PlaceKind.range))
+        for (final r in await loadRanges()) r.id: r,
+    };
   } on Object {
     return const {};
   }
@@ -158,19 +213,19 @@ List<Peak> pickPeaks(List<Peak> pool, int count, Random random, {List<Peak> chos
   return picked;
 }
 
-/// Of summits and glaciers together: half and half, as far as there are enough glaciers.
-List<Peak> pickBoth(List<Peak> pool, int count, Random random) {
-  final ice = pickPeaks(
-    [
-      for (final p in pool)
-        if (p.glacier) p,
-    ],
-    count ~/ 2,
-    random,
-  );
-  final summits = [
-    for (final p in pool)
-      if (!p.glacier) p,
+/// Of several kinds together: as many of each, as far as there are enough; the ranges, the fewest, first.
+List<Peak> pickMixed(List<Peak> pool, int count, Random random) {
+  final kinds = [
+    for (final k in PlaceKind.values.reversed)
+      if (pool.any((p) => p.kind == k)) k,
   ];
-  return [...ice, ...pickPeaks(summits, count - ice.length, random, chosen: ice)];
+  final picked = <Peak>[];
+  for (final (i, kind) in kinds.indexed) {
+    final own = [
+      for (final p in pool)
+        if (p.kind == kind) p,
+    ];
+    picked.addAll(pickPeaks(own, (count - picked.length) ~/ (kinds.length - i), random, chosen: picked));
+  }
+  return picked;
 }

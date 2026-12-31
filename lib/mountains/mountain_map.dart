@@ -7,6 +7,7 @@ import '../geo_map.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../state_border.dart';
+import '../timelapse/frame_map.dart' show outlineLayer;
 import 'peaks.dart';
 import 'relief_tiles.dart';
 
@@ -145,8 +146,39 @@ Widget glacierLayer(Iterable<List<List<LatLng>>> glaciers, {Color colour = const
   ],
 );
 
+/// The lines of ranges; [chosen] is the one whose number is pressed, since near lines may meet.
+Widget rangeLayer(
+  Iterable<List<List<LatLng>>> ranges, {
+  List<List<LatLng>>? chosen,
+  Color colour = const Color(0xFF9C2F00),
+}) => PolylineLayer(
+  polylines: [
+    for (final lines in ranges)
+      for (final line in lines)
+        Polyline(
+          points: line,
+          color: colour,
+          strokeWidth: identical(lines, chosen) ? 7 : 4,
+          borderColor: identical(lines, chosen) ? const Color(0xFFFFC107) : Colors.white,
+          borderStrokeWidth: identical(lines, chosen) ? 3 : 1.5,
+        ),
+  ],
+);
+
+/// What a student drew: an area for a glacier, a line for a range.
+Widget drawnLayer(PlaceKind kind, List<LatLng> points, Color colour) => kind == PlaceKind.range
+    ? PolylineLayer(
+        polylines: [Polyline(points: points, color: colour, strokeWidth: 3)],
+      )
+    : outlineLayer([points], colour);
+
 /// The sign of a named place on a result.
-IconData signOf(Peak p) => p.glacier ? Icons.ac_unit : Icons.landscape;
+IconData signOf(Peak p) => signOfKind(p.kind);
+IconData signOfKind(PlaceKind kind) => switch (kind) {
+  PlaceKind.peak => Icons.landscape,
+  PlaceKind.glacier => Icons.ac_unit,
+  PlaceKind.range => Icons.timeline,
+};
 
 /// The colours of right and wrong on the light map, the same in the dark theme; a sign always stands beside them.
 const mountainRight = Color(0xFF1B7F3B), mountainWrong = Color(0xFFB3261E), mountainOpen = Color(0xFF1F4E79);

@@ -15,8 +15,8 @@ import '../timelapse/frame_map.dart' show draftLayers, outlineLayer;
 import 'mountain_map.dart';
 import 'peaks.dart';
 
-/// A summit or glacier the student showed and named from memory; a glacier maybe with its outline drawn.
-typedef Mark = ({LatLng at, String name, bool glacier, List<LatLng>? outline});
+/// A summit, glacier or range the student showed and named from memory; the last two maybe drawn as well.
+typedef Mark = ({LatLng at, String name, PlaceKind kind, List<LatLng>? outline});
 
 /// As the server's: points of one outline, and of all in an answer.
 const maxRing = 30, maxOutlines = 200;
@@ -45,15 +45,18 @@ class _MountainsPlayState extends State<MountainsPlay> {
   int _count = 0;
   String? _region, _regionName;
 
-  /// From memory: peaks, glaciers or both, and whether big glaciers are drawn too.
-  String _what = 'peaks';
+  /// From memory: which kinds, and whether big glaciers and long ranges are drawn too.
+  List<PlaceKind> _what = const [PlaceKind.peak];
   bool _draw = false;
 
   /// Names to places: the glaciers among the places, by the number of their place.
   Map<int, ({String year, List<List<LatLng>> rings})> _areas = const {};
 
+  /// The ranges among them in the same way.
+  Map<int, List<List<LatLng>>> _ridges = const {};
+
   /// For the result from memory.
-  Map<String, Peak> _glaciers = const {};
+  Map<String, Peak> _shapes = const {};
 
   // The answer so far.
   List<int?> _pairs = const []; // the name at each place
@@ -66,7 +69,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
   // What is being done right now.
   int? _name, _spot;
   LatLng? _pending;
-  bool _glacier = false; // what the pending mark is
+  PlaceKind _kind = PlaceKind.peak; // what the pending mark is
 
   /// The mark whose outline is being drawn, and its points so far.
   int? _drawing;
@@ -79,6 +82,9 @@ class _MountainsPlayState extends State<MountainsPlay> {
   String get _key => 'progress_${widget.ctx.token}';
   String _nameOf(int i) => lang == 'ka' ? _names[i].ka : _names[i].en;
   int get _filled => _match ? _pairs.nonNulls.length : _marks.length;
+
+  /// The places with the whole lines of the ranges, so that none runs off the map.
+  List<LatLng> get _shown => [..._spots, for (final lines in _ridges.values) ...lines.expand((l) => l)];
   int get _whole => _match ? _spots.length : _count;
 
   @override
@@ -101,14 +107,17 @@ class _MountainsPlayState extends State<MountainsPlay> {
           for (final a in (st['areas'] as List? ?? const []).cast<Map<String, dynamic>>())
             (a['i'] as num).toInt(): (year: a['year'] as String, rings: ringsOf(a['rings'] as List)),
         };
+        _ridges = {
+          for (final r in (st['ridges'] as List? ?? const []).cast<Map<String, dynamic>>())
+            (r['i'] as num).toInt(): ringsOf(r['lines'] as List),
+        };
         _pairs = List.filled(_spots.length, null);
       } else {
         _count = (st['count'] as num).toInt();
         _region = st['region'] as String?;
-        _what = st['what'] as String? ?? 'peaks';
+        _what = kindsOf(st['what']);
         _draw = st['draw'] == true;
-        if (!const ['peaks', 'glaciers', 'both'].contains(_what)) throw const FormatException();
-        _glacier = _what == 'glaciers';
+        _kind = _what.first;
       }
     } on Object {
       _bad = true;
@@ -140,7 +149,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
                 (
                   at: LatLng((m['lat'] as num).toDouble(), (m['lon'] as num).toDouble()),
                   name: m['name'] as String,
-                  glacier: m['kind'] == 'glacier',
+                  kind: kindOf(m['kind']),
                   outline: m['outline'] == null ? null : ringsOf([m['outline']]).single,
                 ),
             ]);
@@ -155,9 +164,9 @@ class _MountainsPlayState extends State<MountainsPlay> {
     if (!mounted) return;
     setState(() => _ready = true);
     _send();
-    if (!_match && _what != 'peaks') {
-      final glaciers = await glaciersById();
-      if (mounted) setState(() => _glaciers = glaciers);
+    if (!_match) {
+      final shapes = await shapesById(_what);
+      if (mounted) setState(() => _shapes = shapes);
     }
     if (_region != null) {
       try {
@@ -175,7 +184,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
         'lat': m.at.latitude,
         'lon': m.at.longitude,
         'name': m.name,
-        if (m.glacier) 'kind': 'glacier',
+        if (m.kind != PlaceKind.peak) 'kind': m.kind.name,
         if (m.outline case final ring?) 'outline': [for (final p in ring) _short(p)],
       },
   ];
@@ -385,7 +394,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
   int get _drawnPoints => _marks.fold(0, (n, m) => n + (m.outline?.length ?? 0));
 
   void _startDrawing(int i) => setState(() {
-    _marks[i] = (at: _marks[i].at, name: _marks[i].name, glacier: true, outline: null);
+    _marks[i] = (at: _marks[i].at, name: _marks[i].name, kind: _marks[i].kind, outline: null);
     _drawing = i;
     _ring = const [];
     _pending = _error = null;
@@ -394,7 +403,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
   void _stopDrawing({required bool keep}) {
     final i = _drawing!, m = _marks[i];
     setState(() {
-      if (keep) _marks[i] = (at: m.at, name: m.name, glacier: true, outline: _ring);
+      if (keep) _marks[i] = (at: m.at, name: m.name, kind: m.kind, outline: _ring);
       _drawing = _error = null;
       _ring = const [];
     });
@@ -428,7 +437,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
     final at = _pending, name = _typed.text.trim();
     if (at == null || name.isEmpty) return;
     setState(() {
-      _marks.add((at: at, name: name, glacier: _glacier, outline: null));
+      _marks.add((at: at, name: name, kind: _kind, outline: null));
       _pending = null;
       _typed.clear();
     });
@@ -454,14 +463,16 @@ class _MountainsPlayState extends State<MountainsPlay> {
   List<Widget> _layers() => _match
       ? [
           glacierLayer([for (final a in _areas.values) a.rings]),
+          rangeLayer(_ridges.values, chosen: _ridges[_spot]),
           MarkerLayer(markers: _spotMarkers()),
         ]
       : [
           for (final m in _marks)
-            if (m.outline case final ring?) outlineLayer([ring], const Color(0xFF5E35B1)),
+            if (m.outline case final ring?) drawnLayer(m.kind, ring, const Color(0xFF5E35B1)),
           MarkerLayer(markers: _markMarkers()),
           if (_drawing != null) ...[
-            if (_ring.length > 2) outlineLayer([_ring], mountainOpen, width: 1),
+            if (_ring.length > 2 && _marks[_drawing!].kind == PlaceKind.glacier)
+              outlineLayer([_ring], mountainOpen, width: 1),
             ...draftLayers(_ring, mountainOpen),
           ],
         ];
@@ -479,12 +490,17 @@ class _MountainsPlayState extends State<MountainsPlay> {
         )
       : _Strip(children: [for (var i = 0; i < count; i++) item(i)]);
 
+  /// A range is drawn from end to end, a glacier around.
+  static String _drawText(String key, Mark m) => m.kind == PlaceKind.range ? '${key}_range' : key;
+
   Widget _task(TextTheme text) {
     if (!_match) {
       if (_drawing case final i?) {
-        return Live(child: Text(s.f('mountains_draw_do', [_marks[i].name]), style: text.titleMedium));
+        return Live(
+          child: Text(s.f(_drawText('mountains_draw_do', _marks[i]), [_marks[i].name]), style: text.titleMedium),
+        );
       }
-      final where = _regionName, what = s['mountains_noun_$_what'];
+      final where = _regionName, what = kindsText(s, _what);
       final task = Text(
         where == null
             ? s.f('mountains_do_recall', [_count, what])
@@ -498,7 +514,13 @@ class _MountainsPlayState extends State<MountainsPlay> {
               children: [
                 task,
                 const SizedBox(height: 4),
-                Text(s['mountains_draw_too'], style: text.bodyMedium),
+                Text(
+                  [
+                    if (_what.contains(PlaceKind.glacier)) s['mountains_draw_too'],
+                    if (_what.contains(PlaceKind.range)) s['mountains_draw_too_range'],
+                  ].join(' '),
+                  style: text.bodyMedium,
+                ),
               ],
             );
     }
@@ -541,7 +563,9 @@ class _MountainsPlayState extends State<MountainsPlay> {
       children: [
         FilledButton.icon(
           key: const Key('mountains_draw_done'),
-          onPressed: _ring.length < 3 ? null : () => _stopDrawing(keep: true),
+          onPressed: _ring.length < (_marks[_drawing!].kind == PlaceKind.range ? 2 : 3)
+              ? null
+              : () => _stopDrawing(keep: true),
           icon: const Icon(Icons.check),
           label: Text(s['mountains_draw_done']),
         ),
@@ -566,18 +590,19 @@ class _MountainsPlayState extends State<MountainsPlay> {
   ];
 
   List<Widget> _recallPanel() => [
-    if (_pending != null && _what == 'both')
+    if (_pending != null && _what.length > 1)
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            for (final (kind, glacier) in const [('peak', false), ('glacier', true)])
+            for (final kind in _what)
               ChoiceChip(
-                key: Key('mountains_kind_$kind'),
-                label: Text(s['mountains_kind_$kind']),
-                selected: _glacier == glacier,
-                onSelected: (_) => setState(() => _glacier = glacier),
+                key: Key('mountains_kind_${kind.name}'),
+                label: Text(s['mountains_kind_${kind.name}']),
+                selected: _kind == kind,
+                onSelected: (_) => setState(() => _kind = kind),
               ),
           ],
         ),
@@ -597,7 +622,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
                 enableSuggestions: false, // a keyboard that knows the mountains would answer for the student
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: s[_glacier ? 'mountains_what_glacier' : 'mountains_what_name'],
+                  labelText: s[_kind == PlaceKind.peak ? 'mountains_what_name' : 'mountains_what_${_kind.name}'],
                   counterText: '',
                   border: const OutlineInputBorder(),
                 ),
@@ -631,22 +656,23 @@ class _MountainsPlayState extends State<MountainsPlay> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_what == 'both')
+                if (_what.length > 1)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Icon(
-                      _marks[i].glacier ? Icons.ac_unit : Icons.landscape,
+                      signOfKind(_marks[i].kind),
                       size: 18,
-                      semanticLabel: s[_marks[i].glacier ? 'mountains_kind_glacier' : 'mountains_kind_peak'],
+                      semanticLabel: s['mountains_kind_${_marks[i].kind.name}'],
                     ),
                   ),
                 Flexible(child: Text('${i + 1}. ${_marks[i].name}')),
-                if (_draw && _marks[i].glacier)
+                if (_draw && _marks[i].kind != PlaceKind.peak)
                   IconButton(
                     key: Key('mountains_draw_$i'),
-                    tooltip: s.f(_marks[i].outline == null ? 'mountains_draw_one' : 'mountains_draw_again', [
-                      _marks[i].name,
-                    ]),
+                    tooltip: s.f(
+                      _drawText(_marks[i].outline == null ? 'mountains_draw_one' : 'mountains_draw_again', _marks[i]),
+                      [_marks[i].name],
+                    ),
                     isSelected: _marks[i].outline != null,
                     onPressed: () => _startDrawing(i),
                     icon: const Icon(Icons.draw_outlined, size: 20),
@@ -703,7 +729,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
       key: const Key('mountains_map'),
       s: s,
       map: _map,
-      fit: _spots,
+      fit: _shown,
       onTap: _match ? null : _tapMap,
       layers: _layers(),
       years: {for (final a in _areas.values) a.year},
@@ -760,7 +786,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
       key: const Key('mountains_result'),
       s: s,
       map: _map,
-      fit: _spots,
+      fit: _shown,
       layers: layers,
       years: years,
     );
@@ -794,6 +820,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
     return (
       [
         glacierLayer([for (final a in _areas.values) a.rings]),
+        rangeLayer(_ridges.values),
         MarkerLayer(
           markers: [
             for (final (i, at) in _spots.indexed)
@@ -831,16 +858,20 @@ class _MountainsPlayState extends State<MountainsPlay> {
           if (m['peak'] case final Map<String, dynamic> p) p['id'],
         for (final p in others) p.id,
       ])
-        ?_glaciers[p],
+        ?_shapes[p],
     ];
     return (
       [
         glacierLayer([for (final g in areas) g.rings]),
+        // In grey, as their dots, those the student left out.
+        rangeLayer([for (final p in others) ?_shapes[p.id]?.lines], colour: const Color(0xFF455A64)),
+        rangeLayer([
+          for (final m in items)
+            if (m['peak'] case final Map<String, dynamic> p) ?_shapes[p['id']]?.lines,
+        ]),
         for (final m in items)
           if (m['outline'] case final List<dynamic> ring)
-            outlineLayer([
-              ringsOf([ring]).single,
-            ], const Color(0xFF5E35B1)),
+            drawnLayer(kindOf(m['kind']), ringsOf([ring]).single, const Color(0xFF5E35B1)),
         _Others(others, lang),
         MarkerLayer(
           markers: [
@@ -869,7 +900,7 @@ class _MountainsPlayState extends State<MountainsPlay> {
           Text(s['mountains_others'], style: Theme.of(context).textTheme.bodyMedium),
         ],
       ],
-      {for (final g in areas) g.year!},
+      {for (final g in areas) ?g.year},
     );
   }
 }

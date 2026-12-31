@@ -8,7 +8,6 @@ import '../a11y.dart';
 import '../map_credit.dart';
 import '../nicknames.dart';
 import '../session_base.dart';
-import '../timelapse/frame_map.dart' show outlineLayer;
 import 'mountain_map.dart';
 import 'peaks.dart';
 
@@ -51,17 +50,26 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
   List<MountainRow> _rows = const [];
   bool _open = false;
 
-  /// The outlines for a session from memory: the answers name only the glacier.
-  Map<String, Peak> _glaciers = const {};
+  /// The shapes for a session from memory: the answers only name the glacier or the range.
+  Map<String, Peak> _shapes = const {};
 
   @override
   void initState() {
     super.initState();
     if (!_match && session.settings['what'] != null) {
-      glaciersById().then((g) {
-        if (mounted) setState(() => _glaciers = g);
-      });
+      _loadShapes();
     }
+  }
+
+  Future<void> _loadShapes() async {
+    final List<PlaceKind> kinds;
+    try {
+      kinds = kindsOf(session.settings['what']);
+    } on Object {
+      return; // From a newer version; the names are still there.
+    }
+    final shapes = await shapesById(kinds);
+    if (mounted) setState(() => _shapes = shapes);
   }
 
   /// Null: the class.
@@ -186,10 +194,10 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
     return all;
   }
 
-  /// The glaciers on the map: those of the session, or those the shown students named.
+  /// The glaciers and ranges on the map: those of the session, or those the shown students named.
   List<Peak> get _areas => [
-    for (final p in _match ? _spots : [for (final (p, _) in _named.values) ?_glaciers[p.id]])
-      if (p.rings.isNotEmpty) p,
+    for (final p in _match ? _spots : [for (final (p, _) in _named.values) ?_shapes[p.id]])
+      if (p.rings.isNotEmpty || p.lines.isNotEmpty) p,
   ];
 
   @override
@@ -198,6 +206,7 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
     if (_match) {
       return [
         glacierLayer([for (final p in _areas) p.rings]),
+        rangeLayer([for (final p in _areas) p.lines]),
         MarkerLayer(
           markers: [
             for (final (i, p) in _spots.indexed)
@@ -217,14 +226,13 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
     }
     return [
       glacierLayer([for (final p in _areas) p.rings]),
+      rangeLayer([for (final p in _areas) p.lines]),
       // Of one student, not of thirty over each other.
       if (_student != null)
         for (final r in shown)
           for (final i in r.items)
             if (i['outline'] case final List<dynamic> ring)
-              outlineLayer([
-                ringsOf([ring]).single,
-              ], mountainOpen),
+              drawnLayer(kindOf(i['kind']), ringsOf([ring]).single, mountainOpen),
       CircleLayer(
         circles: [
           for (final r in shown)
@@ -356,10 +364,10 @@ class _MountainsSessionPageState extends SessionPageState<MountainsSessionPage> 
               value: _open,
               onChanged: (v) => setState(() => _open = v),
             ),
-            if (_open && _areas.isNotEmpty) ...[
+            if (_open && _areas.any((p) => p.glacier)) ...[
               Text(
                 s.f('mountains_outline_year', [
-                  ({for (final p in _areas) p.year!}.toList()..sort()).join(', '),
+                  ({for (final p in _areas) ?p.year}.toList()..sort()).join(', '),
                 ]),
               ),
               const Align(alignment: Alignment.centerLeft, child: MapCredit([glacierCredit])),

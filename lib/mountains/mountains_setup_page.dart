@@ -14,7 +14,7 @@ const minMatch = 3, maxMountains = 20;
 class MountainsSetupPage extends StatefulWidget {
   final S s;
   final String lang;
-  final Future<List<Peak>> Function() loadPeaksOf, loadGlaciersOf;
+  final Future<List<Peak>> Function() loadPeaksOf, loadGlaciersOf, loadRangesOf;
   final Future<List<GeoUnit>> Function() loadRegions;
   final Random? random;
   const MountainsSetupPage({
@@ -23,6 +23,7 @@ class MountainsSetupPage extends StatefulWidget {
     required this.lang,
     this.loadPeaksOf = loadPeaks,
     this.loadGlaciersOf = loadGlaciers,
+    this.loadRangesOf = loadRanges,
     this.loadRegions = MountainsSetupPage._regions,
     this.random,
   });
@@ -41,8 +42,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
 
   bool _match = true, _drag = true, _show = true, _typos = false, _draw = false;
 
-  /// peaks, glaciers or both
-  String _what = 'peaks';
+  final _what = {PlaceKind.peak};
   String? _region;
   int _pool = 1, _count = 10, _marks = 5;
   String _near = 'normal', _map = 'plain';
@@ -59,14 +59,15 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
-      final (peaks, glaciers, regions) = await (
+      final (peaks, glaciers, ranges, regions) = await (
         widget.loadPeaksOf(),
         widget.loadGlaciersOf(),
+        widget.loadRangesOf(),
         widget.loadRegions(),
       ).wait;
       if (!mounted) return;
       setState(() {
-        _everything = [...peaks, ...glaciers];
+        _everything = [...peaks, ...glaciers, ...ranges];
         _allRegions = regions;
         _pick();
       });
@@ -77,7 +78,7 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
 
   List<Peak> get _all => [
     for (final p in _everything!)
-      if (_what == 'both' || p.glacier == (_what == 'glaciers')) p,
+      if (_what.contains(p.kind)) p,
   ];
 
   /// Not a region with two summits: neither game can be made of it.
@@ -88,7 +89,10 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
   List<Peak> get _from => peaksIn(_all, _region, _pool);
   int get _inRegion => peaksIn(_all, _region, 3).length;
 
-  void _pick() => _chosen = _what == 'both' ? pickBoth(_from, _count, _random) : pickPeaks(_from, _count, _random);
+  /// Glaciers and ranges can be drawn, summits not.
+  bool get _drawable => _what.any((k) => k != PlaceKind.peak);
+
+  void _pick() => _chosen = pickMixed(_from, _count, _random);
 
   /// Another area or other things in it: go as far down the list as the game needs, and pick again.
   void _rescope() {
@@ -123,7 +127,13 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
         'count': _marks,
         'level': _near,
         'typos': _typos,
-        if (_what != 'peaks') ...{'what': _what, 'draw': _draw},
+        if (_drawable) ...{
+          'what': [
+            for (final k in PlaceKind.values)
+              if (_what.contains(k)) k.many,
+          ],
+          'draw': _draw,
+        },
       },
     },
   });
@@ -148,11 +158,11 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
         ],
       );
 
-  Widget _switch(String key, bool value, void Function(bool) set) => SwitchListTile(
+  Widget _switch(String key, bool value, void Function(bool) set, {String? title, String? hint}) => SwitchListTile(
     key: Key('mountains_$key'),
     contentPadding: EdgeInsets.zero,
-    title: Text(s['mountains_$key']),
-    subtitle: Text(s['mountains_${key}_hint']),
+    title: Text(title ?? s['mountains_$key']),
+    subtitle: Text(hint ?? s['mountains_${key}_hint']),
     value: value,
     onChanged: (v) => setState(() => set(v)),
   );
@@ -254,14 +264,27 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
     const SizedBox(height: 8),
     Text(
       [
-        if (_what != 'glaciers') s['mountains_near_$_near'],
-        if (_what != 'peaks') s['mountains_near_glacier_$_near'],
+        if (_what.contains(PlaceKind.peak)) s['mountains_near_$_near'],
+        if (_what.contains(PlaceKind.glacier)) s['mountains_near_glacier_$_near'],
+        if (_what.contains(PlaceKind.range)) s['mountains_near_range_$_near'],
       ].join(' '),
       style: text.bodyMedium,
     ),
     const SizedBox(height: 8),
     _switch('typos', _typos, (v) => _typos = v),
-    if (_what != 'peaks') _switch('draw', _draw, (v) => _draw = v),
+    if (_drawable)
+      _switch(
+        'draw',
+        _draw,
+        (v) => _draw = v,
+        title: !_what.contains(PlaceKind.range)
+            ? null
+            : s[_what.contains(PlaceKind.glacier) ? 'mountains_draw_both' : 'mountains_draw_range'],
+        hint: [
+          if (_what.contains(PlaceKind.glacier)) s['mountains_draw_hint'],
+          if (_what.contains(PlaceKind.range)) s['mountains_draw_hint_range'],
+        ].join(' '),
+      ),
   ];
 
   @override
@@ -315,16 +338,24 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                     const SizedBox(height: 8),
                     Text(s['mountains_sight'], style: text.bodySmall),
                     _title('mountains_what'),
-                    _chips(
-                      'what',
-                      {
-                        for (final w in const ['peaks', 'glaciers', 'both']) w: s['mountains_what_$w'],
-                      },
-                      _what,
-                      (v) {
-                        _what = v;
-                        _rescope();
-                      },
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final k in PlaceKind.values)
+                          FilterChip(
+                            key: Key('mountains_what_${k.many}'),
+                            label: Text(s['mountains_what_${k.many}']),
+                            selected: _what.contains(k),
+                            // Something has to be on the map.
+                            onSelected: _what.length == 1 && _what.contains(k)
+                                ? null
+                                : (on) => setState(() {
+                                    on ? _what.add(k) : _what.remove(k);
+                                    _rescope();
+                                  }),
+                          ),
+                      ],
                     ),
                     _title('mountains_region'),
                     _regionChoice(),
@@ -342,8 +373,9 @@ class _MountainsSetupPageState extends State<MountainsSetupPage> {
                     const SizedBox(height: 8),
                     _switch('show', _show, (v) => _show = v),
                     const SizedBox(height: 8),
-                    if (_what != 'glaciers') Text(s['mountains_data_note'], style: text.bodySmall),
-                    if (_what != 'peaks') Text(s['mountains_data_glaciers'], style: text.bodySmall),
+                    if (_what.contains(PlaceKind.peak)) Text(s['mountains_data_note'], style: text.bodySmall),
+                    if (_what.contains(PlaceKind.glacier)) Text(s['mountains_data_glaciers'], style: text.bodySmall),
+                    if (_what.contains(PlaceKind.range)) Text(s['mountains_data_ranges'], style: text.bodySmall),
                   ],
                 ),
               ),
@@ -364,14 +396,12 @@ class PeakPicker extends StatefulWidget {
 }
 
 class _PeakPickerState extends State<PeakPicker> {
-  // The summits by height, then the glaciers by size.
+  // The summits by height, then the glaciers by size and the ranges by length.
   late final _sorted = [...widget.peaks]
     ..sort(
-      (a, b) => a.glacier != b.glacier
-          ? (a.glacier ? 1 : -1)
-          : a.glacier
-          ? b.km2!.compareTo(a.km2!)
-          : (b.metres ?? 0).compareTo(a.metres ?? 0),
+      (a, b) => a.kind != b.kind
+          ? a.kind.index - b.kind.index
+          : (b.metres ?? b.km2 ?? b.km ?? 0).compareTo(a.metres ?? a.km2 ?? a.km ?? 0),
     );
   late final _picked = {for (final p in widget.chosen) p.id: p};
   String _query = '';
@@ -444,6 +474,7 @@ class _PeakPickerState extends State<PeakPicker> {
                         [
                           if (p.metres != null) s.f('mountains_metres', [p.metres]),
                           if (p.glacier) s.f('mountains_area', [p.km2!.toStringAsFixed(1), p.year]),
+                          if (p.range) s.f('mountains_length', [p.km!.round()]),
                           if (twin) s['mountains_twin'],
                         ].join(' · '),
                       ),

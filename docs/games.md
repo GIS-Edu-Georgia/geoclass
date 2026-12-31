@@ -250,18 +250,22 @@ The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelaps
 
 ## Mountains of Georgia
 
-Stage 3 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits and glaciers, not published yet. Ranges come later. The teacher chooses mountains, glaciers or both together.
+Stage 4 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits, glaciers and ranges, not published yet. The teacher chooses any of the three or several together.
 
 Two ways to play. *Names on the map*: 3 to 20 numbered places on the map and their names in mixed order. A name is put to its place by tapping (always) or also by dragging (the teacher chooses). *From memory*: an empty map; the student marks summits and writes their names. Any of the 918 summits in the chosen area counts, not only the well-known ones.
 
 The Worker scores the answer (`worker/src/games/mountains.ts`); a phone gets the places and the names, not which is which. The whole answer is sent once and the first one counts. *Names on the map*: the share of right names. *From memory*: half for the name and half for the place, which falls from full to nothing between 2 and 15 km (easy 5 and 30, hard 1 and 8). With a wrong name the points for the place stay, but only near a well-known summit: with all 918 of them any tap in the mountains would be near one. Of two summits with one name, the nearer to the mark is meant, and none counts twice. Letter case, spaces, the word "mount" and Georgian in Latin letters do not matter (`worker/src/games/feature_names.ts`); one wrong letter passes only if the teacher allows it.
 
+A glacier is an area, mapped in 2019 or 2020; its outline is never shown without the year, since glaciers shrink. In *Names on the map* the outlines are on the map under their numbers. *From memory*, a touch inside the outline or up to 500 m from its edge earns all the points for the place, which fall to nothing at the same distance as for a summit. When several kinds are in the session the student says which one a mark is, so "Ushba" the summit and "Ushba" the glacier are told apart. The word "glacier" does not matter, nor whether the name is in the genitive ("ადიში", "ადიშის"). If the teacher turns on *Drawing big glaciers*, half of the points for the place of a glacier over 5 km² are for its outline, up to 30 points drawn by the student: overlap (IoU) of a half earns them all, a tenth nothing. The outlines and the names are two files under two licences; see [mountains-data.md](mountains-data.md).
+
+A range is a line, never a point. In *Names on the map* the lines are on the map under their numbers, and the one whose number is pressed stands out. *From memory*, a touch anywhere along the line counts, with the same distances as for a summit. With drawing turned on, half of the points for the place of a range over 20 km are for its line (`worker/src/games/range_shape.ts`): 2PR / (P + R), where P is the share of the drawn line that is by the range and R the share of the range that is by the drawn line, both within 5 km, or a sixth of the length of a shorter range. So neither a short piece nor a line across the map earns everything; the direction does not matter. The whole range is expected, even where it leaves the chosen region. The word "range" ("ქედი") does not matter in a name.
+
+The list of ranges is not complete: only 37 have a line with a Georgian name in OpenStreetMap, and large ones such as the Meskheti and Trialeti ranges are missing. The setup page says so.
+
 The map without names comes with the app, `assets/features/ge_relief.pack` (zoom 6 to 10, 1.3 MB). To make it again:
 
 ```sh
 python3 tool/tiles/build_tiles.py <work dir> <dir with SRTM .hgt files> <tiles dir> --zooms 6-10 --plain
-A glacier is an area, mapped in 2019 or 2020; its outline is never shown without the year, since glaciers shrink. In *Names on the map* the outlines are on the map under their numbers. *From memory*, a touch inside the outline or up to 500 m from its edge earns all the points for the place, which fall to nothing at the same distance as for a summit. When both kinds are in the session the student says which one a mark is, so "Ushba" the summit and "Ushba" the glacier are told apart. The word "glacier" does not matter, nor whether the name is in the genitive ("ადიში", "ადიშის"). If the teacher turns on *Drawing big glaciers*, half of the points for the place of a glacier over 5 km² are for its outline, up to 30 points drawn by the student: overlap (IoU) of a half earns them all, a tenth nothing. The outlines and the names are two files under two licences; see [mountains-data.md](mountains-data.md).
-
 python3 tool/features/pack_relief.py <tiles dir> assets/features/ge_relief.pack
 ```
 

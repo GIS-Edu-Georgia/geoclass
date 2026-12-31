@@ -16,6 +16,7 @@ The full credit lines are in the README section "Data and credits".
 | Peaks of Georgia, © OpenStreetMap contributors (changed: chosen, names tidied) | `assets/features/ge_peaks.json`, `docs/mountains-peaks-review.xlsx` | ODbL 1.0 |
 | Outlines of glaciers of Georgia in 2019 and 2020: Tielidze, L., Nosenko, G., Khromova, T., Paul, F. (2021), *Glacier inventory for the Greater Caucasus (2000-2020)*, [doi:10.5281/zenodo.5116329](https://doi.org/10.5281/zenodo.5116329) (changed: chosen, simplified, small parts and rocks inside left out) | `assets/features/ge_glaciers.json` | CC BY 4.0 |
 | Names of those glaciers, © OpenStreetMap contributors (changed: chosen, other forms added) | `assets/features/ge_glacier_names.json`, `docs/mountains-glaciers-review.xlsx` | ODbL 1.0 |
+| Mountain ranges of Georgia, © OpenStreetMap contributors (changed: chosen, parts joined, lines simplified, other forms of the names added) | `assets/features/ge_ranges.json`, `docs/mountains-ranges-review.xlsx` | ODbL 1.0 |
 | Relief of Georgia without names: rivers and lakes © OpenStreetMap contributors, heights from SRTM (NASA, public domain) | `assets/features/ge_relief.pack` | ODbL 1.0 |
 | Country outlines, Natural Earth | `assets/world.json`, part of `assets/plates.json` | Public domain |
 | Places, GeoNames | `assets/places.txt` | CC BY 4.0 |
