@@ -112,7 +112,12 @@ const rightsTexts = <String, RightsText>{
         may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
       ),
       (
-        what: 'ბუნებრივი ზონები: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0)',
+        what:
+            'ბუნებრივი ზონები: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0)',
+        may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
+      ),
+      (
+        what: 'მყინვარების კონტურები: Tielidze და სხვ., 2021 (CC BY 4.0)',
         may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
       ),
       (what: 'Natural Earth, NASA SRTM', may: 'თავისუფალი გამოყენება.'),
@@ -206,6 +211,10 @@ const rightsTexts = <String, RightsText>{
       ),
       (
         what: 'Natural zones: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0)',
+        may: 'Use, also commercially. Credit the author and state changes.',
+      ),
+      (
+        what: 'Glacier outlines: Tielidze et al., 2021 (CC BY 4.0)',
         may: 'Use, also commercially. Credit the author and state changes.',
       ),
       (what: 'Natural Earth, NASA SRTM', may: 'Free use.'),

@@ -43,7 +43,9 @@ class MountainMap extends StatefulWidget {
 }
 
 class _MountainMapState extends State<MountainMap> {
-  ReliefPack? _relief = ReliefPack.loaded;
+  // Not in the first frame, when the map does not know its size yet: with pictures that are already in memory
+  // flutter_map loads those of the wrong size, and after a slow frame (150 ms) never the right ones.
+  ReliefPack? _relief;
   bool _failed = false;
 
   bool get _plain => widget.map == 'plain';
@@ -52,12 +54,12 @@ class _MountainMapState extends State<MountainMap> {
   @override
   void initState() {
     super.initState();
-    if (_plain && _relief == null) _load();
+    if (_plain) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   Future<void> _load() async {
     try {
-      final pack = await ReliefPack.load();
+      final pack = ReliefPack.loaded ?? await ReliefPack.load();
       if (mounted) setState(() => _relief = pack);
     } on Object {
       if (mounted) setState(() => _failed = true); // The border and the points still make a map.
