@@ -150,37 +150,26 @@ class MysteryStep {
   const MysteryStep(this.team, this.kind, this.what, this.yes);
 }
 
-/// The rules. A team asks a question aloud, which is free, or opens a card, which is a clue for everyone; then it may
-/// name the country. The first right answer brings 5 points, one less for each clue opened, but at least 2; the
-/// capital one more. The same rules are on the server
-/// (worker/src/games/mystery.ts): test/fixtures/mystery_rules.json holds both to them.
-class Mystery {
-  final List<String> teams;
-  final List<MysteryCountry> secrets;
-
-  /// Every country that can be named.
-  final Set<String> known;
-  final List<int> scores;
-  int round = 0, turn = 0;
+/// A game as it stands, whoever keeps it: this device ([Mystery]) or the server ([MysteryOnline]).
+mixin MysteryState {
+  List<String> get teams;
+  List<int> get scores;
+  int get round;
+  int get rounds;
+  int get turn;
 
   /// The team whose turn it is has asked or opened a card.
-  bool acted = false;
-  bool paused = false;
-  var phase = MysteryPhase.play;
+  bool get acted;
+  bool get paused;
+  MysteryPhase get phase;
 
   /// The moves of this round.
-  final steps = <MysteryStep>[];
+  List<MysteryStep> get steps;
 
   /// Who found the country of this round, and whether the capital too.
-  int? foundBy;
-  bool capitalFound = false;
+  int? get foundBy;
+  bool get capitalFound;
 
-  Mystery(this.teams, this.secrets, this.known)
-    : assert(teams.length >= mysteryMinTeams && teams.length <= mysteryMaxTeams),
-      assert(secrets.isNotEmpty && secrets.length <= mysteryMaxRounds),
-      scores = List.filled(teams.length, 0);
-
-  MysteryCountry get secret => secrets[round];
   Iterable<MysteryStep> _of(String kind) => steps.where((s) => s.kind == kind);
   int get hints => _of('card').length;
 
@@ -196,7 +185,7 @@ class Mystery {
       if (!s.yes) s.what!,
   };
   MysteryStep? get lastQuestion => _of('question').lastOrNull;
-  bool get lastRound => round == secrets.length - 1;
+  bool get lastRound => round == rounds - 1;
 
   /// The teams from the most points to the least; equal ones as they stand.
   List<int> get ranking =>
@@ -206,7 +195,94 @@ class Mystery {
     for (final (i, s) in scores.indexed)
       if (s > 0 && s == scores.reduce(max)) i,
   ];
+}
 
+/// The game of a session as the server last told it: all of it to the teacher, to a phone without the secret.
+class MysteryOnline with MysteryState {
+  @override
+  final List<String> teams;
+  @override
+  final List<int> scores;
+  @override
+  final int round, rounds, turn;
+  @override
+  final bool acted, paused, capitalFound;
+  @override
+  final MysteryPhase phase;
+  @override
+  final List<MysteryStep> steps;
+  @override
+  final int? foundBy;
+
+  /// How many moves the server has taken. It goes with every move, so one made on an old state is refused.
+  final int n;
+
+  /// The country of this round, if this device may know it, and for the teacher those of all the rounds.
+  final String? country;
+  final List<String> secrets;
+
+  MysteryOnline._(Map<String, dynamic> j, {required this.paused, required this.secrets})
+    : teams = (j['teams'] as List).cast<String>(),
+      scores = (j['scores'] as List).cast<int>(),
+      round = j['round'] as int,
+      rounds = j['rounds'] as int? ?? secrets.length,
+      turn = j['turn'] as int,
+      acted = j['acted'] as bool,
+      capitalFound = j['capitalFound'] as bool,
+      phase = MysteryPhase.values.byName(j['phase'] as String),
+      steps = [
+        for (final x in (j['steps'] as List).cast<Map<String, dynamic>>())
+          MysteryStep(x['team'] as int, x['kind'] as String, x['what'] as String?, x['yes'] as bool),
+      ],
+      foundBy = j['foundBy'] as int?,
+      n = j['n'] as int,
+      country = j['country'] as String? ?? (secrets.isEmpty ? null : secrets[j['round'] as int]);
+
+  /// Null if the settings can't be read: from a newer server, perhaps.
+  static MysteryOnline? of(Map<String, dynamic> settings, String status) {
+    try {
+      final secrets = (settings['secrets'] as List? ?? const []).cast<String>();
+      return MysteryOnline._(settings, paused: status != 'open', secrets: secrets);
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// The rules. A team asks a question aloud, which is free, or opens a card, which is a clue for everyone; then it may
+/// name the country. The first right answer brings 5 points, one less for each clue opened, but at least 2; the
+/// capital one more. The same rules are on the server
+/// (worker/src/games/mystery.ts): test/fixtures/mystery_rules.json holds both to them.
+class Mystery with MysteryState {
+  @override
+  final List<String> teams;
+  final List<MysteryCountry> secrets;
+
+  /// Every country that can be named.
+  final Set<String> known;
+  @override
+  final List<int> scores;
+  @override
+  int round = 0, turn = 0;
+  @override
+  bool acted = false, paused = false;
+  @override
+  var phase = MysteryPhase.play;
+  @override
+  final steps = <MysteryStep>[];
+  @override
+  int? foundBy;
+  @override
+  bool capitalFound = false;
+
+  Mystery(this.teams, this.secrets, this.known)
+    : assert(teams.length >= mysteryMinTeams && teams.length <= mysteryMaxTeams),
+      assert(secrets.isNotEmpty && secrets.length <= mysteryMaxRounds),
+      scores = List.filled(teams.length, 0);
+
+  @override
+  int get rounds => secrets.length;
+  MysteryCountry get secret => secrets[round];
   void _turnTo(int team) {
     turn = team % teams.length;
     acted = false;

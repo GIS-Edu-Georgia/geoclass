@@ -18,7 +18,10 @@ String get publicUrl => _apiBase.isNotEmpty ? _apiBase : (kIsWeb ? Uri.base.orig
 class ApiError implements Exception {
   final int status;
   final String key;
-  ApiError(this.status, this.key);
+
+  /// The whole answer: a refused move in Mystery Country brings the newest state with it.
+  final Map<String, dynamic> data;
+  ApiError(this.status, this.key, [this.data = const {}]);
   @override
   String toString() => key;
 }
@@ -68,7 +71,7 @@ class Api {
     }
     Connection.reached();
     if (response.statusCode >= 400) {
-      throw ApiError(response.statusCode, data['error'] as String? ?? 'internal');
+      throw ApiError(response.statusCode, data['error'] as String? ?? 'internal', data);
     }
     return data;
   }
@@ -112,6 +115,11 @@ class Api {
   // Student
   Future<Map<String, dynamic>> join(String token) => _send('POST', 'join', {'token': token});
   Future<Map<String, dynamic>> submit(Map<String, dynamic> submission) => _send('POST', 'submit', submission);
+
+  /// Mystery Country: a move of [team], made when [n] moves had been seen. Sending it again with the same [moveId]
+  /// doesn't make it twice. Returns the status and the settings after it, as join does.
+  Future<Map<String, dynamic>> play(String token, int team, String moveId, int n, Map<String, dynamic> move) =>
+      _send('POST', 'play', {'token': token, 'team': team, 'moveId': moveId, 'n': n, 'move': move});
 
   /// Deletes this device's answers in the session; returns how many there were.
   /// Sets this student's nickname in the session, or with null goes back to the one made from the id.
@@ -214,6 +222,12 @@ class Api {
   /// The plates game: moves everyone to a plate (the deck's length is the end) and shows or hides its answer.
   Future<SessionInfo> setPlate(String id, {required int at, required bool revealed}) async {
     final data = await _send('POST', 'sessions/$id/plate', {'at': at, 'revealed': revealed});
+    return SessionInfo.fromJson(data['session'] as Map<String, dynamic>);
+  }
+
+  /// Mystery Country: the teacher's move, as [play].
+  Future<SessionInfo> playAsTeacher(String id, String moveId, int n, Map<String, dynamic> move) async {
+    final data = await _send('POST', 'sessions/$id/play', {'moveId': moveId, 'n': n, 'move': move});
     return SessionInfo.fromJson(data['session'] as Map<String, dynamic>);
   }
 

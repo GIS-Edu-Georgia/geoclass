@@ -4,6 +4,7 @@ import 'aerial.dart';
 import 'emergency.dart';
 import 'least_cost.dart';
 import 'mountains.dart';
+import 'mystery.dart';
 import 'order.dart';
 import 'game.dart';
 import 'hydro.dart';
@@ -18,7 +19,7 @@ import 'watershed.dart';
 import 'zones.dart';
 
 final Map<String, GameModule> _modules = {
-  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame(), TurningGame(), RingsGameModule(), ZonesGame(), MountainsGame()]) g.id: g,
+  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame(), TurningGame(), RingsGameModule(), ZonesGame(), MountainsGame(), MysteryGame()]) g.id: g,
 };
 
 /// Adds a game. A new game is one module and one line in the list above; tests add their own.
@@ -28,12 +29,12 @@ void registerGame(GameModule module) => _modules[module.id] = module;
 GameModule? gameModule(String id) => _modules[id];
 
 /// The games a teacher can pick from, in this order, then any other registered game.
-const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order', 'turning', 'rings', 'zones', 'mountains'];
+const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order', 'turning', 'rings', 'zones', 'mountains', 'mystery'];
 
 List<String> pickableGames() => [..._order, ..._modules.keys.where((id) => !_order.contains(id))];
 
 /// Games of one screen: in the teacher's list beside the others, but played right there, without a session.
-const screenGames = ['duel', 'mystery'];
+const screenGames = ['duel'];
 
 IconData gameIcon(String id) =>
     gameModule(id)?.icon ??
@@ -46,6 +47,5 @@ IconData gameIcon(String id) =>
       'puzzle' => Icons.extension,
       'layout' => Icons.map_outlined,
       'duel' => Icons.public,
-      'mystery' => Icons.question_mark,
       _ => Icons.travel_explore,
     };

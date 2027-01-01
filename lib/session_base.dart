@@ -35,6 +35,9 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
   late SessionInfo session = widget.session;
   int? _rev;
   bool _offline = false;
+
+  /// The last refresh failed: what is on the screen may be old.
+  bool get offline => _offline;
   bool mapReady = false;
   bool _fitted = false;
 
@@ -62,6 +65,9 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
   List<LatLng> get fitPoints;
   int get answerCount;
   int get shownCount;
+
+  /// What the teacher is asked before the answers are cleared.
+  String get resetBody => s.f('reset_confirm', [session.name, answerCount]);
   String exportCsv();
   String exportGeoJson();
 
@@ -264,7 +270,7 @@ abstract class SessionPageState<W extends SessionPageBase> extends State<W> with
       case 'rename':
         return _rename();
       case 'reset':
-        final yes = await _confirm(s['reset'], s.f('reset_confirm', [session.name, answerCount]), s['reset'], offerBackup: true);
+        final yes = await _confirm(s['reset'], resetBody, s['reset'], offerBackup: true);
         if (yes) return run(() => api.resetResponses(id), done: s['reset_done']);
       case 'delete':
         final yes = await _confirm(s['delete_session'], s.f('delete_confirm', [session.name, answerCount]), s['delete'], offerBackup: true);

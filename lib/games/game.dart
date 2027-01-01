@@ -56,6 +56,9 @@ abstract class GameModule {
   /// Played against the teacher's clock.
   bool get timed => false;
 
+  /// Whether each student answers under a nickname. In a game of teams nobody does.
+  bool get nicknames => true;
+
   /// Whether the teacher sets something up after naming the session: the button says "Next", not "Create".
   bool get hasSetup;
 

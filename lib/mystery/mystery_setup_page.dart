@@ -14,10 +14,12 @@ const mysteryCredits = <Credit>[
   (text: 'UNESCO World Heritage Centre (CC BY-SA 4.0)', url: 'https://data.unesco.org/explore/dataset/whc001/'),
 ];
 
-/// The teacher sets the game: the teams, the rounds, and the countries, by chance or chosen. Nothing is sent or stored.
+/// The teacher sets the game: the teams, the rounds, and the countries, by chance or chosen. For one
+/// screen it opens the game and nothing is sent or stored; for phones it gives back the settings of the session.
 class MysterySetupPage extends StatefulWidget {
   final S s;
-  const MysterySetupPage({super.key, required this.s});
+  final bool screen;
+  const MysterySetupPage({super.key, required this.s, this.screen = true});
   @override
   State<MysterySetupPage> createState() => _MysterySetupPageState();
 }
@@ -65,18 +67,20 @@ class _MysterySetupPageState extends State<MysterySetupPage> {
     if (chosen != null && mounted) setState(() => _chosen = chosen);
   });
 
+  List<String> get _teams => [
+    for (final (i, c) in _names.indexed) c.text.trim().isEmpty ? s.f('mystery_team', [i + 1]) : c.text.trim(),
+  ];
+
+  /// By chance, the server draws the countries itself.
+  void _done() => Navigator.pop(context, {
+    'mystery': {'teams': _teams, if (_random) 'rounds': _rounds else 'secrets': _chosen},
+  });
+
   Future<void> _play() => _with((all) async {
     final secrets = _random ? pickSecrets(all, _rounds) : [for (final id in _chosen) all.firstWhere((c) => c.id == id)];
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MysteryScreenPage(
-          s: s,
-          teams: [
-            for (final (i, c) in _names.indexed) c.text.trim().isEmpty ? s.f('mystery_team', [i + 1]) : c.text.trim(),
-          ],
-          secrets: secrets,
-          all: all,
-        ),
+        builder: (_) => MysteryScreenPage(s: s, teams: _teams, secrets: secrets, all: all),
       ),
     );
   });
@@ -102,9 +106,12 @@ class _MysterySetupPageState extends State<MysterySetupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   key: const Key('mystery_play'),
-                  onPressed: _busy || (!_random && _chosen.isEmpty) ? null : _play,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Padding(padding: const EdgeInsets.all(10), child: Text(s['duel_play'])),
+                  onPressed: _busy || (!_random && _chosen.isEmpty) ? null : (widget.screen ? _play : _done),
+                  icon: Icon(widget.screen ? Icons.play_arrow : Icons.check),
+                  label: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(s[widget.screen ? 'duel_play' : 'create']),
+                  ),
                 ),
               ),
             ),
@@ -160,7 +167,7 @@ class _MysterySetupPageState extends State<MysterySetupPage> {
                   label: Text(s['mystery_team_add']),
                 ),
               ),
-              Text(s['mystery_names_note'], style: text.bodySmall),
+              Text(s[widget.screen ? 'mystery_names_note' : 'mystery_names_note_phones'], style: text.bodySmall),
               _title(s['mystery_country']),
               Segments<bool>(
                 segments: [

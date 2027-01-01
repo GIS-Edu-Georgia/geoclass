@@ -191,7 +191,7 @@ class _StudentPageState extends State<StudentPage> {
                 semanticsLabel: widget.settings.lang == 'ka' ? 'English' : 'ქართული',
               ),
             ),
-            if (_stage == _Stage.form)
+            if (_stage == _Stage.form && (gameModule(_game)?.nicknames ?? true))
               PopupMenuButton<String>(
                 tooltip: s['nick_menu'],
                 icon: const Icon(Icons.person_outline),
