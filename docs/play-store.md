@@ -51,6 +51,7 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • მრგვალი რუკა — დაატრიალე რგოლები, შეაერთე გზები და მდინარეები და გამოიცანი ადგილი.
 > • რომელი ზონაა? — გამოიცანი რუკაზე გაფერადებული ბუნებრივი ზონა ან თვითონ იპოვე: მსოფლიოსა და საქართველოს რუკაზე.
 > • საქართველოს მთები — იპოვე მწვერვალები, მყინვარები და ქედები უწარწერო რელიეფის რუკაზე.
+> • საიდუმლო ქვეყანა — გუნდებმა კითხვებითა და მინიშნების ბარათებით გამოიცანით ქვეყანა და მისი დედაქალაქი.
 > • დაალაგე რიგზე — დაალაგე ქვეყნები, რეგიონები ან მუნიციპალიტეტები ჩრდილოეთიდან სამხრეთისკენ ან დასავლეთიდან აღმოსავლეთისკენ, ტელეფონებით ან ერთად დიდ ეკრანზე.
 > • ფერების წრეები — ნებაყოფლობითი თამაში: ფერადი წერტილებიდან ამოიცანი რეგიონი, კონტინენტი ან ქვეყანა. პასუხს მოსწავლეები ერთად, ხმამაღლა ამბობენ და არაფერი იგზავნება.
 >
@@ -89,6 +90,7 @@ Upload `build/app/outputs/bundle/release/app-release.aab`. Raise the number afte
 > • Round map — turn the rings until roads and rivers join up, then guess the place.
 > • Which zone is it? — name the natural zone lit on the map of the world or of Georgia, or find it yourself.
 > • Mountains of Georgia — find summits, glaciers and ranges on a relief map without names.
+> • Mystery country — in teams, find out the country and its capital with questions and clue cards.
 > • Put in order — put countries, regions or municipalities in order from north to south or west to east, on phones or together on the big screen.
 > • Colour plates — a voluntary game: spot a region, continent or country in coloured dots. Students say the answer aloud together, and nothing is sent.
 >

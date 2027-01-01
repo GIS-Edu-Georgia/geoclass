@@ -120,6 +120,13 @@ const rightsTexts = <String, RightsText>{
         what: 'მყინვარების კონტურები: Tielidze და სხვ., 2021 (CC BY 4.0)',
         may: 'გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები.',
       ),
+      (
+        what: 'UNESCO-ს მსოფლიო მემკვიდრეობის სია (CC BY-SA 4.0)',
+        may:
+            'გამოყენება, კომერციულადაც. მიუთითეთ წყარო და ცვლილებები; შეცვლილი ვერსია იმავე ლიცენზიით '
+            'გაავრცელეთ.',
+      ),
+      (what: 'დროშები flag-icons (MIT)', may: 'გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია.'),
       (what: 'Natural Earth, NASA SRTM', may: 'თავისუფალი გამოყენება.'),
       (
         what: 'სახელმწიფო საზღვარი (EuroGeographics), Copernicus-ის სიმაღლეები',
@@ -217,6 +224,12 @@ const rightsTexts = <String, RightsText>{
         what: 'Glacier outlines: Tielidze et al., 2021 (CC BY 4.0)',
         may: 'Use, also commercially. Credit the author and state changes.',
       ),
+      (
+        what: 'UNESCO World Heritage List (CC BY-SA 4.0)',
+        may:
+            'Use, also commercially. Credit the source and state changes; share a changed version under the same license.',
+      ),
+      (what: 'Flags, flag-icons (MIT)', may: 'Use, also commercially. Keep the license.'),
       (what: 'Natural Earth, NASA SRTM', may: 'Free use.'),
       (what: 'State border (EuroGeographics), Copernicus heights', may: 'Use on their terms, with credit.'),
       (what: 'Noto Sans Georgian font (OFL)', may: 'Use, also commercially. Do not sell the font on its own.'),

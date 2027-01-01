@@ -254,7 +254,7 @@ The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelaps
 
 ## Mountains of Georgia
 
-Stage 5 of `docs/superpowers/plans/2026-12-31-mountains.md`: summits, glaciers and ranges, with templates and more rules, not published yet. The teacher chooses any of the three or several together.
+Summits, glaciers and ranges, with templates and more rules ([plan](superpowers/plans/2026-12-31-mountains.md)). The teacher chooses any of the three or several together.
 
 Two ways to play. *Names on the map*: 3 to 20 numbered places on the map and their names in mixed order. A name is put to its place by tapping (always) or also by dragging (the teacher chooses). *From memory*: an empty map; the student marks summits and writes their names. Any of the 918 summits in the chosen area counts, not only the well-known ones.
 
@@ -283,4 +283,14 @@ python3 tool/tiles/build_tiles.py <work dir> <dir with SRTM .hgt files> <tiles d
 python3 tool/features/pack_relief.py <tiles dir> assets/features/ge_relief.pack
 ```
 
-Not there yet: a time limit, more than one try, hints, own weights for the points, saved templates, and showing the result only after the session is closed.
+## Mystery country
+
+2 to 8 teams take turns to find out which country is meant, 1 to 20 rounds. On its turn a team does one thing: it asks aloud a question with a yes or no answer, which the teacher answers with a button, or it opens a clue card, which the app answers. Then it may name the country or pass the turn; passing is allowed at any time. Questions are free. The right country brings 5 points with no card open, 4 with one, 3 with two and 2 with three or more; the cards count for the whole round, whoever opened them. The team that found it has one try at the capital for 1 point more. A wrong country costs no points but the turn, and cannot be named twice in a round. No country comes twice in a game.
+
+There are 17 cards about location, nature, borders, people and heritage. Each continent and each hemisphere is a clue of its own. Each card has a note on what "yes" means and where the answer is from.
+
+*On one screen* there is no session and nothing is sent; it works without internet. *Teams on phones* is a session: one phone for a team is enough, and the teacher can make a move for a team without one. The teacher sees the secret countries only while pressing and holding a button, so they do not show on a projector by accident.
+
+The rules are in `lib/mystery/mystery.dart` for one screen and in `worker/src/games/mystery.ts` for a session, and `test/fixtures/mystery_rules.json` holds both to them. In a session the whole game is in the session's settings, not in `responses`. A move goes to `POST /api/play` (a team) or `POST /api/sessions/:id/play` (the teacher) with the number of moves the sender has seen; if the game has gone on since, the move is refused and the new state comes back. Phones do not get the secret country until it is found or the round ends. Of a question only the answer and the team are kept, never the words. Phones ask for the game every 3 seconds when it is their team's turn, every 8 otherwise, every 15 in a pause or between rounds, and not at all while hidden. An app older than 1.14.0 does not know the game.
+
+The 132 countries are members of the UN over 2,000 km² for which every card could be confirmed; 36 were left out because an answer could not be. The lists and the doubtful facts are in [mystery-data-review.md](mystery-data-review.md). Georgia and the other countries between Europe and Asia count in both. To make the facts again, see `tool/mystery/build_countries.py`; the flags are made by `tool/mystery/build_flags.mjs`.

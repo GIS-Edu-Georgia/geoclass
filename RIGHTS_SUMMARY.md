@@ -46,6 +46,10 @@
 | OpenStreetMap-ის რუკის მონაცემები (ODbL) | გამოყენება, კომერციულადაც. მიუთითეთ წყარო; შეცვლილი მონაცემთა ბაზა იმავე ლიცენზიით გაავრცელეთ |
 | OpenTopoMap-ის რუკის სტილი (CC BY-SA) | გამოყენება, კომერციულადაც. მიუთითეთ წყარო; შეცვლილი ვერსია იმავე ლიცენზიით გაავრცელეთ |
 | GeoNames-ის ადგილები, ლისაბონის ფოტოები (CC BY 4.0) | გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები |
+| ბუნებრივი ზონები: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0) | გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები |
+| მყინვარების კონტურები: Tielidze და სხვ., 2021 (CC BY 4.0) | გამოყენება, კომერციულადაც. მიუთითეთ ავტორი და ცვლილებები |
+| UNESCO-ს მსოფლიო მემკვიდრეობის სია (CC BY-SA 4.0) | გამოყენება, კომერციულადაც. მიუთითეთ წყარო და ცვლილებები; შეცვლილი ვერსია იმავე ლიცენზიით გაავრცელეთ |
+| დროშები flag-icons (MIT) | გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია |
 | Natural Earth, NASA SRTM | თავისუფალი გამოყენება |
 | სახელმწიფო საზღვარი (EuroGeographics), Copernicus-ის სიმაღლეები | გამოყენება მათი პირობებით, წყაროს მითითებით |
 | ფონტი Noto Sans Georgian (OFL) | გამოყენება, კომერციულადაც. ფონტს ცალკე ნუ გაყიდით |
@@ -113,6 +117,10 @@ These parts belong to others. The GeoClass license does not apply to them.
 | OpenStreetMap map data (ODbL) | Use, also commercially. Credit the source; share a modified database under the same license |
 | OpenTopoMap map style (CC BY-SA) | Use, also commercially. Credit the source; share a modified version under the same license |
 | GeoNames places, photos of Lisbon (CC BY 4.0) | Use, also commercially. Credit the author and state changes |
+| Natural zones: RESOLVE Ecoregions 2017, GLWD v2 (HydroSHEDS), WRI Reefs at Risk Revisited (CC BY 4.0) | Use, also commercially. Credit the author and state changes |
+| Glacier outlines: Tielidze et al., 2021 (CC BY 4.0) | Use, also commercially. Credit the author and state changes |
+| UNESCO World Heritage List (CC BY-SA 4.0) | Use, also commercially. Credit the source and state changes; share a changed version under the same license |
+| Flags, flag-icons (MIT) | Use, also commercially. Keep the license |
 | Natural Earth, NASA SRTM | Free use |
 | State border (EuroGeographics), Copernicus heights | Use on their terms, with credit |
 | Noto Sans Georgian font (OFL) | Use, also commercially. Do not sell the font on its own |
