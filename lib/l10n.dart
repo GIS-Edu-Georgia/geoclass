@@ -723,6 +723,14 @@ class S {
       'search_empty': 'ვერ მოიძებნა. მონიშნე წერტილი რუკაზე.',
       'loading_places': 'იტვირთება…',
 
+      // The map by itself
+      'map_osm': 'ჩვეულებრივი',
+      'map_topo': 'ტოპოგრაფიული',
+      'map_reset': 'საწყისი ხედი',
+      'map_clear': 'ძებნის გასუფთავება',
+      'map_not_found': 'ვერ მოიძებნა. სცადე სახელი ლათინური ასოებითაც.',
+      'map_search_failed': 'ადგილების სია ვერ ჩაიტვირთა. სცადე თავიდან.',
+
       // Student
       'student_where': 'საით იმოგზაურებდი?',
       'student_pin_hint': 'მოძებნე ადგილი ან დააჭირე რუკას',
@@ -2462,6 +2470,14 @@ class S {
       'search_place': 'Search for a place',
       'search_empty': 'Not found. Mark a point on the map.',
       'loading_places': 'Loading…',
+
+      // The map by itself
+      'map_osm': 'Standard',
+      'map_topo': 'Topographic',
+      'map_reset': 'Back to the first view',
+      'map_clear': 'Clear the search',
+      'map_not_found': 'Not found. Try another spelling.',
+      'map_search_failed': 'The list of places did not load. Try again.',
 
       'student_where': 'Where would you travel?',
       'student_pin_hint': 'Search for a place or tap the map',

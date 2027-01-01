@@ -16,6 +16,11 @@ self.addEventListener('activate', (event) => {
           upgraded = true;
         }
       }
+      // Map tiles were kept here by older workers. The browser keeps them itself, and gives them up when space is short.
+      const cache = await caches.open(CACHE);
+      for (const request of await cache.keys()) {
+        if (new URL(request.url).pathname.startsWith('/tiles/')) await cache.delete(request);
+      }
       await self.clients.claim();
       // Pages opened through an older worker may hold old files, so load them again once.
       if (upgraded) {
@@ -32,6 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
+  if (url.pathname.startsWith('/tiles/')) return;
   // Photos added by the teacher must show up at once.
   if (url.pathname === '/aerial/index.json' || url.pathname === '/cards/index.json') return;
   // Ask the server first, so every file comes from the same version of the app.

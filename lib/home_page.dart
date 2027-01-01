@@ -23,6 +23,7 @@ import 'api.dart';
 import 'contact.dart';
 import 'coordinates_setup_page.dart';
 import 'l10n.dart';
+import 'map/map_page.dart';
 import 'models.dart';
 import 'session_page.dart';
 import 'sessions/create_session_page.dart';
@@ -149,6 +150,15 @@ class _ModePage extends StatelessWidget {
                   title: s['mode_teacher'],
                   hint: s['mode_teacher_hint'],
                   page: (_) => TeacherKeyPage(settings: settings),
+                ),
+                const SizedBox(height: 12),
+                // Lower than the two ways in, so that Google Play below stays in sight on a phone.
+                FilledButton.tonalIcon(
+                  key: const Key('open_map'),
+                  style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MapPage(s: s))),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(s['map']),
                 ),
                 if (showPlay) ...[
                   const SizedBox(height: 20),
@@ -613,8 +623,14 @@ class _SessionListState extends State<_SessionList> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(s['sessions']),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(s['sessions'])),
         actions: [
+          IconButton(
+            key: const Key('open_map'),
+            tooltip: s['map'],
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MapPage(s: s))),
+          ),
           IconButton(
             tooltip: s['site_qr_title'],
             icon: const Icon(Icons.qr_code),
