@@ -13,7 +13,7 @@ authors:
     affiliation: "Business and Technology University (BTU)"
 version: 1.13.0
 date-released: 2026-12-31
-license-url: "https://github.com/GIS-Edu-Georgia/geoclass/blob/v1.12.2/LICENSE"
+license-url: "https://github.com/GIS-Edu-Georgia/geoclass/blob/v1.13.0/LICENSE"
 doi: 10.5281/zenodo.24144115
 identifiers:
   - type: doi
