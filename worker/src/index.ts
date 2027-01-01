@@ -21,6 +21,7 @@ import {
 } from './validate';
 import { KEEP_SEC, deleteOld, deleteOldAuthFailures, deleteOldKeyRequests, deleteOldTeachers } from './retention';
 import { gameModule, moduleIds } from './games/registry';
+import { TEAM_MOVES, cleanMove, playSettings, type MysterySettings } from './games/mystery';
 import { validateAssignment } from './games/travel';
 import type { GameModule, Place, StoredAnswer } from './games/types';
 import { serveArea } from './areas';
@@ -53,6 +54,8 @@ const MAX_MISTAKES_PER_STUDENT = 300;
 // Failed teacher sign-ins allowed per address in AUTH_WINDOW_SEC; after that every teacher call from it gets 429.
 const AUTH_MAX_FAILURES = 10;
 const AUTH_WINDOW_SEC = 60;
+// How often a move of Mystery Country is tried again when something else changed the session at the same moment.
+const MOVE_TRIES = 6;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*', // no cookies: every teacher call carries its own bearer key
@@ -704,6 +707,68 @@ async function setNickname(env: Env, request: Request): Promise<Response> {
   return json({ ok: true, nickname });
 }
 
+// --- Mystery Country: the game is in the session's settings, and a move changes it ---
+
+type PlayBody = { token?: unknown; team?: unknown; moveId?: unknown; n?: unknown; move?: unknown };
+
+/** A move from a team's phone: only for the team whose turn it is, and only what a team does itself. */
+async function playStudent(env: Env, request: Request): Promise<Response> {
+  const limited = await env.SUBMIT_LIMIT?.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+  if (limited && !limited.success) throw new HttpError(429, 'rate_limited');
+  const body = await readBody<PlayBody | null>(request);
+  return playMove(env, body ?? {}, () => sessionByToken(env, body?.token), true);
+}
+
+/** The teacher's move: answers a spoken question, ends a round, pauses, or moves for the team whose turn it is. */
+async function playTeacher(env: Env, request: Request, id: string, actor: Actor): Promise<Response> {
+  return playMove(env, (await readBody<PlayBody | null>(request)) ?? {}, () => sessionOr404(env, id, actor), false);
+}
+
+/**
+ * Takes one move. [n] is how many moves the sender had seen: if the game has gone on since, the move is refused and
+ * the new state comes back, so of two taps at once one counts. A move sent again (the same moveId) is not taken twice.
+ * The pause is the session's own status.
+ */
+async function playMove(env: Env, body: PlayBody, read: () => Promise<SessionRow>, student: boolean): Promise<Response> {
+  const { team, moveId, n } = body;
+  for (let i = 0; i < MOVE_TRIES; i++) {
+    const s = await read();
+    if (s.game !== 'mystery') throw new HttpError(400, 'bad_game');
+    if (typeof moveId !== 'string' || !ID_RE.test(moveId)) throw new HttpError(400, 'bad_id');
+    const move = cleanMove(body.move);
+    if (!Number.isInteger(n) || (n as number) < 0) throw new HttpError(400, 'bad_move');
+    const settings = JSON.parse(s.settings) as MysterySettings;
+    const reply = (row: SessionRow, extra: object, status = 200) =>
+      json(
+        student
+          ? { ...extra, status: row.status, settings: studentSettings(row.game, JSON.parse(row.settings), row.id), now: nowSec() }
+          : { ...extra, session: sessionJson(row) },
+        status,
+      );
+    // Before everything else, so a retry of a stored move succeeds whatever has happened since.
+    if (settings.done.includes(moveId)) return reply(s, { ok: true, duplicate: true });
+
+    const pausing = move.do === 'pause' || move.do === 'resume';
+    if (student) {
+      if (!TEAM_MOVES.includes(move.do)) throw new HttpError(403, 'forbidden');
+      if (!Number.isInteger(team) || (team as number) < 0 || (team as number) >= settings.teams.length) throw new HttpError(400, 'bad_team');
+    }
+    if (s.status === 'closed' || (s.status === 'paused' && !pausing)) return reply(s, { error: `session_${s.status}` }, 409);
+    if (!pausing && n !== settings.n) return reply(s, { error: 'moved_on' }, 409);
+    if (student && team !== settings.turn) return reply(s, { error: 'not_your_turn' }, 409);
+    const next = playSettings(settings, s.status === 'paused', move, moveId);
+    if (!next) return reply(s, { error: 'bad_turn' }, 409);
+
+    const row = { ...s, settings: JSON.stringify(next.settings), status: next.paused ? 'paused' : 'open', rev: s.rev + 1 };
+    const stored = await env.DB.prepare('UPDATE sessions SET settings = ?, status = ?, rev = ? WHERE id = ? AND rev = ?')
+      .bind(row.settings, row.status, row.rev, s.id, s.rev)
+      .run();
+    if (stored.meta.changes > 0) return reply(row, { ok: true, duplicate: false });
+    // Something else changed the session between the reading and the writing: look again.
+  }
+  throw new HttpError(503, 'busy');
+}
+
 // --- Teacher endpoints ---
 
 async function listSessions(env: Env, actor: Actor): Promise<Response> {
@@ -921,8 +986,11 @@ async function listResponses(env: Env, url: URL, id: string, actor: Actor): Prom
 }
 
 async function resetResponses(env: Env, id: string, actor: Actor): Promise<Response> {
-  await sessionOr404(env, id, actor);
+  const s = await sessionOr404(env, id, actor);
+  const module = gameModule(s.game);
+  const fresh = module?.reset ? [env.DB.prepare('UPDATE sessions SET settings = ? WHERE id = ?').bind(JSON.stringify(module.reset(JSON.parse(s.settings))), id)] : [];
   await env.DB.batch([
+    ...fresh,
     env.DB.prepare('DELETE FROM responses WHERE session_id = ?').bind(id),
     env.DB.prepare('DELETE FROM attempts WHERE session_id = ?').bind(id),
     env.DB.prepare('DELETE FROM participants WHERE session_id = ?').bind(id),
@@ -1499,6 +1567,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   if (key === 'GET health') return json({ ok: true });
   if (key === 'POST join') return join(env, request);
   if (key === 'POST submit') return submit(env, request);
+  if (key === 'POST play' && parts.length === 1) return playStudent(env, request);
   if (key === 'POST forget') return forget(env, request);
   if (key === 'POST nickname') return setNickname(env, request);
   if (key === 'GET card-image' && parts.length === 3) return cardImage(env, parts[1], parts[2]);
@@ -1551,6 +1620,8 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       return setTimer(env, request, id, actor);
     } else if (child === 'plate' && method === 'POST') {
       return setPlate(env, request, id, actor);
+    } else if (child === 'play' && method === 'POST') {
+      return playTeacher(env, request, id, actor);
     } else if (child === 'assignment') {
       // An empty body must not take the assignment back: only DELETE does.
       if (method === 'POST') return setAssignment(env, id, actor, (await readBody<unknown>(request)) ?? {});

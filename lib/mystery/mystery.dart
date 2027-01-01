@@ -152,7 +152,8 @@ class MysteryStep {
 
 /// The rules. A team asks a question aloud, which is free, or opens a card, which is a clue for everyone; then it may
 /// name the country. The first right answer brings 5 points, one less for each clue opened, but at least 2; the
-/// capital one more. The same rules are to be on the server: test/fixtures/mystery_rules.json holds both to them.
+/// capital one more. The same rules are on the server
+/// (worker/src/games/mystery.ts): test/fixtures/mystery_rules.json holds both to them.
 class Mystery {
   final List<String> teams;
   final List<MysteryCountry> secrets;

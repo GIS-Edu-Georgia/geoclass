@@ -40,4 +40,6 @@ export interface GameModule<S extends Record<string, unknown> = Record<string, u
   feedback(settings: S, row: StoredAnswer): Record<string, unknown>;
   /** The settings a session restored from a backup keeps. Throws if the file's settings are bad. */
   restoreSettings(raw: unknown): S;
+  /** For a game that keeps its course in the settings: the settings of a new start, when the teacher clears the answers. */
+  reset?(settings: S): S;
 }

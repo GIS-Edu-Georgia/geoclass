@@ -1,5 +1,5 @@
 {
-  "about": "Games of Mystery Country, move by move. The app (test/mystery_test.dart) and later the server play the same moves and must come to the same result. 'ok' says whether the move is taken; what is not named has not been checked at that move.",
+  "about": "Games of Mystery Country, move by move. The app (test/mystery_test.dart) and the server (worker/test/mystery_rules.test.ts) play the same moves and must come to the same result. 'ok' says whether the move is taken; what is not named has not been checked at that move.",
   "countries": [
     {"id": "FRA", "continents": ["Europe"], "hemispheres": ["N", "E", "W"], "capitals": [{"en": "Paris", "ka": "პარიზი"}], "cards": {"sea": true, "ocean": true, "desert": false, "island": false}},
     {"id": "PER", "continents": ["South America"], "hemispheres": ["S", "W"], "capitals": [{"en": "Lima", "ka": "ლიმა"}], "cards": {"sea": true, "ocean": true, "desert": true, "island": false}},
