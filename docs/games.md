@@ -250,7 +250,7 @@ An exercise, never a call: nothing here reaches 112. The teacher prepares up to 
 
 One clear satellite picture a year, from 1984, for four places: the Chiatura manganese pits, the Chorokhi delta and Batumi, the Madneuli pit at Kazreti, and Tbilisi. A few years are missing where no clear picture was found. The teacher picks two years and outlines what is to be found; the student does the same on both pictures and sees the areas and the change. The score is how well the outlines overlap.
 
-The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelapse/build_timelapse.py` and kept in R2.
+The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelapse/build_timelapse.py` and kept in R2. Under each picture the app writes its date, satellite, resolution and the notice its source asks for. Where each picture is from, on what terms, and how to add one: [imagery.md](imagery.md).
 
 ## Mountains of Georgia
 

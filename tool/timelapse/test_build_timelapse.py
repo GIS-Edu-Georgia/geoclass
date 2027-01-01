@@ -6,6 +6,8 @@ The grid's corners are checked against PROJ's cs2cs and the frame's cells agains
 raster, so the frames line up with the map as the app draws them.
 """
 
+import copy
+import hashlib
 import io
 import json
 import os
@@ -186,6 +188,13 @@ class Build(unittest.TestCase):
             self.assertEqual(meta['missing'], [2001])
             self.assertEqual([(f['sensor'], f['resolution']) for f in meta['frames']], [('Landsat 5 TM', 30), ('Sentinel-2B', 10)])
             self.assertEqual(len(meta['attribution']), 2)
+            self.assertEqual(
+                [f['attribution'] for f in meta['frames']],
+                ['Landsat imagery courtesy of the U.S. Geological Survey', 'Contains modified Copernicus Sentinel data 2017'],
+            )
+            for f in meta['frames']:
+                with open(os.path.join(d, 'test', '1', f['file']), 'rb') as jpg:
+                    self.assertEqual(f['sha256'], hashlib.sha256(jpg.read()).hexdigest())
             folder = os.path.join(d, 'test', '1')
             with open(os.path.join(folder, 'site.json'), encoding='utf-8') as f:
                 self.assertEqual(json.load(f)['width'], g['width'])
@@ -199,6 +208,96 @@ class Build(unittest.TestCase):
             again = bt.build(SITE, d, [2001], reader=R(), find=lambda url, body: [item('scene-2001', '2001-07-15', 3)], log=lambda *_: None)
             self.assertEqual([f['year'] for f in again['frames']], [2000, 2001, 2017])
             self.assertEqual(again['missing'], [])
+
+
+LANDSAT_PRODUCT = 'LT05_L2SP_170031_19840926_20200918_02_T1'
+SENTINEL_PRODUCT = 'S2A_MSIL2A_20250731T075021_N0511_R135_T38TMM_20250731T110117.SAFE'
+
+
+def meta_of(frame):
+    return {'id': 'test', 'version': 1, 'ka': 'ტესტი', 'en': 'Test', 'bbox': [44.0, 41.0, 44.2, 41.4], 'frames': [frame]}
+
+
+def landsat_record(official=None):
+    frame = {'year': 1984, 'date': '1984-09-26', 'sensor': 'Landsat 5 TM', 'resolution': 30, 'scene': 'LT05_x', 'cloud': 0, 'file': '1984.jpg'}
+    href = f'https://blob/{LANDSAT_PRODUCT}/{LANDSAT_PRODUCT}_SR_B3.TIF'
+    it = {'id': 'LT05_x', 'properties': {}, 'assets': {a: {'href': href} for a in bt.USED_BANDS['landsat']}}
+    return bt.record(meta_of(frame), frame, it, official, b'jpeg')
+
+
+def sentinel_record(official=None):
+    frame = {'year': 2025, 'date': '2025-07-31', 'sensor': 'Sentinel-2A', 'resolution': 10, 'scene': 'S2A_x', 'cloud': 0, 'file': '2025.jpg'}
+    it = {
+        'id': 'S2A_x',
+        'properties': {'s2:product_uri': SENTINEL_PRODUCT},
+        'assets': {a: {'href': f'https://cogs/{a}.tif'} for a in bt.USED_BANDS['sentinel']},
+    }
+    return bt.record(meta_of(frame), frame, it, official, b'jpeg')
+
+
+OFFICIAL = {'url': 'https://official/item', 'checksums': {'product': {'MD5': 'ab'}}}
+
+
+class Records(unittest.TestCase):
+    def test_a_record_says_where_the_frame_is_from(self):
+        r = sentinel_record(OFFICIAL)
+        self.assertEqual(r['id'], 'timelapse/test/1/2025')
+        self.assertEqual(r['centre'], [41.2, 44.1])
+        self.assertEqual((r['satellite'], r['instrument'], r['acquired']), ('Sentinel-2A', 'MSI', '2025-07-31'))
+        self.assertEqual(r['product'], SENTINEL_PRODUCT)
+        self.assertEqual(r['attribution'], 'Contains modified Copernicus Sentinel data 2025')
+        self.assertEqual(r['official']['checksums'], {'product': {'MD5': 'ab'}})
+        self.assertEqual(r['frame'], {'file': '2025.jpg', 'bytes': 4, 'sha256': hashlib.sha256(b'jpeg').hexdigest()})
+        r = landsat_record(OFFICIAL)
+        self.assertEqual((r['satellite'], r['instrument'], r['product']), ('Landsat 5', 'TM', LANDSAT_PRODUCT))
+        self.assertEqual(bt.check_records([sentinel_record(OFFICIAL), r]), [])
+
+    def test_no_new_record_is_cleared_for_commercial_use(self):
+        self.assertEqual(sentinel_record(OFFICIAL)['commercial']['status'], 'owner_decision')
+        r = landsat_record(OFFICIAL)
+        self.assertEqual(r['commercial']['status'], 'review')
+        self.assertIn('planetary_computer', r['commercial']['issues'])
+
+    def test_a_product_gone_from_the_official_catalogue_is_said_so(self):
+        for r in (sentinel_record(None), landsat_record(None)):
+            self.assertIsNone(r['official'])
+            self.assertIn('no_official_checksum', r['commercial']['issues'])
+            self.assertEqual(bt.check_records([r]), [])
+
+    def test_the_check_finds_what_is_wrong(self):
+        good = sentinel_record(OFFICIAL)
+
+        def bad(change):
+            r = copy.deepcopy(good)
+            change(r)
+            return bt.check_records([r])
+
+        self.assertEqual(bt.check_records([good]), [])
+        self.assertTrue(bt.check_records([good, good]))  # the same id twice
+        for key in ('product', 'dataset', 'attribution', 'licence', 'acquired', 'source'):
+            self.assertTrue(bad(lambda r: r.pop(key)), key)
+        self.assertTrue(bad(lambda r: r.update(attribution='Contains modified Copernicus Sentinel data')))
+        self.assertTrue(bad(lambda r: r.update(attribution='Contains modified Copernicus Sentinel data 2024')))
+        self.assertTrue(bad(lambda r: r['commercial'].update(status='yes')))
+        self.assertTrue(bad(lambda r: r['frame'].update(sha256='')))
+        # Permitted only with who decided and when, and with nothing left open.
+        self.assertTrue(bad(lambda r: r['commercial'].update(status='permitted')))
+        self.assertTrue(bad(lambda r: r['commercial'].update(status='permitted', decided={'by': 'owner', 'on': '2027-01-01'}, issues=['commercial_not_named'])))
+        self.assertEqual(bad(lambda r: r['commercial'].update(status='permitted', decided={'by': 'owner', 'on': '2027-01-01'}, issues=[])), [])
+
+    def test_a_decision_already_taken_is_kept_when_the_records_are_made_again(self):
+        old = sentinel_record(OFFICIAL)
+        old['commercial'] = {'status': 'permitted', 'issues': [], 'decided': {'by': 'owner', 'on': '2027-01-01'}}
+        self.assertEqual(bt.keep_decision(sentinel_record(OFFICIAL), old)['commercial'], old['commercial'])
+        other = copy.deepcopy(old)
+        other['product'] = 'another'  # another picture: the decision was not about this one
+        self.assertEqual(bt.keep_decision(sentinel_record(OFFICIAL), other)['commercial']['status'], 'owner_decision')
+
+    def test_the_kept_records_are_whole(self):
+        with open(bt.RECORDS_FILE, encoding='utf-8') as f:
+            records = json.load(f)['images']
+        self.assertEqual(len(records), 156)
+        self.assertEqual(bt.check_records(records), [])
 
 
 if __name__ == '__main__':

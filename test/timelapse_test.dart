@@ -133,6 +133,118 @@ void main() {
     });
   });
 
+  group('credits', () {
+    Frame frame(int year, String sensor, {String? attribution}) => Frame.fromJson({
+      'year': year,
+      'date': '$year-07-01',
+      'sensor': sensor,
+      'resolution': 10,
+      'file': '$year.jpg',
+      'attribution': ?attribution,
+    });
+
+    test('a Sentinel-2 frame gives the Copernicus notice with its year', () {
+      expect(frame(2017, 'Sentinel-2B').credit, 'Contains modified Copernicus Sentinel data 2017');
+      expect(frame(1984, 'Landsat 5 TM').credit, 'Landsat imagery courtesy of the U.S. Geological Survey');
+    });
+
+    test('the frame\'s own notice comes first', () {
+      expect(frame(2030, 'Other', attribution: 'By someone').credit, 'By someone');
+    });
+
+    test('a site credits the year on screen, or all its sources when there is no such frame', () {
+      final site = SiteFrames('x', 1, const [], [frame(1990, 'Landsat 5 TM'), frame(2020, 'Sentinel-2A')], ['A', 'B']);
+      expect(site.creditFor(2020), 'Contains modified Copernicus Sentinel data 2020');
+      expect(site.creditFor(1990), startsWith('Landsat'));
+      expect(site.creditFor(2001), 'A · B');
+    });
+
+    test('the kept records: every picture has its source, and none is cleared without a decision', () {
+      final images =
+          (jsonDecode(File('tool/timelapse/imagery.json').readAsStringSync()) as Map<String, dynamic>)['images'] as List;
+      expect(images, hasLength(156));
+      for (final r in images.cast<Map<String, dynamic>>()) {
+        final id = r['id'] as String;
+        for (final key in ['dataset', 'product', 'acquired', 'satellite', 'attribution']) {
+          expect(r[key], isA<String>().having((v) => v.isNotEmpty, 'not empty', isTrue), reason: '$id: $key');
+        }
+        expect(Uri.parse((r['licence'] as Map)['url'] as String).isScheme('https'), isTrue, reason: id);
+        expect(Uri.parse((r['source'] as Map)['item'] as String).isScheme('https'), isTrue, reason: id);
+        // The app shows the same words the records hold.
+        expect(r['attribution'], frame(r['year'] as int, r['satellite'] as String).credit, reason: id);
+        final commercial = r['commercial'] as Map;
+        if (commercial['status'] == 'permitted') {
+          expect(commercial['issues'], isEmpty, reason: id);
+          expect(commercial['decided'], isNotNull, reason: id);
+        } else {
+          expect(commercial['status'], anyOf('review', 'owner_decision'), reason: id);
+        }
+      }
+    });
+  });
+
+  testWidgets('the notice under the picture follows the year on screen', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Map<String, Object> frame(int year, String sensor) => {
+      'year': year,
+      'date': '$year-07-01',
+      'sensor': sensor,
+      'resolution': 10,
+      'file': '$year.jpg',
+    };
+    final site = {
+      'id': 'madneuli',
+      'version': 1,
+      'corners': [
+        [41.42, 44.37],
+        [41.42, 44.49],
+        [41.34, 44.49],
+        [41.34, 44.37],
+      ],
+      'frames': [frame(1990, 'Landsat 5 TM'), frame(2020, 'Sentinel-2A')],
+      'attribution': ['Landsat', 'Sentinel'],
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TimelapsePlay(
+            loader: FrameLoader(MockClient((_) async => http.Response(jsonEncode(site), 200))),
+            ctx: PlayContext(
+              s: s,
+              lang: 'ka',
+              token: 'token-credit',
+              settings: {
+                'template': 't',
+                'name': 'Madneuli',
+                'site': 'madneuli',
+                'version': 1,
+                'years': [1990, 2020],
+              },
+              now: 0,
+              resetAt: 0,
+              api: Api(client: MockClient((_) async => http.Response('{}', 200))),
+              onStopped: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    String credit() => (tester.widget(find.byKey(const Key('timelapse_credit'), skipOffstage: false)) as Text).data!;
+    for (final (year, notice) in [
+      ('2020', 'Contains modified Copernicus Sentinel data 2020'),
+      ('1990', 'Landsat imagery courtesy of the U.S. Geological Survey'),
+    ]) {
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(year));
+      await tester.pumpAndSettle();
+      expect(credit(), notice);
+    }
+    // The pictures themselves can't load here: a test has no network.
+    tester.takeException();
+  });
+
   test('the game is registered with its strings', () {
     final g = gameModule('timelapse')!;
     expect(g.hasSetup, isTrue);

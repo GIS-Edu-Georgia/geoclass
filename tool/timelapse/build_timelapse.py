@@ -28,16 +28,25 @@ Each site gets <out>/<id>/<version>/:
     site.json        grid, corners, attribution, and the frames: year, date, sensor, resolution, scene, file
     <year>.jpg       the frame, rows north to south
 and <out>/catalog.json lists every site built so far.
+
+    python3 tool/timelapse/build_timelapse.py --records [--out build/timelapse]
+
+downloads and builds no pictures: it reads the frames already in <out> and the catalogues' descriptions of their
+scenes, and writes where each frame is from, its licence and its checksums to tool/timelapse/imagery.json
+(docs/imagery.md).
 """
 
 import argparse
+import concurrent.futures
 import datetime
+import hashlib
 import io
 import json
 import math
 import os
 import sys
 import time
+import urllib.parse
 
 import numpy as np
 import requests
@@ -71,6 +80,11 @@ JPEG_QUALITY = 85
 
 LANDSAT_ATTRIBUTION = 'Landsat imagery courtesy of the U.S. Geological Survey'
 SENTINEL_ATTRIBUTION = 'Contains modified Copernicus Sentinel data'
+
+
+def attribution(kind, year):
+    """The notice shown with a frame. Copernicus asks for the data's year in it (its legal notice, 2013)."""
+    return LANDSAT_ATTRIBUTION if kind == 'landsat' else f'{SENTINEL_ATTRIBUTION} {year}'
 
 
 # --- The grid ---
@@ -374,8 +388,9 @@ def build(site, out_dir, years, reader=None, find=search, log=print):
         if hasattr(reader, 'forget'):
             reader.forget()
         name = f'{year}.jpg'
+        data = jpeg(rgb)
         with open(os.path.join(folder, name), 'wb') as f:
-            f.write(jpeg(rgb))
+            f.write(data)
         sensor, res = sensor_of(kind, item)
         frames.append(
             {
@@ -386,6 +401,8 @@ def build(site, out_dir, years, reader=None, find=search, log=print):
                 'scene': item['id'],
                 'cloud': round(share, 4),
                 'file': name,
+                'attribution': attribution(kind, year),
+                'sha256': hashlib.sha256(data).hexdigest(),
             }
         )
     frames.sort(key=lambda x: x['year'])
@@ -429,13 +446,235 @@ def write_catalog(out_dir, metas):
         json.dump({'sites': [sites[k] for k in sorted(sites)]}, f, ensure_ascii=False, indent=1)
 
 
+# --- Records: where each frame is from, and on what terms ---
+
+RECORDS_FILE = os.path.join(HERE, 'imagery.json')
+PC_ITEM = 'https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/'
+ES_ITEM = 'https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/'
+USGS_ITEM = 'https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l2-sr/items/'
+CDSE = 'https://catalogue.dataspace.copernicus.eu/odata/v1/Products'
+
+USED_BANDS = {'landsat': ('red', 'green', 'blue', 'qa_pixel'), 'sentinel': ('red', 'green', 'blue', 'scl')}
+DATASET = {'landsat': 'Landsat Collection 2 Level-2, surface reflectance', 'sentinel': 'Copernicus Sentinel-2 Level-2A, surface reflectance'}
+PROVIDER = {
+    'landsat': 'Microsoft Planetary Computer (copy of the USGS product)',
+    'sentinel': 'Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)',
+}
+LICENCE = {
+    'landsat': {
+        'name': 'U.S. public domain (USGS); credit asked for',
+        'version': None,
+        'url': 'https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data',
+    },
+    'sentinel': {
+        'name': 'Legal notice on the use of Copernicus Sentinel Data and Service Information',
+        'version': 'Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013',
+        'url': 'https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice',
+    },
+}
+
+# Whether a frame may go into something sold. No record starts as permitted: that is the owner's decision, kept in
+# the record with its date ("decided"). docs/imagery.md has the checklist.
+STATUSES = {
+    'permitted': 'The owner has decided that the terms allow commercial use; nothing is left open.',
+    'owner_decision': 'The official terms are read and allow copying, distribution and changes, but do not name commercial use: the owner decides.',
+    'review': 'Something about the origin or the terms is still open: not cleared for commercial use.',
+}
+ISSUES = {
+    'commercial_not_named': 'The official text puts no limit on commercial use but does not name it either.',
+    'planetary_computer': 'The file came through Microsoft Planetary Computer, whose preview terms (January 2023) are written for evaluation and testing and forbid monetising its access tokens. Whether they touch the pictures made from USGS data is not settled.',
+    'no_official_checksum': 'This processing of the scene is no longer in the official catalogue (replaced by a newer one), so there is no official checksum for it.',
+}
+
+
+def record(meta, frame, item, official, jpg):
+    """One frame's record, from its site.json, its scene's description and the official catalogue's (or None)."""
+    kind = 'landsat' if frame['sensor'].startswith('Landsat') else 'sentinel'
+    if kind == 'landsat':
+        satellite, instrument = frame['sensor'].rsplit(' ', 1)
+        # The folder of the files is the full product id; the item's own id lacks the processing date.
+        product = item['assets']['red']['href'].split('?')[0].split('/')[-2]
+        item_url = PC_ITEM + item['id']
+        issues = ['planetary_computer', 'commercial_not_named']
+    else:
+        satellite, instrument = frame['sensor'], 'MSI'
+        product = item['properties']['s2:product_uri']
+        item_url = ES_ITEM + item['id']
+        issues = ['commercial_not_named']
+    if official is None:
+        issues.append('no_official_checksum')
+    west, south, east, north = meta['bbox']
+    return {
+        'id': f'timelapse/{meta["id"]}/{meta["version"]}/{frame["year"]}',
+        'place': {'ka': meta['ka'], 'en': meta['en']},
+        'centre': [round((south + north) / 2, 4), round((west + east) / 2, 4)],
+        'bbox': meta['bbox'],
+        'year': frame['year'],
+        'acquired': frame['date'],
+        'satellite': satellite,
+        'instrument': instrument,
+        'resolution': frame['resolution'],
+        'dataset': DATASET[kind],
+        'product': product,
+        'source': {
+            'provider': PROVIDER[kind],
+            'item': item_url,
+            'files': {a: item['assets'][a]['href'].split('?')[0] for a in USED_BANDS[kind]},
+        },
+        'official': official,
+        'licence': LICENCE[kind],
+        'attribution': attribution(kind, frame['year']),
+        'commercial': {'status': 'review' if kind == 'landsat' else 'owner_decision', 'issues': issues},
+        'frame': {'file': frame['file'], 'bytes': len(jpg), 'sha256': hashlib.sha256(jpg).hexdigest()},
+    }
+
+
+def keep_decision(new, old):
+    """A record made again keeps the owner's decision, if it is still about the same picture."""
+    if old and old['commercial'].get('decided') and (old['product'], old['frame']) == (new['product'], new['frame']):
+        return {**new, 'commercial': old['commercial']}
+    return new
+
+
+def check_records(records):
+    """What is wrong with the records, one line each; none when they are whole."""
+    wrong, seen = [], set()
+    for r in records:
+        name = r.get('id', '?')
+
+        def bad(why):
+            wrong.append(f'{name}: {why}')
+
+        if name in seen:
+            bad('listed twice')
+        seen.add(name)
+        for key in ('place', 'centre', 'year', 'acquired', 'satellite', 'instrument', 'dataset', 'product', 'attribution'):
+            if not r.get(key):
+                bad(f'no {key}')
+        if not (r.get('source') or {}).get('item', '').startswith('https://'):
+            bad('no link to the source')
+        licence = r.get('licence') or {}
+        if not licence.get('name') or not licence.get('url', '').startswith('https://'):
+            bad('no licence')
+        if len((r.get('frame') or {}).get('sha256') or '') != 64:
+            bad('no checksum of the frame')
+        if not str(r.get('acquired', '')).startswith(str(r.get('year'))):
+            bad('the date is not in the year')
+        kind = 'sentinel' if str(r.get('satellite')).startswith('Sentinel') else 'landsat'
+        if r.get('attribution') != attribution(kind, r.get('year')):
+            bad('not the notice the source asks for')
+        commercial = r.get('commercial') or {}
+        status, issues = commercial.get('status'), commercial.get('issues')
+        if status not in STATUSES:
+            bad(f'unknown status {status}')
+        if issues is None or any(i not in ISSUES for i in issues):
+            bad('unknown issue')
+        if status == 'permitted':
+            decided = commercial.get('decided') or {}
+            if issues or not decided.get('by') or not decided.get('on'):
+                bad('permitted without a decision, or with something still open')
+        elif not issues:
+            bad('not permitted, but no reason given')
+        if r.get('official') is None and status != 'permitted' and 'no_official_checksum' not in (issues or []):
+            bad('no official checksum and it is not said')
+    return wrong
+
+
+def get_json(url, missing_ok=False):
+    for n in range(3):
+        try:
+            r = requests.get(url, timeout=60, headers={'user-agent': USER_AGENT})
+            if missing_ok and r.status_code == 404:
+                return None
+            r.raise_for_status()
+            return r.json()
+        except requests.RequestException:
+            if n == 2:
+                raise
+            time.sleep(1 + n)
+
+
+def official_landsat(product):
+    """USGS's own entry for the product: its SHA-512 (as a multihash, 1340...) for each file used."""
+    url = f'{USGS_ITEM}{product}_SR'
+    item = get_json(url, missing_ok=True)
+    if item is None:
+        return None
+    sums = {a: {'SHA-512 multihash': item['assets'][a]['file:checksum']} for a in USED_BANDS['landsat']}
+    return {'url': url, 'files': {a: item['assets'][a]['href'] for a in USED_BANDS['landsat']}, 'checksums': sums}
+
+
+def official_sentinel(product):
+    """The Copernicus Data Space's entry: the checksums of the whole product (.SAFE), not of the copy's bands."""
+    found = get_json(CDSE + '?' + urllib.parse.urlencode({'$filter': f"Name eq '{product}'"}))['value']
+    if not found:
+        return None
+    p = found[0]
+    return {'url': f'{CDSE}({p["Id"]})', 'checksums': {'product': {c['Algorithm']: c['Value'] for c in p['Checksum']}}}
+
+
+def write_records(out_dir, path=RECORDS_FILE):
+    """The records of every frame in out_dir's catalog, from descriptions only: no pictures are downloaded."""
+    old = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            old = {r['id']: r for r in json.load(f)['images']}
+    with open(os.path.join(out_dir, 'catalog.json'), encoding='utf-8') as f:
+        sites = json.load(f)['sites']
+    todo = []
+    for site in sites:
+        folder = os.path.join(out_dir, site['id'], str(site['version']))
+        with open(os.path.join(folder, 'site.json'), encoding='utf-8') as f:
+            meta = json.load(f)
+        todo += [(folder, meta, frame) for frame in meta['frames']]
+
+    def one(args):
+        folder, meta, frame = args
+        landsat = frame['sensor'].startswith('Landsat')
+        item = get_json((PC_ITEM if landsat else ES_ITEM) + frame['scene'])
+        product = item['assets']['red']['href'].split('/')[-2] if landsat else item['properties']['s2:product_uri']
+        official = (official_landsat if landsat else official_sentinel)(product)
+        with open(os.path.join(folder, frame['file']), 'rb') as f:
+            r = record(meta, frame, item, official, f.read())
+        return keep_decision(r, old.get(r['id']))
+
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        records = list(pool.map(one, todo))
+    wrong = check_records(records)
+    if wrong:
+        sys.exit('\n'.join(wrong))
+    whole = {
+        'about': 'Where each satellite picture of GeoClass is from, and on what terms. Made by build_timelapse.py --records; see docs/imagery.md.',
+        'checked': datetime.date.today().isoformat(),
+        'statuses': STATUSES,
+        'issues': ISSUES,
+        'processing': [
+            'Cut to the site and resampled (bilinear) to one UTM grid; clouds checked with the product\'s quality band.',
+            f'True colour: reflectance 0 to {TOP} stretched to 0 to 255 with gamma {round(GAMMA, 4)}, the same for every year.',
+            f'Saved as JPEG, quality {JPEG_QUALITY}.',
+            'The source files were read over the network and not kept, so they were not compared with the official checksums.',
+        ],
+        'images': records,
+    }
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(whole, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    return records
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('ids', nargs='*')
     p.add_argument('--out', default='build/timelapse')
     p.add_argument('--from', dest='first', type=int, default=1984)
     p.add_argument('--to', dest='last', type=int, default=datetime.date.today().year - 1)
+    p.add_argument('--records', action='store_true', help='write imagery.json for the frames in --out; builds nothing')
     a = p.parse_args()
+    if a.records:
+        records = write_records(a.out)
+        for status in STATUSES:
+            print(f'{status}: {sum(r["commercial"]["status"] == status for r in records)}')
+        return
     with open(SITES_FILE, encoding='utf-8') as f:
         sites = json.load(f)
     chosen = [s for s in sites if not a.ids or s['id'] in a.ids]

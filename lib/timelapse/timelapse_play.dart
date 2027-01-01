@@ -280,7 +280,7 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
             child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
           ),
         const SizedBox(height: 8),
-        Text(frames.attribution.join(' · '), style: theme.textTheme.bodySmall),
+        Text(frames.creditFor(_shownYear), key: const Key('timelapse_credit'), style: theme.textTheme.bodySmall),
       ],
     );
   }

@@ -448,7 +448,7 @@ class _TimelapseEditorPageState extends State<TimelapseEditorPage> {
                         ),
                         Text(s.f('timelapse_change', [changeText(outlineArea(_a.outline), outlineArea(_b.outline))])),
                         const SizedBox(height: 8),
-                        Text(site.attribution.join(' · '), style: Theme.of(context).textTheme.bodySmall),
+                        Text(site.creditFor(year), style: Theme.of(context).textTheme.bodySmall),
                       ],
                     );
                     final map = FrameMap(

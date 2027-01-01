@@ -188,14 +188,25 @@ class TimelapseSite {
 class Frame {
   final int year, resolution;
   final String date, sensor, file;
-  const Frame(this.year, this.date, this.sensor, this.resolution, this.file);
+
+  /// The notice kept with the frame. The first packages don't have it: [credit] works it out.
+  final String? attribution;
+  const Frame(this.year, this.date, this.sensor, this.resolution, this.file, [this.attribution]);
   factory Frame.fromJson(Map<String, dynamic> j) => Frame(
     (j['year'] as num).toInt(),
     j['date'] as String,
     j['sensor'] as String,
     (j['resolution'] as num).toInt(),
     j['file'] as String,
+    j['attribution'] as String?,
   );
+
+  /// The notice its source asks for. Copernicus wants the year of the data in it.
+  String get credit =>
+      attribution ??
+      (sensor.startsWith('Sentinel')
+          ? 'Contains modified Copernicus Sentinel data $year'
+          : 'Landsat imagery courtesy of the U.S. Geological Survey');
 }
 
 /// A site's frames and where they lie: [corners] north-west, north-east, south-east, south-west.
@@ -217,6 +228,9 @@ class SiteFrames {
   );
 
   Frame? frameOf(int year) => frames.where((f) => f.year == year).firstOrNull;
+
+  /// What to write under the picture of [year]; all the site's sources if there is none.
+  String creditFor(int year) => frameOf(year)?.credit ?? attribution.join(' · ');
   String urlOf(Frame f) => timelapseUrl('$id/$version/${f.file}');
 }
 

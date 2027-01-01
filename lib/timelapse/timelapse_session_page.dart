@@ -242,7 +242,7 @@ class _TimelapseSessionPageState extends SessionPageState<TimelapseSessionPage> 
             child: Text(
               [
                 if (_frames!.frameOf(_showB ? d.yearB : d.yearA) case final f?) frameLabel(f),
-                ..._frames!.attribution,
+                _frames!.creditFor(_showB ? d.yearB : d.yearA),
               ].join(' · '),
               style: Theme.of(context).textTheme.bodySmall,
             ),

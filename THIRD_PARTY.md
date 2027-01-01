@@ -30,7 +30,7 @@ The full credit lines are in the README section "Data and credits".
 | Map parts of the screenshots, OpenStreetMap and OpenTopoMap | `web/about/img/`, `web/guide/img/`, `conference_presentation/` | ODbL 1.0 (data), CC BY-SA (OpenTopoMap style) |
 | Heights of Kazbegi, Rioni and Mestia, Copernicus DEM GLO-30 | on the server, not in Git | Copernicus DEM licence |
 | Heights of Tbilisi and Borjomi, NASA SRTM | on the server, not in Git | Public domain |
-| Satellite pictures, Landsat (USGS) and Sentinel-2 (Copernicus) | on the server, not in Git | Public domain (Landsat), Copernicus Sentinel data terms |
+| Satellite pictures, Landsat (USGS) and Sentinel-2 (Copernicus) | on the server, not in Git; a record of each in `tool/timelapse/imagery.json` | Public domain (Landsat), Copernicus Sentinel data terms; commercial use not yet cleared, see `docs/imagery.md` |
 | Base maps shown while the app runs | not distributed with GeoClass | Each map's own terms, credited on the map |
 | Noto Sans Georgian | `assets/fonts/` | SIL OFL 1.1, `assets/fonts/NotoSansGeorgian_OFL.txt` |
 | Roboto (reduced) | `assets/fonts/` | Apache 2.0, `assets/fonts/Roboto_LICENSE.txt` |
