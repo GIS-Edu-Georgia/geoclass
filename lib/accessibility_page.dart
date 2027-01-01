@@ -21,7 +21,7 @@ typedef AccessibilityText = ({
 });
 
 /// Games of which a part can be done by a screen reader: the task or the answer is text.
-const partlyWithoutSight = ['travel', 'order', 'evidence', 'profile', 'thematic', 'zones'];
+const partlyWithoutSight = ['travel', 'order', 'evidence', 'profile', 'thematic', 'zones', 'mystery'];
 
 /// Games whose task is seen on a map or a picture, with no text instead of it yet.
 const needSight = [

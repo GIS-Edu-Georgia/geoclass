@@ -1,0 +1,131 @@
+{
+  "about": "Games of Mystery Country, move by move. The app (test/mystery_test.dart) and later the server play the same moves and must come to the same result. 'ok' says whether the move is taken; what is not named has not been checked at that move.",
+  "countries": [
+    {"id": "FRA", "continents": ["Europe"], "hemispheres": ["N", "E", "W"], "capitals": [{"en": "Paris", "ka": "პარიზი"}], "cards": {"sea": true, "ocean": true, "desert": false, "island": false}},
+    {"id": "PER", "continents": ["South America"], "hemispheres": ["S", "W"], "capitals": [{"en": "Lima", "ka": "ლიმა"}], "cards": {"sea": true, "ocean": true, "desert": true, "island": false}},
+    {"id": "GEO", "continents": ["Europe", "Asia"], "hemispheres": ["N", "E"], "capitals": [{"en": "Tbilisi", "ka": "თბილისი"}], "cards": {"sea": true, "ocean": false, "desert": false, "island": false}},
+    {"id": "ZAF", "continents": ["Africa"], "hemispheres": ["S", "E"], "capitals": [{"en": "Pretoria", "ka": "პრეტორია"}, {"en": "Cape Town", "ka": "კეიპტაუნი"}], "cards": {"sea": true, "ocean": true, "desert": true, "island": false}}
+  ],
+  "games": [
+    {
+      "name": "no clue: five points, and one more for the capital",
+      "teams": 2, "secrets": ["FRA"],
+      "moves": [
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true, "acted": true, "hints": 0, "turn": 0, "worth": 5}},
+        {"do": {"do": "guess", "country": "FRA"}, "then": {"ok": true, "phase": "capital", "scores": [5, 0]}},
+        {"do": {"do": "capital", "capital": "Paris"}, "then": {"ok": true, "phase": "shown", "scores": [6, 0]}},
+        {"do": {"do": "next"}, "then": {"ok": true, "phase": "over", "scores": [6, 0]}},
+        {"do": {"do": "next"}, "then": {"ok": false, "phase": "over"}}
+      ]
+    },
+    {
+      "name": "clues are shared: four, three, two points and never less",
+      "teams": 2, "secrets": ["PER"],
+      "moves": [
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": true, "hints": 1, "worth": 4, "answer": true}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 1, "acted": false, "hints": 1}},
+        {"do": {"do": "card", "card": "island"}, "then": {"ok": true, "hints": 2, "worth": 3, "answer": false}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 0}},
+        {"do": {"do": "card", "card": "continent:South America"}, "then": {"ok": true, "hints": 3, "worth": 2, "answer": true}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 1}},
+        {"do": {"do": "card", "card": "hemisphere:N"}, "then": {"ok": true, "hints": 4, "worth": 2, "answer": false}},
+        {"do": {"do": "guess", "country": "PER"}, "then": {"ok": true, "scores": [0, 2]}},
+        {"do": {"do": "capital", "capital": "Quito"}, "then": {"ok": true, "phase": "shown", "scores": [0, 2]}},
+        {"do": {"do": "capital", "capital": "Lima"}, "then": {"ok": false, "scores": [0, 2]}}
+      ]
+    },
+    {
+      "name": "one move a turn, and the country only after it",
+      "teams": 3, "secrets": ["FRA"],
+      "moves": [
+        {"do": {"do": "guess", "country": "FRA"}, "then": {"ok": false, "phase": "play", "scores": [0, 0, 0]}},
+        {"do": {"do": "question", "yes": false}, "then": {"ok": true, "acted": true}},
+        {"do": {"do": "question", "yes": true}, "then": {"ok": false}},
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": false, "hints": 0}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 1, "acted": false}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 2}},
+        {"do": {"do": "pass"}, "then": {"ok": true, "turn": 0}}
+      ]
+    },
+    {
+      "name": "a wrong country costs nothing but the turn, and is not named twice",
+      "teams": 2, "secrets": ["FRA"],
+      "moves": [
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true}},
+        {"do": {"do": "guess", "country": "PER"}, "then": {"ok": true, "turn": 1, "acted": false, "scores": [0, 0], "phase": "play"}},
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true}},
+        {"do": {"do": "guess", "country": "PER"}, "then": {"ok": false, "turn": 1}},
+        {"do": {"do": "guess", "country": "ATLANTIS"}, "then": {"ok": false, "turn": 1}},
+        {"do": {"do": "guess", "country": "FRA"}, "then": {"ok": true, "scores": [0, 5], "phase": "capital"}}
+      ]
+    },
+    {
+      "name": "each round starts with the next team; the round before is forgotten, the points are not",
+      "teams": 2, "secrets": ["FRA", "PER", "GEO"],
+      "moves": [
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": true}},
+        {"do": {"do": "guess", "country": "FRA"}, "then": {"ok": true, "scores": [4, 0]}},
+        {"do": {"do": "capital", "capital": null}, "then": {"ok": true, "phase": "shown", "scores": [4, 0]}},
+        {"do": {"do": "next"}, "then": {"ok": true, "round": 1, "turn": 1, "hints": 0, "acted": false, "phase": "play", "scores": [4, 0]}},
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": true, "hints": 1}},
+        {"do": {"do": "end"}, "then": {"ok": true, "phase": "shown", "scores": [4, 0]}},
+        {"do": {"do": "next"}, "then": {"ok": true, "round": 2, "turn": 0}}
+      ]
+    },
+    {
+      "name": "the last spoken answer can be put right, also after the turn has passed",
+      "teams": 2, "secrets": ["FRA"],
+      "moves": [
+        {"do": {"do": "fix"}, "then": {"ok": false}},
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true, "answer": true}},
+        {"do": {"do": "pass"}, "then": {"ok": true}},
+        {"do": {"do": "fix"}, "then": {"ok": true, "answer": false, "turn": 1, "acted": false}},
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": true, "answer": true}},
+        {"do": {"do": "fix"}, "then": {"ok": true, "hints": 1}}
+      ]
+    },
+    {
+      "name": "nothing is taken during a pause",
+      "teams": 2, "secrets": ["FRA"],
+      "moves": [
+        {"do": {"do": "resume"}, "then": {"ok": false}},
+        {"do": {"do": "pause"}, "then": {"ok": true, "paused": true}},
+        {"do": {"do": "pause"}, "then": {"ok": false, "paused": true}},
+        {"do": {"do": "question", "yes": true}, "then": {"ok": false, "acted": false}},
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": false, "hints": 0}},
+        {"do": {"do": "pass"}, "then": {"ok": false, "turn": 0}},
+        {"do": {"do": "end"}, "then": {"ok": false, "phase": "play"}},
+        {"do": {"do": "resume"}, "then": {"ok": true, "paused": false}},
+        {"do": {"do": "card", "card": "sea"}, "then": {"ok": true, "hints": 1}}
+      ]
+    },
+    {
+      "name": "a card is opened once and only if there is such a card; two continents are both right",
+      "teams": 2, "secrets": ["GEO"],
+      "moves": [
+        {"do": {"do": "card", "card": "continent:Asia"}, "then": {"ok": true, "answer": true}},
+        {"do": {"do": "pass"}, "then": {"ok": true}},
+        {"do": {"do": "card", "card": "continent:Asia"}, "then": {"ok": false, "hints": 1}},
+        {"do": {"do": "card", "card": "continent:Atlantis"}, "then": {"ok": false, "hints": 1}},
+        {"do": {"do": "card", "card": "gold"}, "then": {"ok": false, "hints": 1}},
+        {"do": {"do": "card", "card": "continent:Europe"}, "then": {"ok": true, "hints": 2, "answer": true}},
+        {"do": {"do": "dance"}, "then": {"ok": false}},
+        {"do": {}, "then": {"ok": false}}
+      ]
+    },
+    {
+      "name": "any official capital counts; the teacher may end the round before it is named",
+      "teams": 2, "secrets": ["ZAF", "FRA"],
+      "moves": [
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true}},
+        {"do": {"do": "guess", "country": "ZAF"}, "then": {"ok": true}},
+        {"do": {"do": "pass"}, "then": {"ok": false, "phase": "capital"}},
+        {"do": {"do": "capital", "capital": "Cape Town"}, "then": {"ok": true, "scores": [6, 0]}},
+        {"do": {"do": "next"}, "then": {"ok": true, "turn": 1}},
+        {"do": {"do": "question", "yes": true}, "then": {"ok": true}},
+        {"do": {"do": "guess", "country": "FRA"}, "then": {"ok": true, "scores": [6, 5]}},
+        {"do": {"do": "end"}, "then": {"ok": true, "phase": "shown", "scores": [6, 5]}}
+      ]
+    }
+  ]
+}

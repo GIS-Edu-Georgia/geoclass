@@ -51,6 +51,16 @@ void main() {
     expect(t, contains('FILES ARE PROVIDED “AS IS”'));
   });
 
+  test('the flags and the facts of Mystery country come with their sources and licences', () async {
+    expect(await text('flag-icons'), contains('Copyright (c) 2013 Panayiotis Lipiridis'));
+    final facts = await text('Mystery country: data');
+    for (final source in ['GeoNames', 'Natural Earth', 'RESOLVE Ecoregions 2017', 'UNESCO World Heritage Centre']) {
+      expect(facts, contains(source));
+    }
+    expect(facts, contains('https://creativecommons.org/licenses/by-sa/4.0/'));
+    expect(facts, contains('https://creativecommons.org/licenses/by/4.0/'));
+  });
+
   test('every font of the app has a licence', () async {
     final fonts = [for (final f in jsonDecode(await rootBundle.loadString('FontManifest.json')) as List) f['family']];
     final names = {for (final n in bundledLicences.keys) n.replaceAll(' ', '')};

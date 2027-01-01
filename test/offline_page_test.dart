@@ -91,6 +91,8 @@ void main() {
     final w = metaJson['width'] as int, h = metaJson['height'] as int;
     expect(find.text(s.f('offline_size', [(w * h * 3 / 1e6).toStringAsFixed(1)])), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('offline_save_all')));
     await tester.pumpAndSettle();
     expect(find.text(s['offline_area_saved']), findsOneWidget);
@@ -124,6 +126,8 @@ void main() {
     await tester.pumpAndSettle();
     online = false;
     await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
+    await tester.ensureVisible(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('offline_save_all')));
     await tester.pumpAndSettle();
     expect(find.text(s['dem_offline']), findsOneWidget);
@@ -175,6 +179,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
+    await tester.ensureVisible(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('offline_save_all')));
     await tester.pump();
     expect(find.byKey(const Key('offline_stop')), findsOneWidget);
@@ -212,6 +218,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('offline_save_all')), 200);
+    await tester.ensureVisible(find.byKey(const Key('offline_save_all')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('offline_save_all')));
     await tester.pump();
     nav.currentState!.pop();

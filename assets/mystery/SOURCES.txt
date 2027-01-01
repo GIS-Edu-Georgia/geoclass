@@ -1,0 +1,13 @@
+The facts of the game "Mystery country" (assets/mystery/countries.json and assets/mystery/heritage.json) were made by GeoClass from the sources below and checked on 2026-12-31. The sources do not endorse GeoClass.
+
+countries.json:
+
+GeoNames, https://www.geonames.org/, licence CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed: reduced to capitals, neighbours and yes or no answers about population and cities; some errors corrected.
+
+RESOLVE Ecoregions 2017, https://ecoregions.appspot.com/, licence CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed: reduced to yes or no answers about deserts, tropical forest and savanna.
+
+Natural Earth, https://www.naturalearthdata.com/, public domain. Used for borders, coasts, rivers and peaks.
+
+heritage.json, a file of its own under its own licence:
+
+UNESCO World Heritage Centre, World Heritage List, https://data.unesco.org/explore/dataset/whc001/, licence CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Changed: reduced to whether a country has cultural and natural sites and one site for each; Georgian names by GeoClass. The file heritage.json is shared under the same licence, CC BY-SA 4.0.

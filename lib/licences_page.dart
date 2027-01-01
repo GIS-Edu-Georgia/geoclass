@@ -4,12 +4,14 @@ import 'package:flutter/services.dart';
 
 import 'l10n.dart';
 
-/// The fonts and the animation that come with the app itself, with their licence files. Flutter collects
+/// The fonts, the animation, the flags and the facts of "Mystery country" that come with the app itself, with their licence files. Flutter collects
 /// the licences of the packages on its own.
 const bundledLicences = {
   'Noto Sans Georgian': 'assets/fonts/NotoSansGeorgian_OFL.txt',
   'Roboto': 'assets/fonts/Roboto_LICENSE.txt',
   'Cat playing animation': 'assets/lottie/LICENSE.txt',
+  'flag-icons': 'assets/mystery/flags_LICENSE.txt',
+  'Mystery country: data': 'assets/mystery/SOURCES.txt',
 };
 
 /// The copyright line is the font's own. The Apache License asks to say that the file was changed.

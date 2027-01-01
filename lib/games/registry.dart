@@ -33,7 +33,7 @@ const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards
 List<String> pickableGames() => [..._order, ..._modules.keys.where((id) => !_order.contains(id))];
 
 /// Games of one screen: in the teacher's list beside the others, but played right there, without a session.
-const screenGames = ['duel'];
+const screenGames = ['duel', 'mystery'];
 
 IconData gameIcon(String id) =>
     gameModule(id)?.icon ??
@@ -46,5 +46,6 @@ IconData gameIcon(String id) =>
       'puzzle' => Icons.extension,
       'layout' => Icons.map_outlined,
       'duel' => Icons.public,
+      'mystery' => Icons.question_mark,
       _ => Icons.travel_explore,
     };
