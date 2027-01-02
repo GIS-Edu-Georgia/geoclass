@@ -48,6 +48,7 @@ ATTRIBUTION = (
     'produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 '
     'provided under COPERNICUS by the European Union and ESA; all rights reserved'
 )
+# It also asks for a sentence about liability (Article 6(c)): the app has it in both languages, 'copernicus_liability'.
 LICENCE = 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'
 
 SRTM = '/vsicurl/https://opentopography.s3.sdsc.edu/raster/SRTM_GL1/SRTM_GL1_srtm'

@@ -9,6 +9,7 @@ import 'order.dart';
 import 'game.dart';
 import 'hydro.dart';
 import 'profile.dart';
+import 'rivers.dart';
 import 'slope.dart';
 import 'thematic.dart';
 import 'timelapse.dart';
@@ -19,7 +20,7 @@ import 'watershed.dart';
 import 'zones.dart';
 
 final Map<String, GameModule> _modules = {
-  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame(), TurningGame(), RingsGameModule(), ZonesGame(), MountainsGame(), MysteryGame()]) g.id: g,
+  for (final g in const <GameModule>[TravelGame(), AerialGame(), ProfileGame(), SlopeGame(), ViewshedGame(), WatershedGame(), HydroGame(), LeastCostGame(), ThematicGame(), EmergencyGame(), TimelapseGame(), OrderGame(), TurningGame(), RingsGameModule(), ZonesGame(), MountainsGame(), MysteryGame(), RiversGame()]) g.id: g,
 };
 
 /// Adds a game. A new game is one module and one line in the list above; tests add their own.
@@ -29,7 +30,7 @@ void registerGame(GameModule module) => _modules[module.id] = module;
 GameModule? gameModule(String id) => _modules[id];
 
 /// The games a teacher can pick from, in this order, then any other registered game.
-const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order', 'turning', 'rings', 'zones', 'mountains', 'mystery'];
+const _order = ['travel', 'coordinates', 'aerial', 'evidence', 'mapping', 'cards', 'plates', 'puzzle', 'layout', 'profile', 'slope', 'viewshed', 'watershed', 'hydro', 'least-cost', 'thematic', 'emergency', 'timelapse', 'order', 'turning', 'rings', 'zones', 'mountains', 'mystery', 'rivers'];
 
 List<String> pickableGames() => [..._order, ..._modules.keys.where((id) => !_order.contains(id))];
 

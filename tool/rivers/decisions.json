@@ -1,0 +1,6 @@
+{
+ "note": "Disputed links the owner has settled. river and to are ERM names; anything not listed stays a conflict.",
+ "decisions": [
+  {"river": "ცხენისწყალი", "min_km": 100, "to": "რიონი", "by": "GIS GEORGIA", "date": "2026-12-21", "why": "ERM და OSM რიონს აჩვენებს; HydroRIVERS (ნოღელა) დაბლობში მეზობელ მდინარეებს ურევს"}
+ ]
+}

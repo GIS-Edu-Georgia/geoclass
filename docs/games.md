@@ -194,6 +194,8 @@ python3 tool/zones/build_relief.py <dir with OpenTopoMap tiles>
 
 `#/map` (`lib/map/`) is a map without a game, key or session: the standard and the topographic base map, place search and a way back to the first view. It opens from the first page and from the teacher's list of sessions, never from a session, where students would look up the answers. Search uses the list of places that comes with the app (`assets/places.txt`), so what is typed is not sent anywhere. Most places outside Georgia, and mountains and rivers, are not found by a Georgian name. The 3D globe is a later stage of the [plan](superpowers/plans/2026-12-31-map-and-globe.md).
 
+`#/globe` is the same on a globe: the standard and the topographic map bent over a sphere, turned by finger, mouse or arrow keys. The app draws it itself (`lib/map/globe.dart`, `globe_view.dart`) from the tiles of the flat map, with no library; the surface is smooth, without raised relief. Its button is beside that of the map.
+
 ## The base map
 
 OpenStreetMap's live map writes names as they are used on the spot, which in Abkhazia and the Tskhinvali Region is not in Georgian. So the live game maps show GeoClass's own tiles in Georgia, drawn from the same OpenStreetMap data: names come only from `name:ka`, or from `name` when it is in Georgian letters, and a place without one gets no label. The own map goes to zoom 14 in the whole country and to zoom 15, enlarged beyond that, in those two; elsewhere and closer the live map shows. At the border both are joined into one picture (`lib/georgian_tiles.dart`).
@@ -248,7 +250,9 @@ An exercise, never a call: nothing here reaches 112. The teacher prepares up to 
 
 ## Satellite time-lapse
 
-One clear satellite picture a year, from 1984, for four places: the Chiatura manganese pits, the Chorokhi delta and Batumi, the Madneuli pit at Kazreti, and Tbilisi. A few years are missing where no clear picture was found. The teacher picks two years and outlines what is to be found; the student does the same on both pictures and sees the areas and the change. The score is how well the outlines overlap.
+One clear satellite picture a year for six places. From 1984: the Chiatura manganese pits, the Chorokhi delta and Batumi, the Madneuli pit at Kazreti, and Tbilisi. From 2017: the Dali reservoir in Kakheti and the Shaori reservoir in Racha. A few years are missing where no clear picture was found. The teacher picks two years and outlines what is to be found; the student does the same on both pictures and sees the areas and the change. The score is how well the outlines overlap.
+
+The two years can also be laid over each other: a handle in the middle is moved left and right, by finger or with the slider under the map. Nothing is drawn in this view. The teacher has the same view for any two years on the session's page.
 
 The frames are Landsat to 2016 and Sentinel-2 from 2017, built by `tool/timelapse/build_timelapse.py` and kept in R2. Under each picture the app writes its date, satellite, resolution and the notice its source asks for. Where each picture is from, on what terms, and how to add one: [imagery.md](imagery.md).
 
@@ -282,6 +286,16 @@ The map without names comes with the app, `assets/features/ge_relief.pack` (zoom
 python3 tool/tiles/build_tiles.py <work dir> <dir with SRTM .hgt files> <tiles dir> --zooms 6-10 --plain
 python3 tool/features/pack_relief.py <tiles dir> assets/features/ge_relief.pack
 ```
+
+## River system
+
+*Find it on the map*: the student marks a river's source, its mouth, any tributary of it, the river it flows into, or the divide between the Black Sea and the Caspian, on a 3D relief map that can be made flat. The teacher chooses all of Georgia or one system (Mtkvari, Rioni, Enguri, Alazani), the terms, 5 to 15 tasks, how strict the points are, and whether names are shown and results told.
+
+The Worker draws the tasks by chance and scores each answer (`worker/src/games/rivers.ts`); the first answer counts. Full points for a source, a mouth or the divide are given within 8, 4 or 2 km (easy, normal, strict) and none from 40, 25 or 12 km; for a river, within 5, 3 or 1.5 km and none from 20, 12 or 6 km. When the river asked for is another one than the one touched, there are no points. The lines of the rivers come with the app, so the answers are not secret from someone who reads its files.
+
+Only what was confirmed is asked: `tool/rivers/build_tasks.py` writes `assets/rivers/tasks.json` from the checked data (`tool/rivers/REPORT.md`) and leaves out the unsettled Khobi and Khobistsqali, rivers of one name that cannot be told apart, and the source of the Aragvi. Over all Georgia rivers from 25 km are on the map, in one system from 12 km.
+
+Not made yet: following a drop of water to the sea, and putting a river system together.
 
 ## Mystery country
 

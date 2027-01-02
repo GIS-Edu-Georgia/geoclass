@@ -296,7 +296,7 @@ class Records(unittest.TestCase):
     def test_the_kept_records_are_whole(self):
         with open(bt.RECORDS_FILE, encoding='utf-8') as f:
             records = json.load(f)['images']
-        self.assertEqual(len(records), 156)
+        self.assertEqual(len(records), 174)
         self.assertEqual(bt.check_records(records), [])
 
 

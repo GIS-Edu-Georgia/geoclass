@@ -11,6 +11,7 @@ import '../api.dart';
 import '../games/game.dart';
 import '../l10n.dart';
 import '../queue.dart';
+import 'compare.dart';
 import 'frame_map.dart';
 import 'timelapse.dart';
 
@@ -69,7 +70,7 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
   String? _error, _loadError;
   bool _bad = false, _busy = false;
 
-  /// 0: watching the years, 1: drawing on year A, 2: on year B.
+  /// 0: watching the years, 1: drawing on year A, 2: on year B, 3: the two years side by side.
   int _mode = 0;
   int _year = 0;
   var _a = const OutlineDraft([], [], maxRings: maxAnswerRings, maxVertices: maxAnswerVertices);
@@ -188,7 +189,7 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
   void _set(OutlineDraft d) => setState(() => _mode == 1 ? _a = d : _b = d);
 
   void _tap(LatLng p) {
-    if (_mode == 0 || _result != null) return;
+    if (_mode == 0 || _mode == 3 || _result != null) return;
     final d = _mode == 1 ? _a : _b;
     final near = d.draft.isNotEmpty && nearOnScreen(_map.camera, d.draft.first, p);
     _set(d.tap(p, near: near));
@@ -236,12 +237,26 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
             ButtonSegment(value: 1, label: Text('$_yearA')),
             ButtonSegment(value: 2, label: Text('$_yearB')),
           ],
-          selected: {_mode},
-          onSelectionChanged: (v) => setState(() => _mode = v.first),
+          emptySelectionAllowed: true,
+          selected: {if (_mode != 3) _mode},
+          onSelectionChanged: (v) => setState(() => _mode = v.firstOrNull ?? _mode),
+        ),
+        // Not a fourth segment: four don't fit on a narrow phone.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilterChip(
+            key: const Key('timelapse_compare'),
+            avatar: const Icon(Icons.compare, size: 18),
+            label: Text(s['timelapse_compare']),
+            selected: _mode == 3,
+            showCheckmark: false,
+            onSelected: (on) => setState(() => _mode = on ? 3 : 0),
+          ),
         ),
         const SizedBox(height: 8),
         if (_mode == 0) YearPlayer(s: s, frames: frames.frames, year: _year, onYear: (y) => setState(() => _year = y)),
-        if (_mode != 0) ...[
+        if (_mode == 3) Text(s.f('timelapse_compare_hint', [_yearA, _yearB])),
+        if (_mode == 1 || _mode == 2) ...[
           if (frames.frameOf(_shownYear) case final f?) Text(frameLabel(f), style: theme.textTheme.bodySmall),
           if (r == null) ...[
             const SizedBox(height: 4),
@@ -280,7 +295,10 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
             child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
           ),
         const SizedBox(height: 8),
-        Text(frames.creditFor(_shownYear), key: const Key('timelapse_credit'), style: theme.textTheme.bodySmall),
+        if (_mode == 3)
+          CompareCaption(site: frames, yearA: _yearA, yearB: _yearB)
+        else
+          Text(frames.creditFor(_shownYear), key: const Key('timelapse_credit'), style: theme.textTheme.bodySmall),
       ],
     );
   }
@@ -293,13 +311,15 @@ class _TimelapsePlayState extends State<TimelapsePlay> {
     if (frames == null) return const Center(child: CircularProgressIndicator());
     return LayoutBuilder(
       builder: (context, box) {
-        final map = FrameMap(
-          controller: _map,
-          site: frames,
-          frame: frames.frameOf(_shownYear),
-          onTap: _tap,
-          layers: _layers(),
-        );
+        final map = _mode == 3
+            ? CompareMap(s: s, site: frames, yearA: _yearA, yearB: _yearB)
+            : FrameMap(
+                controller: _map,
+                site: frames,
+                frame: frames.frameOf(_shownYear),
+                onTap: _tap,
+                layers: _layers(),
+              );
         return box.maxWidth >= 900
             ? Row(
                 children: [

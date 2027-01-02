@@ -4,7 +4,10 @@
     python3 tool/timelapse/build_timelapse.py [site ids...] [--out build/timelapse] [--from 1984] [--to 2025]
 
 Sites are listed in tool/timelapse/sites.json: id, version, names, a WGS84 box [west, south, east, north] and
-the cell size of the frames (10 m, or 20 m for a large site).
+the cell size of the frames (10 m, or 20 m for a large site). Two more may be there: "from", the first year to
+build (2017 leaves out Landsat, whose way to us is not cleared), and "scenes", the scene to take for a year when
+the one chosen by its clouds has a fault that the quality band doesn't show, such as coloured dots or wrong
+brightness, or when a place by the edge of a satellite tile is whole only in the next one.
 
 Where the frames come from (both open, no account needed):
     1984-2016  Landsat 5, 7 (before its scan-line fault of 31 May 2003) and 8, Collection 2 Level-2 surface
@@ -247,6 +250,12 @@ def order(items):
     return sorted(items, key=lambda i: (month(i) not in PREFERRED, i['properties'].get('eo:cloud_cover', 100)))
 
 
+def shortlist(site, year, items):
+    """The best few, or the one scene that sites.json names for the year."""
+    chosen = site.get('scenes', {}).get(str(year))
+    return [i for i in items if i['id'] == chosen] if chosen else items[:TRIES]
+
+
 def candidates(site, year, find=search):
     """The scenes worth trying for a year, best first, with how to read them."""
     when = f'{year}-05-01T00:00:00Z/{year}-10-31T23:59:59Z'
@@ -261,7 +270,7 @@ def candidates(site, year, find=search):
                 'query': {'eo:cloud_cover': {'lt': 40}},
             },
         )
-        return [('sentinel', i) for i in order(items) if month(i) in MONTHS][:TRIES]
+        return [('sentinel', i) for i in shortlist(site, year, [i for i in order(items) if month(i) in MONTHS])]
     items = find(
         PC_SEARCH,
         {
@@ -278,7 +287,7 @@ def candidates(site, year, find=search):
         if month(i) in MONTHS
         and not (i['properties']['platform'] == 'landsat-7' and i['properties']['datetime'][:10] > L7_FAULT)
     ]
-    return [('landsat', i) for i in order(usable)][:TRIES]
+    return [('landsat', i) for i in shortlist(site, year, order(usable))]
 
 
 def scale_offset(item, asset, kind):
@@ -680,7 +689,7 @@ def main():
     chosen = [s for s in sites if not a.ids or s['id'] in a.ids]
     if a.ids and len(chosen) != len(a.ids):
         sys.exit(f'unknown site in {a.ids}')
-    metas = [build(s, a.out, range(a.first, a.last + 1)) for s in chosen]
+    metas = [build(s, a.out, range(max(a.first, s.get('from', a.first)), a.last + 1)) for s in chosen]
     write_catalog(a.out, metas)
     for m in metas:
         print(f'{m["id"]}: {len(m["frames"])} frames, missing {m["missing"]}')

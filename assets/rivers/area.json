@@ -1,0 +1,36 @@
+{
+ "id": "georgia-rivers",
+ "version": 1,
+ "ka": "საქართველო",
+ "en": "Georgia",
+ "bbox": [
+  40.0,
+  41.0,
+  46.8,
+  43.7
+ ],
+ "crs": "EPSG:32638",
+ "bounds": [
+  79000.0,
+  4539500.0,
+  651500.0,
+  4851000.0
+ ],
+ "cell": 500,
+ "width": 1145,
+ "height": 623,
+ "grid": {
+  "file": "dem.u16.gz",
+  "type": "uint16le",
+  "order": "rows north to south",
+  "scale": 0.1,
+  "nodata": 65535,
+  "sha256": "52899846aaa0072c097ae2f940b26d30b0fecbbf9ad241707efe4064a6e94784"
+ },
+ "min": 0.0,
+ "max": 5549.0,
+ "credit": "NASA SRTM",
+ "source": "NASA Shuttle Radar Topography Mission (SRTM) Global 1 arc second, NASA LP DAAC",
+ "surface": "DSM",
+ "attribution": "NASA Shuttle Radar Topography Mission (SRTM) Global 1 arc second, NASA LP DAAC"
+}

@@ -54,6 +54,23 @@ List<Widget> baseLayers(BaseMap base, double opacity) {
   ];
 }
 
+final _providers = <BaseMap, (TileLayer, NetworkTileProvider)>{};
+
+/// One tile of a base map, for the globe (lib/map/globe_view.dart): the same picture, rules and cache as in
+/// [baseLayers], GeoClass's own Georgia too. Who draws it also draws the state border and shows the credits.
+ImageProvider baseTile(BaseMap base, int z, int x, int y, Future<void> cancel) {
+  final source = baseSources[base]!;
+  final (layer, provider) = _providers[base] ??= (
+    TileLayer(
+      urlTemplate: source.url,
+      userAgentPackageName: 'ge.qgis.geoclass',
+      maxNativeZoom: source.maxNativeZoom,
+    ),
+    base == BaseMap.osm ? GeorgianTileProvider() : NetworkTileProvider(httpClient: mapTileClient),
+  );
+  return provider.getImageWithCancelLoadingSupport(TileCoordinates(x, y, z), layer, cancel);
+}
+
 /// The relief of Georgia that comes with the app, without a single name, and the state border over it, as in
 /// [baseLayers]. Until [relief] is loaded the border is there alone.
 List<Widget> reliefLayers(ReliefPack? relief) => [

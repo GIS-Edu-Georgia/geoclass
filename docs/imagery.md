@@ -34,17 +34,19 @@ Two limits of the checksums:
 
 The builder never writes `permitted` itself. A decision written by hand is kept when the records are made again, as long as the picture is the same.
 
-## The 156 pictures on 31 December 2026
+## The 174 pictures on 2 January 2027
 
 | Place | Landsat, `review` | Sentinel-2, `owner_decision` | All |
 |---|---|---|---|
 | Chiatura | 32 | 9 | 41 |
 | Chorokhi delta and Batumi | 30 | 9 | 39 |
+| Dali reservoir (Kakheti) | 0 | 9 | 9 |
 | Madneuli | 30 | 9 | 39 |
+| Shaori reservoir (Racha) | 0 | 9 | 9 |
 | Tbilisi | 28 | 9 | 37 |
-| **All** | **120** | **36** | **156** |
+| **All** | **120** | **54** | **174** |
 
-None is `permitted`. An official checksum was found for 134: 117 Landsat and 17 Sentinel-2. For the other 22 (3 and 19) the official catalogue no longer has that processing of the scene, only a newer one; their records carry the issue `no_official_checksum`.
+None is `permitted`. An official checksum was found for 144: 117 Landsat and 27 Sentinel-2. For the other 30 (3 and 27) the official catalogue no longer has that processing of the scene, only a newer one; their records carry the issue `no_official_checksum`.
 
 ## The terms, as read on 31 December 2026
 
@@ -62,7 +64,7 @@ Each download, upload and release needs the owner's approval.
 
 1. Add the place to `tool/timelapse/sites.json`: `id`, `version` 1, the names, `kind`, `bbox` and `cell` (10, or 20 for a large place).
 2. Build its pictures: `python3 tool/timelapse/build_timelapse.py <id>`. For Landsat this still reads from Planetary Computer; take new Landsat pictures from USGS once that is set up, or they start in `review`.
-3. Look at every picture for clouds and coloured dots.
+3. Look at every picture for clouds, coloured dots, wrong brightness and a cut edge. If a year's picture has such a fault, name a better scene for it in `sites.json` (`scenes`: year to scene) and build that year again (`--from`, `--to`). A published picture is kept by browsers for a year, so a changed one needs a higher `version` of its place.
 4. Make the records: `python3 tool/timelapse/build_timelapse.py --records --out <folder>`. The folder must hold all the places, since the file is written whole. This reads only descriptions and downloads no pictures.
 5. Go through the checklist below, then run the tests:
 

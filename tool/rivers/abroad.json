@@ -1,0 +1,13 @@
+{
+ "note": "What published pages say about rivers that leave Georgia (read 2026-12-21). joins: the river of the catalogue it finally joins; basin: its sea. Second source beside HydroRIVERS; ERM ends at the border. UNECE's Second Assessment (2011) could not be read (HTTP 403).",
+ "rivers": {
+  "მტკვარი": {"basin": "caspian", "source": {"text": "თურქეთი, ყარსის მხარე", "lon": 42.742, "lat": 40.675, "elev_m": 2740, "from": "https://en.wikipedia.org/wiki/Kura_(South_Caucasus_river)", "status": "მხოლოდ ერთი წყარო"}, "text": "მინგეჩაურის წყალსაცავის გავლით კასპიის ზღვას ერთვის ნეფთჩალასთან", "sources": ["https://en.wikipedia.org/wiki/Kura_(South_Caucasus_river)"]},
+  "იორი": {"basin": "caspian", "joins": "მტკვარი", "text": "ჩაედინება მინგეჩაურის წყალსაცავში, რომელიც მტკვარზეა; ძველი შესართავი წყალსაცავითაა დაფარული", "sources": ["https://en.wikipedia.org/wiki/Iori_(river)", "https://en.wikipedia.org/wiki/Mingachevir_reservoir"]},
+  "ალაზანი": {"basin": "caspian", "joins": "მტკვარი", "text": "ჩაედინება მინგეჩაურის წყალსაცავში, რომელიც მტკვარზეა; ძველი შესართავი წყალსაცავითაა დაფარული", "sources": ["https://en.wikipedia.org/wiki/Alazani", "https://en.wikipedia.org/wiki/Mingachevir_reservoir"]},
+  "ხრამი": {"basin": "caspian", "joins": "მტკვარი", "text": "მტკვარს უერთდება აზერბაიჯანში, საზღვართან ახლოს", "sources": ["https://en.wikipedia.org/wiki/Khrami"]},
+  "თერგი": {"basin": "caspian", "text": "თვითონ ერთვის კასპიის ზღვას", "sources": ["https://en.wikipedia.org/wiki/Terek_(river)"]},
+  "ასა": {"basin": "caspian", "joins": "თერგი", "through": "სუნჯა", "text": "უერთდება სუნჯას, სუნჯა კი თერგს", "sources": ["https://en.wikipedia.org/wiki/Assa_(river)"]},
+  "არღუნი": {"basin": "caspian", "joins": "თერგი", "through": "სუნჯა", "text": "უერთდება სუნჯას, სუნჯა კი თერგს", "sources": ["https://en.wikipedia.org/wiki/Argun_(Caucasus)"]},
+  "ანდის ყოისუ": {"basin": "caspian", "through": "სულაკი", "text": "ავარიის ყოისუსთან ერთად ქმნის სულაკს, რომელიც კასპიის ზღვას ერთვის", "sources": ["https://en.wikipedia.org/wiki/Andi_Koysu", "https://en.wikipedia.org/wiki/Sulak_(river)"]}
+ }
+}

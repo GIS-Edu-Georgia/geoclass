@@ -128,9 +128,11 @@ const rightsTexts = <String, RightsText>{
       ),
       (what: 'დროშები flag-icons (MIT)', may: 'გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია.'),
       (what: 'Natural Earth, NASA SRTM', may: 'თავისუფალი გამოყენება.'),
+      (what: 'სახელმწიფო საზღვარი და მდინარეები (EuroGeographics)', may: 'გამოყენება მათი პირობებით, წყაროს მითითებით.'),
       (
-        what: 'სახელმწიფო საზღვარი (EuroGeographics), Copernicus-ის სიმაღლეები',
-        may: 'გამოყენება მათი პირობებით, წყაროს მითითებით.',
+        what: 'Copernicus-ის სიმაღლეები (Copernicus WorldDEM-30)',
+        may:
+            'გამოყენება მათი პირობებით, წყაროს მითითებით. Copernicus-ის პროგრამაზე კანონით ან დელეგირებით პასუხისმგებელი ორგანიზაციები პასუხს არ აგებენ Copernicus WorldDEM-30-ის არანაირ გამოყენებაზე.',
       ),
       (what: 'ფონტი Noto Sans Georgian (OFL)', may: 'გამოყენება, კომერციულადაც. ფონტს ცალკე ნუ გაყიდით.'),
       (what: 'ფონტი Roboto (Apache 2.0)', may: 'გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია.'),
@@ -231,7 +233,12 @@ const rightsTexts = <String, RightsText>{
       ),
       (what: 'Flags, flag-icons (MIT)', may: 'Use, also commercially. Keep the license.'),
       (what: 'Natural Earth, NASA SRTM', may: 'Free use.'),
-      (what: 'State border (EuroGeographics), Copernicus heights', may: 'Use on their terms, with credit.'),
+      (what: 'State border and rivers (EuroGeographics)', may: 'Use on their terms, with credit.'),
+      (
+        what: 'Copernicus heights (Copernicus WorldDEM-30)',
+        may:
+            'Use on their terms, with credit. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.',
+      ),
       (what: 'Noto Sans Georgian font (OFL)', may: 'Use, also commercially. Do not sell the font on its own.'),
       (what: 'Roboto font (Apache 2.0)', may: 'Use, also commercially. Keep the license.'),
       (what: 'Cat animation (Lottie Simple License)', may: 'Use, also commercially, under the same license.'),

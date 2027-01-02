@@ -26,12 +26,14 @@ The full credit lines are in the README section "Data and credits".
 | Flags, [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, Panayiotis Lipiridis (changed: made smaller) | `assets/mystery/flags/` | MIT, `assets/mystery/flags_LICENSE.txt` |
 | Country names, Unicode CLDR | `assets/countries.json` | Unicode License |
 | State border, EuroRegionalMap 2026, © EuroGeographics | `assets/ge_border.json` | EuroGeographics Open Data Licence |
+| Rivers of Georgia, EuroRegionalMap 2026, © EuroGeographics, NAPR (changed: chosen, parts joined, lines simplified, links between rivers checked and added) | `assets/rivers/rivers.json.gz`, `assets/rivers/tasks.json` | EuroGeographics Open Data Licence |
+| Heights and river basins of the river game, computed from SRTM (NASA, public domain) | `assets/rivers/dem.u16.gz`, `assets/rivers/basins.u16.gz`, `assets/rivers/area.json` | The project's own, see LICENSE; SRTM is in the public domain |
 | Card pictures, OpenStreetMap data and Tracestrack Topo map | `web/cards/` | ODbL 1.0 (data), CC BY 4.0 (Tracestrack) |
 | Relief under the natural zones, OpenStreetMap data, SRTM and OpenTopoMap (changed) | `assets/zones/relief.webp`, `assets/zones/relief_pale.webp` | ODbL 1.0 (data), CC BY-SA (OpenTopoMap style) |
 | Natural zones and relief of Georgia: outline © OpenStreetMap contributors, heights NASA SRTM, part of the dry zone from RESOLVE Ecoregions 2017 | `assets/zones_ge/` | ODbL 1.0 (outline), public domain (heights), CC BY 4.0 (RESOLVE) |
 | Photos of Lisbon, Jakub Hałun, Wikimedia Commons (changed) | `web/presentation/` | CC BY 4.0 |
 | Map parts of the screenshots, OpenStreetMap and OpenTopoMap | `web/about/img/`, `web/guide/img/`, `conference_presentation/` | ODbL 1.0 (data), CC BY-SA (OpenTopoMap style) |
-| Heights of Kazbegi, Rioni and Mestia, Copernicus DEM GLO-30 | on the server, not in Git | Copernicus DEM licence |
+| Heights of Kazbegi, Rioni and Mestia, Copernicus DEM GLO-30 | on the server, not in Git | Copernicus DEM licence. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. |
 | Heights of Tbilisi and Borjomi, NASA SRTM | on the server, not in Git | Public domain |
 | Satellite pictures, Landsat (USGS) and Sentinel-2 (Copernicus) | on the server, not in Git; a record of each in `tool/timelapse/imagery.json` | Public domain (Landsat), Copernicus Sentinel data terms; commercial use not yet cleared, see `docs/imagery.md` |
 | Base maps shown while the app runs | not distributed with GeoClass | Each map's own terms, credited on the map |

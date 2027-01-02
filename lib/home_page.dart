@@ -23,6 +23,7 @@ import 'api.dart';
 import 'contact.dart';
 import 'coordinates_setup_page.dart';
 import 'l10n.dart';
+import 'map/globe_page.dart';
 import 'map/map_page.dart';
 import 'models.dart';
 import 'session_page.dart';
@@ -153,12 +154,26 @@ class _ModePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 // Lower than the two ways in, so that Google Play below stays in sight on a phone.
-                FilledButton.tonalIcon(
-                  key: const Key('open_map'),
-                  style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MapPage(s: s))),
-                  icon: const Icon(Icons.map_outlined),
-                  label: Text(s['map']),
+                // Side by side, for the same reason.
+                Row(
+                  children: [
+                    for (final (key, icon, label, page) in [
+                      ('open_map', Icons.map_outlined, 'map', (BuildContext _) => MapPage(s: s)),
+                      ('open_globe', Icons.public, 'globe', (BuildContext _) => GlobePage(s: s)),
+                    ]) ...[
+                      if (key == 'open_globe') const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          key: Key(key),
+                          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8)),
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
+                          icon: Icon(icon),
+                          // One line, so the two stay the same height.
+                          label: FittedBox(fit: BoxFit.scaleDown, child: Text(s[label])),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 if (showPlay) ...[
                   const SizedBox(height: 20),
@@ -630,6 +645,12 @@ class _SessionListState extends State<_SessionList> {
             tooltip: s['map'],
             icon: const Icon(Icons.map_outlined),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MapPage(s: s))),
+          ),
+          IconButton(
+            key: const Key('open_globe'),
+            tooltip: s['globe'],
+            icon: const Icon(Icons.public),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => GlobePage(s: s))),
           ),
           IconButton(
             tooltip: s['site_qr_title'],

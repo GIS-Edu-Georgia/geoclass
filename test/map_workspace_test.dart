@@ -177,6 +177,7 @@ void main() {
     await tester.tap(find.textContaining('Copernicus WorldDEM-30'));
     await tester.pumpAndSettle();
     expect(find.text(grid.meta.attribution), findsOneWidget);
+    expect(find.text(s['copernicus_liability']), findsOneWidget);
     expect(find.text(s['terrain_surface_note']), findsOneWidget);
   });
 

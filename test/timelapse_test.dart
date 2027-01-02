@@ -162,7 +162,7 @@ void main() {
     test('the kept records: every picture has its source, and none is cleared without a decision', () {
       final images =
           (jsonDecode(File('tool/timelapse/imagery.json').readAsStringSync()) as Map<String, dynamic>)['images'] as List;
-      expect(images, hasLength(156));
+      expect(images, hasLength(174));
       for (final r in images.cast<Map<String, dynamic>>()) {
         final id = r['id'] as String;
         for (final key in ['dataset', 'product', 'acquired', 'satellite', 'attribution']) {

@@ -43,6 +43,7 @@ const needSight = [
   'turning',
   'rings',
   'mountains',
+  'rivers',
 ];
 
 /// Said only as far as it is true. When something is added or found missing, change it here too, in both languages.

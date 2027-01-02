@@ -51,7 +51,8 @@
 | UNESCO-ს მსოფლიო მემკვიდრეობის სია (CC BY-SA 4.0) | გამოყენება, კომერციულადაც. მიუთითეთ წყარო და ცვლილებები; შეცვლილი ვერსია იმავე ლიცენზიით გაავრცელეთ |
 | დროშები flag-icons (MIT) | გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია |
 | Natural Earth, NASA SRTM | თავისუფალი გამოყენება |
-| სახელმწიფო საზღვარი (EuroGeographics), Copernicus-ის სიმაღლეები | გამოყენება მათი პირობებით, წყაროს მითითებით |
+| სახელმწიფო საზღვარი და მდინარეები (EuroGeographics) | გამოყენება მათი პირობებით, წყაროს მითითებით |
+| Copernicus-ის სიმაღლეები (Copernicus WorldDEM-30) | გამოყენება მათი პირობებით, წყაროს მითითებით. Copernicus-ის პროგრამაზე კანონით ან დელეგირებით პასუხისმგებელი ორგანიზაციები პასუხს არ აგებენ Copernicus WorldDEM-30-ის არანაირ გამოყენებაზე |
 | ფონტი Noto Sans Georgian (OFL) | გამოყენება, კომერციულადაც. ფონტს ცალკე ნუ გაყიდით |
 | ფონტი Roboto (Apache 2.0) | გამოყენება, კომერციულადაც. შეინარჩუნეთ ლიცენზია |
 | კატის ანიმაცია (Lottie Simple License) | გამოყენება, კომერციულადაც, იმავე ლიცენზიით |
@@ -122,7 +123,8 @@ These parts belong to others. The GeoClass license does not apply to them.
 | UNESCO World Heritage List (CC BY-SA 4.0) | Use, also commercially. Credit the source and state changes; share a changed version under the same license |
 | Flags, flag-icons (MIT) | Use, also commercially. Keep the license |
 | Natural Earth, NASA SRTM | Free use |
-| State border (EuroGeographics), Copernicus heights | Use on their terms, with credit |
+| State border and rivers (EuroGeographics) | Use on their terms, with credit |
+| Copernicus heights (Copernicus WorldDEM-30) | Use on their terms, with credit. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30 |
 | Noto Sans Georgian font (OFL) | Use, also commercially. Do not sell the font on its own |
 | Roboto font (Apache 2.0) | Use, also commercially. Keep the license |
 | Cat animation (Lottie Simple License) | Use, also commercially, under the same license |

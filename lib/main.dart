@@ -8,6 +8,7 @@ import 'connection.dart';
 import 'duel/duel_remote_page.dart';
 import 'home_page.dart';
 import 'licences_page.dart';
+import 'map/globe_page.dart';
 import 'map/map_page.dart';
 import 'play_page.dart';
 import 'settings.dart';
@@ -75,6 +76,9 @@ bool isPlayRoute(String? routeName) => RegExp(r'^/(?:#/)?play/?$').hasMatch(rout
 /// The map by itself: `#/map`.
 bool isMapRoute(String? routeName) => RegExp(r'^/(?:#/)?map/?$').hasMatch(routePath(routeName) ?? '');
 
+/// The globe by itself: `#/globe`.
+bool isGlobeRoute(String? routeName) => RegExp(r'^/(?:#/)?globe/?$').hasMatch(routePath(routeName) ?? '');
+
 class App extends StatelessWidget {
   final Settings settings;
   const App({super.key, required this.settings});
@@ -93,6 +97,8 @@ class App extends StatelessWidget {
               ? PlayPage(settings: settings)
           : isMapRoute(name)
               ? MapPage(s: settings.s)
+          : isGlobeRoute(name)
+              ? GlobePage(s: settings.s)
               : HomePage(settings: settings),
     );
   }

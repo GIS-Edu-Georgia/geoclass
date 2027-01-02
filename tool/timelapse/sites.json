@@ -15,7 +15,7 @@
   },
   {
     "id": "madneuli",
-    "version": 1,
+    "version": 2,
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit",
     "kind": "mine",
@@ -25,11 +25,14 @@
       44.49,
       41.42
     ],
-    "cell": 10
+    "cell": 10,
+    "scenes": {
+      "1984": "LT05_L2SP_170031_19840926_02_T1"
+    }
   },
   {
     "id": "chorokhi-batumi",
-    "version": 1,
+    "version": 2,
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi",
     "kind": "coast",
@@ -39,7 +42,10 @@
       41.68,
       41.67
     ],
-    "cell": 10
+    "cell": 10,
+    "scenes": {
+      "1984": "LT05_L2SP_172031_19841026_02_T1"
+    }
   },
   {
     "id": "tbilisi",
@@ -54,5 +60,42 @@
       41.82
     ],
     "cell": 20
+  },
+  {
+    "id": "dali",
+    "version": 1,
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir",
+    "kind": "water",
+    "bbox": [
+      45.83,
+      41.25,
+      45.93,
+      41.33
+    ],
+    "cell": 10,
+    "from": 2017,
+    "scenes": {
+      "2022": "S2A_38TNL_20220824_0_L2A"
+    }
+  },
+  {
+    "id": "shaori",
+    "version": 1,
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir",
+    "kind": "water",
+    "bbox": [
+      43.0,
+      42.36,
+      43.14,
+      42.46
+    ],
+    "cell": 10,
+    "from": 2017,
+    "scenes": {
+      "2019": "S2A_38TLN_20190813_0_L2A",
+      "2021": "S2B_38TLN_20210827_0_L2A"
+    }
   }
 ]

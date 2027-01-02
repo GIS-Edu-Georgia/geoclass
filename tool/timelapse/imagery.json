@@ -1,6 +1,6 @@
 {
  "about": "Where each satellite picture of GeoClass is from, and on what terms. Made by build_timelapse.py --records; see docs/imagery.md.",
- "checked": "2026-12-31",
+ "checked": "2027-01-02",
  "statuses": {
   "permitted": "The owner has decided that the terms allow commercial use; nothing is left open.",
   "owner_decision": "The official terms are read and allow copying, distribution and changes, but do not name commercial use: the owner decides.",
@@ -2910,7 +2910,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1984",
+   "id": "timelapse/chorokhi-batumi/2/1984",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -2926,42 +2926,42 @@
     41.67
    ],
    "year": 1984,
-   "acquired": "1984-10-10",
+   "acquired": "1984-10-26",
    "satellite": "Landsat 5",
    "instrument": "TM",
    "resolution": 30,
    "dataset": "Landsat Collection 2 Level-2, surface reflectance",
-   "product": "LT05_L2SP_172031_19841010_20200918_02_T1",
+   "product": "LT05_L2SP_172031_19841026_20200918_02_T1",
    "source": {
     "provider": "Microsoft Planetary Computer (copy of the USGS product)",
-    "item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LT05_L2SP_172031_19841010_02_T1",
+    "item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LT05_L2SP_172031_19841026_02_T1",
     "files": {
-     "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B3.TIF",
-     "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B2.TIF",
-     "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B1.TIF",
-     "qa_pixel": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_QA_PIXEL.TIF"
+     "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B3.TIF",
+     "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B2.TIF",
+     "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B1.TIF",
+     "qa_pixel": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_QA_PIXEL.TIF"
     }
    },
    "official": {
-    "url": "https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l2-sr/items/LT05_L2SP_172031_19841010_20200918_02_T1_SR",
+    "url": "https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l2-sr/items/LT05_L2SP_172031_19841026_20200918_02_T1_SR",
     "files": {
-     "red": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B3.TIF",
-     "green": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B2.TIF",
-     "blue": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_SR_B1.TIF",
-     "qa_pixel": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841010_20200918_02_T1/LT05_L2SP_172031_19841010_20200918_02_T1_QA_PIXEL.TIF"
+     "red": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B3.TIF",
+     "green": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B2.TIF",
+     "blue": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_SR_B1.TIF",
+     "qa_pixel": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/172/031/LT05_L2SP_172031_19841026_20200918_02_T1/LT05_L2SP_172031_19841026_20200918_02_T1_QA_PIXEL.TIF"
     },
     "checksums": {
      "red": {
-      "SHA-512 multihash": "1340ed5b33bd4e4a503a50de21786d5e94edae381b0db8056834413c13aa623578a76067c4a56522c96a85ce333fcf91ce34eb17b3d63dd6478fda623aae16281f64"
+      "SHA-512 multihash": "13407fa393cf8f2995c1bf32a458536ebe73965425b7e52baecbde02b0c1f12aca4112b0b50fbd3d3c0a54e1583bbe56b81206e5b26deae55aaf842dbb1f8eedacd5"
      },
      "green": {
-      "SHA-512 multihash": "134087c6d23781082d7ea5c602f98599399f5eeefb1769ea0155ee7fa385501f71da7856e4e4de3436622d5672965632d664ab6db7cdf5f6389272428c918975e9db"
+      "SHA-512 multihash": "1340fd1047d30fd7174e018c876c3460909ec7470585fed6221c5f58a55032a1b8a9b7528dc376c03b3db92dd8ecdb56044947df0112c3d5d0f43d61189fcc47a804"
      },
      "blue": {
-      "SHA-512 multihash": "13406c565f306a678fc66452064cb49a3280c8474a79d0ed88c1b393da87aaa16c3e4164c4d5c21678e6ba099f555783626dd5b1ee0011ed9894b04fbbdac4091a26"
+      "SHA-512 multihash": "1340d1f10ebcd958d38f2ed9e4bc233eca79db1e87d7c6e78317eb33c60239ad1fd621fc6475bdc2e40c47e3fa0a1a05345a7e01844ef4ff193700d2e0aac4925cd7"
      },
      "qa_pixel": {
-      "SHA-512 multihash": "13408275938584bf2cd78d60130655aae1671c60814b08cbdce480c14e41b01f8649b3d1a07f366cdf93ce443e4d283daaf802aac46f8fa10c4dbb4ba6fc5a97dbde"
+      "SHA-512 multihash": "134017bdfe60d71e1d37886b8ef0f56ea36387e9e59e701d6d6b851ead70ba67556106f181bb3005037a23263000653be15f52b0da8ef4f17ab99789c353fa262b99"
      }
     }
    },
@@ -2980,12 +2980,12 @@
    },
    "frame": {
     "file": "1984.jpg",
-    "bytes": 145838,
-    "sha256": "445c2eb96fb7e3dd44c640ad68dbf7be3dae6a71a3aa446dd15d1928e07e6899"
+    "bytes": 125117,
+    "sha256": "e5c5768646cfc36cb639427460166f06c7b0bbe6b2862a4d4180af37ed980345"
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1985",
+   "id": "timelapse/chorokhi-batumi/2/1985",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3060,7 +3060,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1987",
+   "id": "timelapse/chorokhi-batumi/2/1987",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3135,7 +3135,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1988",
+   "id": "timelapse/chorokhi-batumi/2/1988",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3210,7 +3210,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1989",
+   "id": "timelapse/chorokhi-batumi/2/1989",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3285,7 +3285,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1990",
+   "id": "timelapse/chorokhi-batumi/2/1990",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3360,7 +3360,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1991",
+   "id": "timelapse/chorokhi-batumi/2/1991",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3435,7 +3435,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1992",
+   "id": "timelapse/chorokhi-batumi/2/1992",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3510,7 +3510,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1993",
+   "id": "timelapse/chorokhi-batumi/2/1993",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3585,7 +3585,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1994",
+   "id": "timelapse/chorokhi-batumi/2/1994",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3660,7 +3660,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1995",
+   "id": "timelapse/chorokhi-batumi/2/1995",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3714,7 +3714,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1996",
+   "id": "timelapse/chorokhi-batumi/2/1996",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3789,7 +3789,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1997",
+   "id": "timelapse/chorokhi-batumi/2/1997",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3864,7 +3864,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1998",
+   "id": "timelapse/chorokhi-batumi/2/1998",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -3939,7 +3939,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/1999",
+   "id": "timelapse/chorokhi-batumi/2/1999",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4014,7 +4014,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2000",
+   "id": "timelapse/chorokhi-batumi/2/2000",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4089,7 +4089,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2001",
+   "id": "timelapse/chorokhi-batumi/2/2001",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4164,7 +4164,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2002",
+   "id": "timelapse/chorokhi-batumi/2/2002",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4239,7 +4239,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2003",
+   "id": "timelapse/chorokhi-batumi/2/2003",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4314,7 +4314,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2004",
+   "id": "timelapse/chorokhi-batumi/2/2004",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4389,7 +4389,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2006",
+   "id": "timelapse/chorokhi-batumi/2/2006",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4464,7 +4464,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2007",
+   "id": "timelapse/chorokhi-batumi/2/2007",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4539,7 +4539,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2008",
+   "id": "timelapse/chorokhi-batumi/2/2008",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4614,7 +4614,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2009",
+   "id": "timelapse/chorokhi-batumi/2/2009",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4689,7 +4689,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2010",
+   "id": "timelapse/chorokhi-batumi/2/2010",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4764,7 +4764,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2011",
+   "id": "timelapse/chorokhi-batumi/2/2011",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4839,7 +4839,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2013",
+   "id": "timelapse/chorokhi-batumi/2/2013",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4914,7 +4914,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2014",
+   "id": "timelapse/chorokhi-batumi/2/2014",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -4989,7 +4989,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2015",
+   "id": "timelapse/chorokhi-batumi/2/2015",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5064,7 +5064,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2016",
+   "id": "timelapse/chorokhi-batumi/2/2016",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5139,7 +5139,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2017",
+   "id": "timelapse/chorokhi-batumi/2/2017",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5192,7 +5192,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2018",
+   "id": "timelapse/chorokhi-batumi/2/2018",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5252,7 +5252,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2019",
+   "id": "timelapse/chorokhi-batumi/2/2019",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5305,7 +5305,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2020",
+   "id": "timelapse/chorokhi-batumi/2/2020",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5365,7 +5365,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2021",
+   "id": "timelapse/chorokhi-batumi/2/2021",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5425,7 +5425,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2022",
+   "id": "timelapse/chorokhi-batumi/2/2022",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5478,7 +5478,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2023",
+   "id": "timelapse/chorokhi-batumi/2/2023",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5531,7 +5531,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2024",
+   "id": "timelapse/chorokhi-batumi/2/2024",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5591,7 +5591,7 @@
    }
   },
   {
-   "id": "timelapse/chorokhi-batumi/1/2025",
+   "id": "timelapse/chorokhi-batumi/2/2025",
    "place": {
     "ka": "ჭოროხის დელტა და ბათუმი",
     "en": "The Chorokhi delta and Batumi"
@@ -5651,7 +5651,526 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1984",
+   "id": "timelapse/dali/1/2017",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2017,
+   "acquired": "2017-07-16",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20170716T075009_N0001_R135_T38TNL_20201003T174022.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TNL_20170716_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2017/7/S2B_38TNL_20170716_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2017/7/S2B_38TNL_20170716_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2017/7/S2B_38TNL_20170716_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2017/7/S2B_38TNL_20170716_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2017",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2017.jpg",
+    "bytes": 146272,
+    "sha256": "e4a961f33da2a412c14e87e4161544b24639681d08c6b30ecd5662a3d84673f2"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2018",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2018,
+   "acquired": "2018-07-01",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20180701T074609_N0500_R135_T38TNL_20230811T235912.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TNL_20180701_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2018/7/S2B_38TNL_20180701_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2018/7/S2B_38TNL_20180701_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2018/7/S2B_38TNL_20180701_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2018/7/S2B_38TNL_20180701_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(b79c9776-516f-44c4-bcbc-0b02e62a0769)",
+    "checksums": {
+     "product": {
+      "MD5": "0e948af482529693ed694cf6df186428",
+      "BLAKE3": "dd14e62fc9b8379b31db26a1f2c7719d958ead77db8f05cd437085efeb3897a0"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2018",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2018.jpg",
+    "bytes": 145919,
+    "sha256": "c015c3c6d1a085e8e668d9dcf1cc5cfcefb87957bbd08a97b8de51d28446380d"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2019",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2019,
+   "acquired": "2019-07-31",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20190731T074621_N0500_R135_T38TNL_20230719T160534.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TNL_20190731_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2019/7/S2A_38TNL_20190731_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2019/7/S2A_38TNL_20190731_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2019/7/S2A_38TNL_20190731_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2019/7/S2A_38TNL_20190731_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(b4f7030f-ae6b-4867-a0ee-54abc240fa9c)",
+    "checksums": {
+     "product": {
+      "MD5": "a31e7b3ef295d421f1b612b0a7375b32",
+      "BLAKE3": "fec7f45d4bc1b2e135cd96242de135faca045dc638ad468c40bbe30120335e08"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2019",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2019.jpg",
+    "bytes": 151113,
+    "sha256": "966fcbb3457e08ea4ea23b28e9f7098559708a47abd197c962c28df5fbc92ee0"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2020",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2020,
+   "acquired": "2020-07-20",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20200720T074619_N0500_R135_T38TNL_20230425T233549.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TNL_20200720_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2020/7/S2B_38TNL_20200720_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2020/7/S2B_38TNL_20200720_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2020/7/S2B_38TNL_20200720_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2020/7/S2B_38TNL_20200720_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(38fd4f5d-166a-4dd5-bec3-7637f847accd)",
+    "checksums": {
+     "product": {
+      "MD5": "cda748597a90546761cc415c7db0acb3",
+      "BLAKE3": "70b12f5a7c21c50225b61f6997853d72e90aea7b8a92793c8f89d9e9ecbd12f2"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2020",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2020.jpg",
+    "bytes": 153533,
+    "sha256": "74a0efb258b7da584ce43f903a8eb5ca1813d2f577e1fae8e98c88d85f7181e2"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2021",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2021,
+   "acquired": "2021-08-04",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20210804T074609_N0500_R135_T38TNL_20230128T182918.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TNL_20210804_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2021/8/S2B_38TNL_20210804_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2021/8/S2B_38TNL_20210804_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2021/8/S2B_38TNL_20210804_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2021/8/S2B_38TNL_20210804_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(2eced403-03a5-44f1-a4d1-9c1dfc608757)",
+    "checksums": {
+     "product": {
+      "MD5": "57df63fa958ff15b5804c5621339351b",
+      "BLAKE3": "b885e459c58a7f6d5f260d6e556055d4ea7081fc85c58fd0ba9def8d0807dbb5"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2021",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2021.jpg",
+    "bytes": 162079,
+    "sha256": "1ccac2a6c9222f2c313b23b8c1b7a87eef83cccae572ad41e78da6ab329c9855"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2022",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2022,
+   "acquired": "2022-08-24",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20220824T074621_N0400_R135_T38TNL_20220824T111400.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TNL_20220824_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2022/8/S2A_38TNL_20220824_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2022/8/S2A_38TNL_20220824_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2022/8/S2A_38TNL_20220824_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2022/8/S2A_38TNL_20220824_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2022",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2022.jpg",
+    "bytes": 169293,
+    "sha256": "63af11a04e0fa649d95238e5dadfa357b162526608afc59f2694c61f60351d4d"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2023",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2023,
+   "acquired": "2023-08-14",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20230814T074619_N0509_R135_T38TNL_20230814T104500.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TNL_20230814_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2023/8/S2B_38TNL_20230814_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2023/8/S2B_38TNL_20230814_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2023/8/S2B_38TNL_20230814_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2023/8/S2B_38TNL_20230814_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2023",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2023.jpg",
+    "bytes": 160155,
+    "sha256": "5ec661385f6be33663c4bcf68a035d88fd9773b23e27453c4342d12806de36f3"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2024",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2024,
+   "acquired": "2024-08-23",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20240823T074611_N0511_R135_T38TNL_20240823T130207.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TNL_20240823_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2024/8/S2A_38TNL_20240823_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2024/8/S2A_38TNL_20240823_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2024/8/S2A_38TNL_20240823_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2024/8/S2A_38TNL_20240823_0_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(71512dd3-1479-4591-aa3a-b26f26778dfd)",
+    "checksums": {
+     "product": {
+      "MD5": "e24a801751c348f36f7286eaea68c55c",
+      "BLAKE3": "5183299fda33bc31aad4ad9015f33fc9c3b9eb550b2985cf60564e25bf37168a"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2024",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2024.jpg",
+    "bytes": 170041,
+    "sha256": "3de92b2ab077ea397c9d5cc1b71a6f06dde0397714fad4629dd04dd786df4ac7"
+   }
+  },
+  {
+   "id": "timelapse/dali/1/2025",
+   "place": {
+    "ka": "კახეთი: დალის წყალსაცავი",
+    "en": "Kakheti: the Dali reservoir"
+   },
+   "centre": [
+    41.29,
+    45.88
+   ],
+   "bbox": [
+    45.83,
+    41.25,
+    45.93,
+    41.33
+   ],
+   "year": 2025,
+   "acquired": "2025-07-31",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20250731T075021_N0511_R135_T38TNL_20250731T110117.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TNL_20250731_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2025/7/S2A_38TNL_20250731_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2025/7/S2A_38TNL_20250731_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2025/7/S2A_38TNL_20250731_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/NL/2025/7/S2A_38TNL_20250731_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(4e216aa2-a857-44ac-ab32-652ce9c88b53)",
+    "checksums": {
+     "product": {
+      "MD5": "544a1de04d9d81f949873776b5a3ce43",
+      "BLAKE3": "7120863e120677c3008a18438232b2e8eb68480b263fb7acb88cb225127ac37f"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2025",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2025.jpg",
+    "bytes": 163229,
+    "sha256": "b1a5ecad8a78898a766ef7efd4dd2360d0e44065100a2c7fc2438f0232550081"
+   }
+  },
+  {
+   "id": "timelapse/madneuli/2/1984",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -5667,42 +6186,42 @@
     41.42
    ],
    "year": 1984,
-   "acquired": "1984-06-06",
+   "acquired": "1984-09-26",
    "satellite": "Landsat 5",
    "instrument": "TM",
    "resolution": 30,
    "dataset": "Landsat Collection 2 Level-2, surface reflectance",
-   "product": "LT05_L2SP_170031_19840606_20200918_02_T1",
+   "product": "LT05_L2SP_170031_19840926_20200918_02_T1",
    "source": {
     "provider": "Microsoft Planetary Computer (copy of the USGS product)",
-    "item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LT05_L2SP_170031_19840606_02_T1",
+    "item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LT05_L2SP_170031_19840926_02_T1",
     "files": {
-     "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B3.TIF",
-     "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B2.TIF",
-     "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B1.TIF",
-     "qa_pixel": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_QA_PIXEL.TIF"
+     "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B3.TIF",
+     "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B2.TIF",
+     "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B1.TIF",
+     "qa_pixel": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_QA_PIXEL.TIF"
     }
    },
    "official": {
-    "url": "https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l2-sr/items/LT05_L2SP_170031_19840606_20200918_02_T1_SR",
+    "url": "https://landsatlook.usgs.gov/stac-server/collections/landsat-c2l2-sr/items/LT05_L2SP_170031_19840926_20200918_02_T1_SR",
     "files": {
-     "red": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B3.TIF",
-     "green": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B2.TIF",
-     "blue": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_SR_B1.TIF",
-     "qa_pixel": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840606_20200918_02_T1/LT05_L2SP_170031_19840606_20200918_02_T1_QA_PIXEL.TIF"
+     "red": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B3.TIF",
+     "green": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B2.TIF",
+     "blue": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_SR_B1.TIF",
+     "qa_pixel": "https://landsatlook.usgs.gov/data/collection02/level-2/standard/tm/1984/170/031/LT05_L2SP_170031_19840926_20200918_02_T1/LT05_L2SP_170031_19840926_20200918_02_T1_QA_PIXEL.TIF"
     },
     "checksums": {
      "red": {
-      "SHA-512 multihash": "1340ef9474f60c797d029c2669b64539ebf65d73f1823df4268a04d480fc430f65520213b8c2236793ed2c34422a867b6c3ab08306e821a219d8b3bdda4a20dd668d"
+      "SHA-512 multihash": "1340613e1963f5dcee129a167a3cb553e7c55487b12c191f2c1c38918fdff498063057f1139a49959cbb3f3d284a5844c9ac46834c58391e1cec5bcb877ba5f247e3"
      },
      "green": {
-      "SHA-512 multihash": "1340c1fc790f4f86dc7d9d266491cc700809ac6304f46bb7881a9f8088c27f845fde42b30d08532311cb89611b993167dc9907626078ad2b2b0d63882027a1e6e207"
+      "SHA-512 multihash": "13400ac3258c6294b7104340eb996c2df0f93f1945bdfa54be1cdecb51adf8d6144dddea42fa4d22ba9bc5a643271769a3a674df172cc617bcf45f88cb181448d452"
      },
      "blue": {
-      "SHA-512 multihash": "1340c4f671a3328cbae798c83110c0f17b65c7b89eb80f8e6f6e5acb905ef0b89da46998100e5d885200df6973b9455dc4eb0b472069eb76cc57876ff1c5aab4d014"
+      "SHA-512 multihash": "134008d63a7f4c1757f319839df16598432b9643b6f441e3cbb01b3e986dfb285c15c94117fb8a3e3ff45d2b3d867638ea28109406c8739c5c84bce662dbe51fedd1"
      },
      "qa_pixel": {
-      "SHA-512 multihash": "13405d1affd7c731f97f0d8a7ee496e6e4549117a6a09f0bca568e8d8e09299bb41665fcf6c7a0e1cf154c04a15f196b6b4498b110f4c72908a23525ed6cfef4661e"
+      "SHA-512 multihash": "1340188f1483ffa960806a03f53af2c2cbdd09b263a60cba53338cc71a490bea836d6a7c209942debf6760c6504e77867084cb2a1f77599cf990e71ca919fbfc386e"
      }
     }
    },
@@ -5721,12 +6240,12 @@
    },
    "frame": {
     "file": "1984.jpg",
-    "bytes": 88582,
-    "sha256": "39582a13500518ff5f3e6e6c6aa6ad5d4c1c57954a678938ae0291330ae44766"
+    "bytes": 83272,
+    "sha256": "f5e97da031a53560d14d569627ede2595ad24163e4d84bbec2cf6df9160c45dd"
    }
   },
   {
-   "id": "timelapse/madneuli/1/1986",
+   "id": "timelapse/madneuli/2/1986",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -5801,7 +6320,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1987",
+   "id": "timelapse/madneuli/2/1987",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -5876,7 +6395,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1988",
+   "id": "timelapse/madneuli/2/1988",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -5951,7 +6470,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1989",
+   "id": "timelapse/madneuli/2/1989",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6026,7 +6545,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1990",
+   "id": "timelapse/madneuli/2/1990",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6101,7 +6620,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1991",
+   "id": "timelapse/madneuli/2/1991",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6176,7 +6695,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1992",
+   "id": "timelapse/madneuli/2/1992",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6251,7 +6770,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1993",
+   "id": "timelapse/madneuli/2/1993",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6326,7 +6845,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1994",
+   "id": "timelapse/madneuli/2/1994",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6401,7 +6920,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1996",
+   "id": "timelapse/madneuli/2/1996",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6476,7 +6995,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1997",
+   "id": "timelapse/madneuli/2/1997",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6551,7 +7070,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1998",
+   "id": "timelapse/madneuli/2/1998",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6626,7 +7145,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/1999",
+   "id": "timelapse/madneuli/2/1999",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6701,7 +7220,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2000",
+   "id": "timelapse/madneuli/2/2000",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6776,7 +7295,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2001",
+   "id": "timelapse/madneuli/2/2001",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6851,7 +7370,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2002",
+   "id": "timelapse/madneuli/2/2002",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6926,7 +7445,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2003",
+   "id": "timelapse/madneuli/2/2003",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -6980,7 +7499,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2004",
+   "id": "timelapse/madneuli/2/2004",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7055,7 +7574,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2005",
+   "id": "timelapse/madneuli/2/2005",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7130,7 +7649,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2006",
+   "id": "timelapse/madneuli/2/2006",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7205,7 +7724,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2007",
+   "id": "timelapse/madneuli/2/2007",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7280,7 +7799,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2008",
+   "id": "timelapse/madneuli/2/2008",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7355,7 +7874,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2009",
+   "id": "timelapse/madneuli/2/2009",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7430,7 +7949,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2010",
+   "id": "timelapse/madneuli/2/2010",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7505,7 +8024,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2011",
+   "id": "timelapse/madneuli/2/2011",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7580,7 +8099,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2013",
+   "id": "timelapse/madneuli/2/2013",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7655,7 +8174,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2014",
+   "id": "timelapse/madneuli/2/2014",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7730,7 +8249,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2015",
+   "id": "timelapse/madneuli/2/2015",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7805,7 +8324,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2016",
+   "id": "timelapse/madneuli/2/2016",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7880,7 +8399,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2017",
+   "id": "timelapse/madneuli/2/2017",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7933,7 +8452,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2018",
+   "id": "timelapse/madneuli/2/2018",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -7993,7 +8512,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2019",
+   "id": "timelapse/madneuli/2/2019",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8053,7 +8572,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2020",
+   "id": "timelapse/madneuli/2/2020",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8106,7 +8625,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2021",
+   "id": "timelapse/madneuli/2/2021",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8166,7 +8685,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2022",
+   "id": "timelapse/madneuli/2/2022",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8219,7 +8738,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2023",
+   "id": "timelapse/madneuli/2/2023",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8272,7 +8791,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2024",
+   "id": "timelapse/madneuli/2/2024",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8332,7 +8851,7 @@
    }
   },
   {
-   "id": "timelapse/madneuli/1/2025",
+   "id": "timelapse/madneuli/2/2025",
    "place": {
     "ka": "კაზრეთი: მადნეულის კარიერი",
     "en": "Kazreti: the Madneuli pit"
@@ -8389,6 +8908,511 @@
     "file": "2025.jpg",
     "bytes": 173720,
     "sha256": "2767e9a8d9c2532877a957d1296695b3ad6e3d56052f5a6afab9aea6b6629233"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2017",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2017,
+   "acquired": "2017-08-28",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20170828T075959_N0001_R035_T38TLN_20201008T144358.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TLN_20170828_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2017/8/S2B_38TLN_20170828_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2017/8/S2B_38TLN_20170828_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2017/8/S2B_38TLN_20170828_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2017/8/S2B_38TLN_20170828_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2017",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2017.jpg",
+    "bytes": 210684,
+    "sha256": "4bf3349f034fbd7f7bcbc774a5b05e0951e74562eaa43dc09d9b107b819fed65"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2018",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2018,
+   "acquired": "2018-06-14",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20180614T075609_N0500_R035_T38TLN_20230901T192724.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TLN_20180614_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2018/6/S2B_38TLN_20180614_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2018/6/S2B_38TLN_20180614_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2018/6/S2B_38TLN_20180614_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2018/6/S2B_38TLN_20180614_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(60523672-f27e-4f33-bbba-3eed3b893e9f)",
+    "checksums": {
+     "product": {
+      "MD5": "f287bf6b8072511c31bac3ed6995ae2c",
+      "BLAKE3": "9a30123c9eccb58118af77f112f69efe9e1d52b84f9186643bfc65ffaa861a34"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2018",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2018.jpg",
+    "bytes": 232621,
+    "sha256": "429b918a8896b4c029d2b476da7826af15571f6f9be201ded8d5065f7debbeab"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2019",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2019,
+   "acquired": "2019-08-13",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20190813T075611_N0213_R035_T38TLN_20190813T102818.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TLN_20190813_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2019/8/S2A_38TLN_20190813_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2019/8/S2A_38TLN_20190813_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2019/8/S2A_38TLN_20190813_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2019/8/S2A_38TLN_20190813_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2019",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2019.jpg",
+    "bytes": 241005,
+    "sha256": "907d1cd8a56005f2f820370e0518adea062dbd3b340b563e80cc510982fa3687"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2020",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2020,
+   "acquired": "2020-09-01",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20200901T075609_N0500_R035_T38TLN_20230419T075853.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TLN_20200901_1_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2020/9/S2B_38TLN_20200901_1_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2020/9/S2B_38TLN_20200901_1_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2020/9/S2B_38TLN_20200901_1_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2020/9/S2B_38TLN_20200901_1_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(368859da-6d14-45b0-9f4a-9903152e5677)",
+    "checksums": {
+     "product": {
+      "MD5": "c992b008e19354d7eac5dd81180f7689",
+      "BLAKE3": "73f0d0722e53c8664e01d4a19a393892c98e30b0b22f53d656a662afd6b923c5"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2020",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2020.jpg",
+    "bytes": 248463,
+    "sha256": "46e6eed3d6205a42961d9f81c1d6674afe5fe793b8dbbd3f248203354cc52f19"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2021",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2021,
+   "acquired": "2021-08-27",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20210827T075609_N0301_R035_T38TLN_20210827T100856.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TLN_20210827_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2021/8/S2B_38TLN_20210827_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2021/8/S2B_38TLN_20210827_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2021/8/S2B_38TLN_20210827_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2021/8/S2B_38TLN_20210827_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2021",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2021.jpg",
+    "bytes": 236052,
+    "sha256": "065a90368a1f9f8538df92eecce0e8f91f0c9df01ad4006ade8385910dfd3d42"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2022",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2022,
+   "acquired": "2022-09-26",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20220926T075701_N0400_R035_T38TLN_20220926T114501.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TLN_20220926_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2022/9/S2A_38TLN_20220926_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2022/9/S2A_38TLN_20220926_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2022/9/S2A_38TLN_20220926_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2022/9/S2A_38TLN_20220926_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2022",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2022.jpg",
+    "bytes": 286652,
+    "sha256": "45ad43c832afa16c7953478b0c845a9637b32f3d5d695d54475b713774569ff2"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2023",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2023,
+   "acquired": "2023-09-01",
+   "satellite": "Sentinel-2A",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2A_MSIL2A_20230901T075611_N0509_R035_T38TLN_20230901T124754.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_38TLN_20230901_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2023/9/S2A_38TLN_20230901_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2023/9/S2A_38TLN_20230901_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2023/9/S2A_38TLN_20230901_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2023/9/S2A_38TLN_20230901_0_L2A/SCL.tif"
+    }
+   },
+   "official": null,
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2023",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named",
+     "no_official_checksum"
+    ]
+   },
+   "frame": {
+    "file": "2023.jpg",
+    "bytes": 231755,
+    "sha256": "b0fe104a544142ba9448ed5a145a8090e27a433bda220f688fa71aaea9f4a719"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2024",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2024,
+   "acquired": "2024-09-30",
+   "satellite": "Sentinel-2B",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2B_MSIL2A_20240930T075639_N0511_R035_T38TLN_20240930T104945.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_38TLN_20240930_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2024/9/S2B_38TLN_20240930_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2024/9/S2B_38TLN_20240930_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2024/9/S2B_38TLN_20240930_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2024/9/S2B_38TLN_20240930_0_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(18ed8c7f-7c5b-454a-b221-f0423b30f91a)",
+    "checksums": {
+     "product": {
+      "MD5": "6b7de01de066765bcb5e1a8846177d76",
+      "BLAKE3": "cdf30b7ae47b1bc54cb701fe8179275abed26d40d6334337ae1403ff458071db"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2024",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2024.jpg",
+    "bytes": 300786,
+    "sha256": "6df3d7042e83fed0f502b99f29bbf0ed701f46d2db7d43b96e3f2fdce2331491"
+   }
+  },
+  {
+   "id": "timelapse/shaori/1/2025",
+   "place": {
+    "ka": "რაჭა: შაორის წყალსაცავი",
+    "en": "Racha: the Shaori reservoir"
+   },
+   "centre": [
+    42.41,
+    43.07
+   ],
+   "bbox": [
+    43.0,
+    42.36,
+    43.14,
+    42.46
+   ],
+   "year": 2025,
+   "acquired": "2025-08-31",
+   "satellite": "Sentinel-2C",
+   "instrument": "MSI",
+   "resolution": 10,
+   "dataset": "Copernicus Sentinel-2 Level-2A, surface reflectance",
+   "product": "S2C_MSIL2A_20250831T075631_N0511_R035_T38TLN_20250831T112513.SAFE",
+   "source": {
+    "provider": "Element 84 Earth Search, sentinel-cogs on AWS (cloud-optimised copy of the ESA product)",
+    "item": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_38TLN_20250831_0_L2A",
+    "files": {
+     "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2025/8/S2C_38TLN_20250831_0_L2A/B04.tif",
+     "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2025/8/S2C_38TLN_20250831_0_L2A/B03.tif",
+     "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2025/8/S2C_38TLN_20250831_0_L2A/B02.tif",
+     "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/38/T/LN/2025/8/S2C_38TLN_20250831_0_L2A/SCL.tif"
+    }
+   },
+   "official": {
+    "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products(02a53538-3e07-4a13-b69c-ae9319a9ef24)",
+    "checksums": {
+     "product": {
+      "MD5": "2f9567e7e08b387e88928a9052d84eb9",
+      "BLAKE3": "d370961b857f7a888872b1317eac08db2d251eddf24424be084bab88ea493662"
+     }
+    }
+   },
+   "licence": {
+    "name": "Legal notice on the use of Copernicus Sentinel Data and Service Information",
+    "version": "Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013",
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "attribution": "Contains modified Copernicus Sentinel data 2025",
+   "commercial": {
+    "status": "owner_decision",
+    "issues": [
+     "commercial_not_named"
+    ]
+   },
+   "frame": {
+    "file": "2025.jpg",
+    "bytes": 239933,
+    "sha256": "72acc4f5fb049269939b4b030caafc9fa1a08271ffbe73f4d28cf60cb17166c8"
    }
   },
   {

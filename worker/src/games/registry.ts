@@ -12,6 +12,7 @@ import { timelapse } from './timelapse';
 import { mountains } from './mountains';
 import { mystery } from './mystery';
 import { order } from './order';
+import { riverGame } from './rivers';
 import { rings, turning } from './turning';
 import type { GameModule } from './types';
 import { zones } from './zones';
@@ -32,4 +33,4 @@ export function moduleIds(): string[] {
   return [...modules.keys()];
 }
 
-for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse, order, turning, rings, zones, mountains, mystery]) registerGame(module);
+for (const module of [travel, aerial, profile, slope, viewshed, watershed, leastCost, thematic, hydro, emergency, timelapse, order, turning, rings, zones, mountains, mystery, riverGame]) registerGame(module);

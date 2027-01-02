@@ -161,6 +161,10 @@ class _MapWorkspaceState extends State<MapWorkspace> {
               Text(s['terrain_surface_note']),
               const SizedBox(height: 8),
               SelectableText(meta.attribution, style: Theme.of(context).textTheme.bodySmall),
+              if (meta.attribution.contains('Copernicus WorldDEM')) ...[
+                const SizedBox(height: 8),
+                Text(s['copernicus_liability'], style: Theme.of(context).textTheme.bodySmall),
+              ],
             ],
           ),
         ),

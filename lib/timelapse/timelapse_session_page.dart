@@ -7,6 +7,7 @@ import '../a11y.dart';
 import '../coordinates_session_page.dart' show scoreColor;
 import '../nicknames.dart';
 import '../session_base.dart';
+import 'compare.dart';
 import 'frame_map.dart';
 import 'timelapse.dart';
 
@@ -245,6 +246,26 @@ class _TimelapseSessionPageState extends SessionPageState<TimelapseSessionPage> 
                 _frames!.creditFor(_showB ? d.yearB : d.yearA),
               ].join(' · '),
               style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (_frames case final f? when f.frames.length > 1)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('timelapse_session_compare'),
+              icon: const Icon(Icons.compare),
+              label: Text(s['timelapse_compare']),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ComparePage(
+                    s: s,
+                    title: widget.session.name,
+                    site: f,
+                    yearA: d.yearA,
+                    yearB: d.yearB,
+                  ),
+                ),
+              ),
             ),
           ),
         ListTile(
