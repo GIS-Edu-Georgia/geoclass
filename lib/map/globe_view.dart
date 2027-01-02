@@ -14,6 +14,12 @@ import '../geo_map.dart';
 import '../state_border.dart';
 import 'globe.dart';
 
+/// A dot with a name, for games.
+typedef GlobeMark = ({LatLng at, String label, Color color});
+
+/// A parallel drawn all around the globe; with arrows, in the direction the Earth turns.
+typedef GlobeParallel = ({double lat, Color color, double width, bool arrows});
+
 typedef TileSource = ImageProvider Function(BaseMap base, int z, int x, int y, Future<void> cancel);
 
 /// A globe with a base map on it, turned and zoomed by touch, mouse or keyboard. Drawn by the app itself from the
@@ -26,8 +32,22 @@ class GlobeView extends StatefulWidget {
 
   /// Marked with a pin.
   final LatLng? pin;
+  final List<GlobeMark> marks;
+  final List<GlobeParallel> parallels;
+
+  /// A place touched, for games.
+  final ValueChanged<LatLng>? onPlace;
   final TileSource tile;
-  const GlobeView({super.key, required this.base, required this.label, this.pin, this.tile = baseTile});
+  const GlobeView({
+    super.key,
+    required this.base,
+    required this.label,
+    this.pin,
+    this.marks = const [],
+    this.parallels = const [],
+    this.onPlace,
+    this.tile = baseTile,
+  });
 
   /// Georgia a little above the middle, so that the globe looks like a globe.
   static const home = LatLng(30, 43.5);
@@ -113,6 +133,12 @@ class GlobeViewState extends State<GlobeView> {
   void show(LatLng place, double zoom) => setState(() {
     _centre = place;
     _radius = GlobeCamera.radiusFor(zoom, place.latitude).clamp(_least, _most);
+  });
+
+  /// The whole globe turned to a place. One near a pole is not put in the middle, so that north stays up to the eye.
+  void face(LatLng place) => setState(() {
+    _centre = LatLng(place.latitude.clamp(-50.0, 50.0), place.longitude);
+    _radius = null;
   });
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
@@ -233,6 +259,12 @@ class GlobeViewState extends State<GlobeView> {
               },
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                onTapUp: widget.onPlace == null
+                    ? null
+                    : (d) {
+                        final at = camera.unproject(d.localPosition);
+                        if (at != null) widget.onPlace!(at);
+                      },
                 onDoubleTapDown: (d) => zoomBy(2, d.localPosition),
                 onDoubleTap: () {},
                 onScaleStart: (_) => _pinch = 1,
@@ -252,6 +284,11 @@ class GlobeViewState extends State<GlobeView> {
                       _picture,
                       _border,
                       widget.pin,
+                      widget.marks,
+                      widget.parallels,
+                      MediaQuery.textScalerOf(context),
+                      // With the app's fonts: the web has no Georgian letters of its own.
+                      Theme.of(context).textTheme.titleSmall ?? const TextStyle(),
                     ),
                   ),
                 ),
@@ -270,7 +307,21 @@ class _GlobePainter extends CustomPainter {
   final ({ui.Image image, Rect part})? Function(TileKey) picture;
   final List<List<LatLng>> border;
   final LatLng? pin;
-  _GlobePainter(this.c, this.maxZoom, this.picture, this.border, this.pin);
+  final List<GlobeMark> marks;
+  final List<GlobeParallel> parallels;
+  final TextScaler scaler;
+  final TextStyle font;
+  _GlobePainter(
+    this.c,
+    this.maxZoom,
+    this.picture,
+    this.border,
+    this.pin,
+    this.marks,
+    this.parallels,
+    this.scaler,
+    this.font,
+  );
 
   static const _sea = Color(0xffaad3df), _ice = Color(0xffddecec);
 
@@ -335,7 +386,13 @@ class _GlobePainter extends CustomPainter {
         canvas.drawPath(path, pen(const Color(0xff7b1fa2), 2.5));
       }
     }
+    for (final p in parallels) {
+      _parallel(canvas, p);
+    }
     if (round) canvas.restore();
+    for (final m in marks) {
+      _mark(canvas, m);
+    }
     final p = pin == null ? null : c.project(pin!.latitude, pin!.longitude);
     if (p != null && p.facing > 0) {
       final tip = p.at, head = tip - const Offset(0, 26);
@@ -352,6 +409,67 @@ class _GlobePainter extends CustomPainter {
       canvas.drawPath(shape, Paint()..color = const Color(0xffb3261e));
       canvas.drawCircle(head, 4.5, Paint()..color = Colors.white);
     }
+  }
+
+  void _parallel(Canvas canvas, GlobeParallel p) {
+    final path = linePath(c, [for (var lon = -180; lon <= 180; lon += 2) LatLng(p.lat, lon.toDouble())]);
+    final pen = Paint()
+      ..color = p.color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = p.width;
+    if (p.arrows) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = p.width + 2.5,
+      );
+    }
+    canvas.drawPath(path, pen);
+    if (!p.arrows) return;
+    for (final double d in const [-50, 0, 50]) {
+      final lon = c.centre.longitude + d, a = c.project(p.lat, lon), b = c.project(p.lat, lon + 1);
+      if (a.facing < 0.1 || (b.at - a.at).distance == 0) continue;
+      final along = (b.at - a.at) / (b.at - a.at).distance, side = Offset(-along.dy, along.dx);
+      final head = Path()..addPolygon([a.at + along * 13, a.at + side * 8, a.at - side * 8], true);
+      canvas.drawPath(
+        head,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      canvas.drawPath(head, Paint()..color = p.color);
+    }
+  }
+
+  void _mark(Canvas canvas, GlobeMark m) {
+    final p = c.project(m.at.latitude, m.at.longitude);
+    if (p.facing < 0) return;
+    canvas.drawCircle(p.at, 9, Paint()..color = Colors.white);
+    canvas.drawCircle(p.at, 6.5, Paint()..color = m.color);
+    if (m.label.isEmpty) return;
+    final text = TextPainter(
+      text: TextSpan(
+        text: m.label,
+        style: font.copyWith(color: const Color(0xff111111), fontWeight: FontWeight.bold),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: c.size.width * 0.6);
+    // Above the dot, and never past the edge of the screen.
+    final w = text.width + 12, h = text.height + 4;
+    final x = (p.at.dx - w / 2).clamp(4.0, max<double>(4, c.size.width - w - 4));
+    final y = p.at.dy - 14 - h < 4 ? p.at.dy + 14 : p.at.dy - 14 - h;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), const Radius.circular(6)),
+      Paint()..color = const Color(0xeeffffff),
+    );
+    text.paint(canvas, Offset(x + 6, y + 2));
+    text.dispose();
   }
 
   @override

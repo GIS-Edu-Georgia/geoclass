@@ -106,6 +106,8 @@ flutter:
     # tool/mystery/.
     - assets/mystery/
     - assets/mystery/flags/
+    # The cities of the rotation game, made by tool/spin/.
+    - assets/spin/places.json
     # Rivers, their links and basins and the heights of the river-system game, made by tool/rivers/.
     - assets/rivers/area.json
     - assets/rivers/dem.u16.gz

@@ -297,6 +297,14 @@ Only what was confirmed is asked: `tool/rivers/build_tasks.py` writes `assets/ri
 
 Not made yet: following a drop of water to the sea, and putting a river system together.
 
+## How fast do we spin?
+
+Three kinds of task on the globe: *Guess the speed* with which the Earth's rotation carries a place, *Find the latitude* where the ground moves at a given speed (either hemisphere, any longitude), and *Which is faster?*, four places put in order from the fastest. The teacher chooses the kinds, 5 to 15 tasks, how strict the points are, whether the latitude stands beside the name, and whether results are told. After an answer the parallels are drawn around the globe with arrows eastwards, and a short explanation is shown.
+
+The speed is `ω · R · cos φ`, with the radius of the WGS 84 parallel and one turn in a sidereal day (23 h 56 min): 1674 km/h at the equator, 1252 in Tbilisi, 839 at 60°, 0 at the poles. It is around the Earth's axis and at sea level. Full points are given up to 60, 30 or 10 km/h off (easy, normal, strict) and none from 400, 250 or 120, so the 1670 km/h of books that count with 24 hours is right at every level. For an order, points go by the share of pairs the right way round.
+
+The Worker draws and scores (`worker/src/games/spin.ts`), and the first answer counts. The app works the speeds out by the same formula (`lib/spin/spin.dart`), so they are no secret. The places are in `assets/spin/places.json`, made by `tool/spin/build_places.py` from the GeoNames cities of the place search; one *Guess the speed* place in each session is in Georgia.
+
 ## Mystery country
 
 2 to 8 teams take turns to find out which country is meant, 1 to 20 rounds. On its turn a team does one thing: it asks aloud a question with a yes or no answer, which the teacher answers with a button, or it opens a clue card, which the app answers. Then it may name the country or pass the turn; passing is allowed at any time. Questions are free. The right country brings 5 points with no card open, 4 with one, 3 with two and 2 with three or more; the cards count for the whole round, whoever opened them. The team that found it has one try at the capital for 1 point more. A wrong country costs no points but the turn, and cannot be named twice in a round. No country comes twice in a game.

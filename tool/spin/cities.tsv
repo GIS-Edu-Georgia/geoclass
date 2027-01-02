@@ -1,0 +1,62 @@
+# The cities of the rotation game: country and name as in assets/places.txt (GeoNames), then our Georgian and English names where theirs are missing or unusual.
+GE	Tbilisi		
+GE	Batumi		
+GE	Kutaisi		
+GE	Gori		
+GE	Poti		
+GE	Zugdidi		
+GE	Telavi		
+GE	Akhaltsikhe		
+GE	Sokhumi		
+GE	Ts’khinvali	ცხინვალი	Tskhinvali
+SG	Singapore	სინგაპური	
+EC	Quito		
+KE	Nairobi		
+UG	Kampala		
+ID	Jakarta		
+CO	Bogotá		
+ET	Addis Ababa		
+GH	Accra		
+TH	Bangkok		
+PH	Manila		
+SN	Dakar		
+PE	Lima		
+AU	Darwin		
+MX	Mexico City		
+IN	Mumbai		
+US	Honolulu		
+MG	Antananarivo		
+CU	Havana		
+BR	Rio de Janeiro		
+ZA	Johannesburg		
+IN	New Delhi		
+US	New Orleans		
+EG	Cairo		
+AU	Perth		
+ZA	Cape Town		
+AU	Sydney		
+AR	Buenos Aires		
+JP	Tokyo		
+AU	Melbourne	მელბურნი	
+GR	Athens		
+ES	Madrid		
+CN	Beijing		
+US	New York City		New York
+TR	Istanbul	სტამბოლი	
+NZ	Wellington		
+IT	Rome		
+AU	Hobart		
+CA	Toronto		
+FR	Paris		
+GB	London		
+PL	Warsaw		
+CL	Punta Arenas		
+AR	Ushuaia		
+DK	Copenhagen		
+NO	Oslo		
+FI	Helsinki		
+US	Anchorage		
+IS	Reykjavík		Reykjavik
+GL	Nuuk		
+US	Fairbanks		
+NO	Tromsø		

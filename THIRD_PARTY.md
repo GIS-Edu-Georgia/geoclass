@@ -20,7 +20,7 @@ The full credit lines are in the README section "Data and credits".
 | 14 more ranges, drawn for GeoClass along the crest of SRTM relief (NASA, public domain) | `assets/features/ge_ranges_drawn.json` | The project's own, see LICENSE; SRTM is in the public domain |
 | Relief of Georgia without names: rivers and lakes © OpenStreetMap contributors, heights from SRTM (NASA, public domain) | `assets/features/ge_relief.pack` | ODbL 1.0 |
 | Country outlines, Natural Earth | `assets/world.json`, part of `assets/plates.json` | Public domain |
-| Places, GeoNames | `assets/places.txt` | CC BY 4.0 |
+| Places, GeoNames | `assets/places.txt`, `assets/spin/places.json` (changed: chosen, some names added) | CC BY 4.0 |
 | Facts of Mystery country: GeoNames, RESOLVE Ecoregions 2017 and Natural Earth (changed: reduced to capitals, neighbours and yes or no answers) | `assets/mystery/countries.json`, `docs/mystery-data-review.md` | CC BY 4.0 (GeoNames, RESOLVE), public domain (Natural Earth) |
 | World Heritage sites of Mystery country: UNESCO World Heritage Centre, [World Heritage List](https://data.unesco.org/explore/dataset/whc001/) (changed: whether a country has cultural and natural sites, one site for each, Georgian names) | `assets/mystery/heritage.json` | CC BY-SA 4.0 |
 | Flags, [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, Panayiotis Lipiridis (changed: made smaller) | `assets/mystery/flags/` | MIT, `assets/mystery/flags_LICENSE.txt` |
