@@ -13,8 +13,8 @@ import 'river_map_page.dart';
 import 'river_map_view.dart';
 import 'river_tasks.dart';
 
-/// One answer of one student to one task.
-typedef RiverRow = ({String who, int task, int score, double? metres, LatLng at});
+/// One answer of one student to one task; [answer] as it was sent.
+typedef RiverRow = ({String who, int task, int score, double? metres, LatLng at, Map<String, dynamic> answer});
 
 /// The teacher's page: how the class did, the hardest terms first, and when opened each task with the students' marks
 /// on the map. Closed at first, since this page is often on the projector.
@@ -44,7 +44,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   void initState() {
     super.initState();
     try {
-      _tasks = RiverTask.listOf(session.settings['tasks']);
+      _tasks = RiverTask.ofSession(session.settings);
     } on Object {
       return; // From a newer version.
     }
@@ -77,6 +77,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
             score: (r['score'] as num? ?? 0).round(),
             metres: (r['distanceM'] as num?)?.toDouble(),
             at: LatLng(lat.toDouble(), lon.toDouble()),
+            answer: r['answer'] as Map<String, dynamic>? ?? const {},
           ),
     ];
   }
@@ -108,17 +109,30 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   @override
   int get shownCount => _shown.length;
 
-  String _name(int i) => _data == null ? s['rivers_kind_${_tasks![i].kind.name}'] : _tasks![i].text(s, _data!);
+  bool get _drops => _tasks?.first.kind == RiverKind.drop;
+  bool _seaRight(RiverRow r) => r.answer['sea'] == _data?.seaAt(r.at.longitude, r.at.latitude)?.name;
+
+  /// The way a student gave, in words.
+  String _way(RiverRow r) =>
+      [for (final id in r.answer['way'] as List? ?? const []) _data?.byId('$id')?.name(lang) ?? '$id'].join(' > ');
+
+  String _name(int i) {
+    final data = _data, task = _tasks![i];
+    if (data == null) return s['rivers_kind_${task.kind.name}'];
+    final drop = task.place;
+    final river = drop == null ? null : data.riverOf(data.toCells(drop.longitude, drop.latitude));
+    return river == null ? task.text(s, data) : s.f('rivers_drop_by_river', [river.name(lang)]);
+  }
 
   String _csv(Object v) => '"${'$v'.replaceAll('"', '""')}"';
 
   @override
   String exportCsv() {
-    final out = StringBuffer('\uFEFFnickname,number,task,score,distance_m,lat,lon\r\n');
+    final out = StringBuffer('\uFEFFnickname,number,task,score,distance_m,lat,lon${_drops ? ',sea,rivers' : ''}\r\n');
     for (final r in _rows) {
       out.write(
         '${_csv(nickname(r.who, lang))},${r.task + 1},${_csv(_name(r.task))},${r.score},${r.metres?.round() ?? ''},'
-        '${r.at.latitude},${r.at.longitude}\r\n',
+        '${r.at.latitude},${r.at.longitude}${_drops ? ',${r.answer['sea']},${_csv(_way(r))}' : ''}\r\n',
       );
     }
     return out.toString();
@@ -141,6 +155,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
             'task': _name(r.task),
             'score': r.score,
             'distance_m': r.metres,
+            if (_drops) ...{'sea': r.answer['sea'], 'rivers': _way(r)},
           },
         },
     ],
@@ -153,6 +168,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
     List<LatLng> line(List<Offset> cells) => [for (final p in cells) data!.toMap(p)];
     Polyline draw(List<Offset> cells, Color c) =>
         Polyline(points: line(cells), color: c, strokeWidth: 4, borderColor: Colors.white, borderStrokeWidth: 1.5);
+    final drop = data == null ? null : task?.place;
     final end = switch (task?.kind) {
       RiverKind.source => river?.line.first,
       RiverKind.mouth => river?.line.last,
@@ -162,11 +178,22 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
       if (data != null && task != null)
         PolylineLayer(
           polylines: [
+            // Under the drop's way and unlike it, as the students see it; in one system there is none.
+            if (task.kind == RiverKind.drop && session.settings['system'] == null)
+              for (final l in data.divide)
+                Polyline(
+                  points: line(l),
+                  color: const Color(0xff212121),
+                  strokeWidth: 3,
+                  pattern: StrokePattern.dashed(segments: const [10, 7]),
+                ),
             if (river != null) draw(river.line, const Color(0xff1565c0)),
             if (task.kind == RiverKind.main && river?.to != null) draw(data.rivers[river!.to!].line, riverRight),
             if (task.kind == RiverKind.tributary && river != null)
               for (final t in data.tributaries(river))
                 if (t.km >= 12) draw(t.line, riverRight),
+            if (drop != null)
+              if (data.fall(data.toCells(drop.longitude, drop.latitude)) case final way?) draw(way, riverRight),
             if (task.kind == RiverKind.divide)
               for (final l in data.divide) draw(l, riverRight),
           ],
@@ -206,7 +233,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
     if (tasks == null) return Center(child: Text(s['session_unreadable']));
     final text = Theme.of(context).textTheme, students = _students, average = _average(_rows);
     final terms = [
-      for (final k in RiverKind.values)
+      for (final k in _drops ? const <RiverKind>[] : findKinds)
         if (_average(_rows.where((r) => tasks[r.task].kind == k)) case final a?) (kind: k, average: a),
     ]..sort((a, b) => a.average.compareTo(b.average));
     final good = _rows.where((r) => r.score >= riverGood).length;
@@ -250,6 +277,22 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
                   },
                 ),
               const Align(alignment: Alignment.centerLeft, child: MapCredit([riverCredit])),
+            ],
+            if (_drops && _data != null && _rows.isNotEmpty) ...[
+              Text(
+                s.f('rivers_drop_seas', [_rows.where(_seaRight).length, _rows.length]),
+                key: const Key('rivers_seas'),
+              ),
+              ListTile(
+                key: const Key('rivers_ways'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(s['rivers_drop_ways']),
+                // What is left of the points without the 30 for the sea, out of 70.
+                trailing: score(
+                  (_rows.fold(0.0, (a, r) => a + (r.score - (_seaRight(r) ? 30 : 0)) / 0.7) / _rows.length).round(),
+                ),
+              ),
             ],
             if (terms.isNotEmpty) ...[
               const SizedBox(height: 12),

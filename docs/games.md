@@ -295,7 +295,13 @@ The Worker draws the tasks by chance and scores each answer (`worker/src/games/r
 
 Only what was confirmed is asked: `tool/rivers/build_tasks.py` writes `assets/rivers/tasks.json` from the checked data (`tool/rivers/REPORT.md`) and leaves out the unsettled Khobi and Khobistsqali, rivers of one name that cannot be told apart, and the source of the Aragvi. Over all Georgia rivers from 25 km are on the map, in one system from 12 km.
 
-Not made yet: following a drop of water to the sea, and putting a river system together.
+*Follow the drop*: a drop of water falls on the relief. The student says which sea its water ends in and by which rivers, in order, by touching them on the map or by choosing names. Then the drop runs its way: down the slope by the heights of the map (`RiverData.fall`), and on by the rivers' own lines to the sea or the border. The divide between the seas, of which the Likhi Range is a part, is shown after the answer.
+
+The teacher chooses all of Georgia or one system, 3 to 10 drops, and who puts them: the game, the same for all, or each student, every time by another river (the phone sees to that). On the map of all Georgia the game's drops fall on both seas' sides in turn, every third within 15 km of the divide. The stricter the level, the more wrong names are among those to choose from: 2, 4 or 7. Points (`worker/src/games/drop.ts`): 30 for the sea, 70 for the rivers, by how many are in the right order out of the longer of the two lists.
+
+A drop falls only where the whole way is sure: `tool/rivers/build_drops.py` writes `assets/rivers/drops.json`, which leaves out places whose way has a link that only one source gives, and places within 500 m of a divide. That is about two thirds of the land of the rivers. A student's touch elsewhere goes to the nearest sure place within 2 km, if there is one. In one system the way ends with the system's own river.
+
+Not made yet: putting a river system together.
 
 ## How fast do we spin?
 

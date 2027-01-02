@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -192,6 +193,84 @@ class RiverData {
       final v when v >= _first && v < _first + rivers.length => rivers[v - _first].sea,
       _ => null,
     };
+  }
+
+  /// The river that the water of a place comes to first.
+  River? riverOf(Offset cells) {
+    final c = cells.dx.floor(), r = cells.dy.floor();
+    if (r < 0 || c < 0 || r >= grid.height || c >= grid.width) return null;
+    final code = _basins[r * grid.width + c];
+    return code < _first || code >= _first + rivers.length ? null : rivers[code - _first];
+  }
+
+  /// The way of a drop from [drop] down the slope to the river whose water it joins, and on by the rivers' own lines
+  /// to the sea or the border, or to the end of [until]; in cells. Null where no river gathers the water.
+  List<Offset>? fall(Offset drop, {River? until}) {
+    final first = riverOf(drop);
+    if (first == null) return null;
+    final start = drop.dy.floor() * grid.width + drop.dx.floor();
+    final down = _downTo(first, _basins[start], start, drop);
+    for (final river in wayDown(first)) {
+      down.addAll(_onward(river.line, down.last));
+      // What lies beyond the border is not on the map.
+      if (river.mouth == EndKind.border || river == until) break;
+    }
+    return down;
+  }
+
+  /// Over the cells of one river's own basin, from the river upwards, always on from the lowest cell reached: so each
+  /// cell knows its way down, also out of a hollow (priority flood).
+  List<Offset> _downTo(River river, int code, int start, Offset drop) {
+    final w = grid.width, h = grid.height, next = <int, int>{};
+    final open = SplayTreeSet<(double, int)>((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    double height(int i, double least) => max(least, grid.cellHeight(i ~/ w, i % w) ?? least);
+    void reach(int i, int from, double least) {
+      if (next.containsKey(i)) return;
+      next[i] = from;
+      open.add((height(i, least), i));
+    }
+
+    for (var k = 0; k + 1 < river.line.length; k++) {
+      final a = river.line[k], b = river.line[k + 1], n = max(1, ((b - a).distance * 2).ceil());
+      for (var j = 0; j <= n; j++) {
+        final p = Offset.lerp(a, b, j / n)!;
+        if (p.dx >= 0 && p.dy >= 0 && p.dx < w && p.dy < h) reach(p.dy.floor() * w + p.dx.floor(), -1, 0);
+      }
+    }
+    while (open.isNotEmpty && !next.containsKey(start)) {
+      final at = open.first;
+      open.remove(at);
+      final (least, i) = at;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final y = i ~/ w + dy, x = i % w + dx;
+          if (y < 0 || x < 0 || y >= h || x >= w || _basins[y * w + x] != code) continue;
+          reach(y * w + x, i, least);
+        }
+      }
+    }
+    final out = [drop];
+    for (var i = next[start] ?? -1; i >= 0; i = next[i]!) {
+      out.add(Offset(i % w + 0.5, i ~/ w + 0.5));
+    }
+    return out..add(_nearest(river.line, out.last).at);
+  }
+
+  /// The place on a line nearest to [p], and the number of the point that comes after it.
+  static ({Offset at, int next}) _nearest(List<Offset> line, Offset p) {
+    var best = (at: line.first, next: 1), least = double.infinity;
+    for (var i = 0; i + 1 < line.length; i++) {
+      final a = line[i], ab = line[i + 1] - a, len = ab.distanceSquared;
+      final t = len == 0 ? 0.0 : (((p.dx - a.dx) * ab.dx + (p.dy - a.dy) * ab.dy) / len).clamp(0.0, 1.0);
+      final q = a + ab * t, d = (q - p).distance;
+      if (d < least) (best, least) = ((at: q, next: i + 1), d);
+    }
+    return best;
+  }
+
+  static List<Offset> _onward(List<Offset> line, Offset from) {
+    final on = _nearest(line, from);
+    return [on.at, ...line.skip(on.next)];
   }
 
   /// The whole country, or the part of the grid around one river's basin.

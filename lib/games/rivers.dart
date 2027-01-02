@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../rivers/drop_play.dart';
 import '../rivers/rivers_play.dart';
 import '../rivers/rivers_session_page.dart';
 import '../rivers/rivers_setup_page.dart';
 import '../settings.dart';
 import 'game.dart';
 
-/// The river system: sources, mouths, tributaries, main rivers and the divide found on the relief map of Georgia.
+/// The river system on the relief map of Georgia: sources, mouths, tributaries, main rivers and the divide to find, or
+/// a drop of water to follow to the sea.
 class RiversGame extends GameModule {
   const RiversGame();
 
@@ -28,5 +30,5 @@ class RiversGame extends GameModule {
       RiversSessionPage(settings: settings, session: session, showQrOnOpen: showQr);
 
   @override
-  Widget play(PlayContext ctx) => RiversPlay(ctx: ctx);
+  Widget play(PlayContext ctx) => ctx.settings['mode'] == 'drop' ? DropPlay(ctx: ctx) : RiversPlay(ctx: ctx);
 }

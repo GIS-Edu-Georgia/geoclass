@@ -65,6 +65,16 @@ class RiverMapView extends StatefulWidget {
   /// Drawn in the colour of a right answer.
   final List<River> lit;
 
+  /// Drawn in the colour of the student's own answer.
+  final List<River> mine;
+
+  /// Also shows the shorter rivers that the others flow on by, so that no link is missing on the way to the sea.
+  final bool joined;
+
+  /// A drop of water lying on the ground, and the way it runs when that may be seen, both in cells.
+  final Offset? drop;
+  final List<Offset> route;
+
   /// Called once when turning the model stays slower than about 20 frames a second.
   final VoidCallback? onSlow;
 
@@ -86,6 +96,10 @@ class RiverMapView extends StatefulWidget {
     this.shortest,
     this.marks = const [],
     this.lit = const [],
+    this.mine = const [],
+    this.joined = false,
+    this.drop,
+    this.route = const [],
     this.onSlow,
   });
 
@@ -109,7 +123,7 @@ class _Scene {
   List<LatLng> onMap(RiverData data, River r) => _lines[r] ??= [for (final p in r.line) data.toMap(p)];
 }
 
-class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderStateMixin {
+class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixin {
   static const start = ReliefView(tilt: 50, exaggeration: 2.5);
   ReliefView view = start;
   Offset shift = Offset.zero;
@@ -129,6 +143,7 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
   }
 
   late final AnimationController _water = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+  late final AnimationController _fall = AnimationController(vsync: this, duration: const Duration(seconds: 9));
   final _map = MapController();
 
   _Scene? _scene;
@@ -176,6 +191,7 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
     } else if (oldWidget.picked != widget.picked ||
         oldWidget.basin != widget.basin ||
         oldWidget.divide != widget.divide ||
+        !listEquals(oldWidget.mine, widget.mine) ||
         !listEquals(oldWidget.lit, widget.lit)) {
       _paintPicture();
     }
@@ -187,6 +203,7 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
     _job++;
     SchedulerBinding.instance.removeTimingsCallback(_timings);
     _water.dispose();
+    _fall.dispose();
     _ground?.dispose();
     _picture?.dispose();
     super.dispose();
@@ -194,9 +211,12 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
 
   void _runWater() {
     // Nothing moves for someone who has asked their device for less motion.
-    final run = widget.flow && !MediaQuery.disableAnimationsOf(context);
+    final still = MediaQuery.disableAnimationsOf(context), run = widget.flow && !still;
     if (run && !_water.isAnimating) _water.repeat();
     if (!run && _water.isAnimating) _water.stop();
+    final falls = widget.route.length > 1 && !still;
+    if (falls && !_fall.isAnimating) _fall.repeat();
+    if (!falls && _fall.isAnimating) _fall.stop();
   }
 
   void _timings(List<ui.FrameTiming> frames) {
@@ -225,9 +245,18 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
     final ground = _groundPixels(window);
     final least = widget.shortest ?? _shortest(window);
     final inside = widget.system == null ? null : data.system(widget.system!);
+    final on = {
+      for (final r in data.rivers)
+        if (r.km >= least || r == widget.system) r.index,
+    };
+    if (widget.joined) {
+      for (final i in on.toList()) {
+        on.addAll(data.wayDown(data.rivers[i]).map((r) => r.index));
+      }
+    }
     final rivers = [
       for (final r in data.rivers)
-        if ((r.km >= least || r == widget.system) && (inside == null || inside.contains(r.index))) r,
+        if (on.contains(r.index) && (inside == null || inside.contains(r.index))) r,
     ]..sort((a, b) => b.km.compareTo(a.km));
     _scene = _Scene(window, RiverScene(mesh, grid), ground, rivers);
     final job = ++_job;
@@ -338,9 +367,11 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
       final dim = picked != null && !lit.contains(r.index);
       canvas.drawPath(path(r.line), pen(dim ? _blue.withValues(alpha: 0.35) : _blue, _width(r)));
     }
-    for (final r in widget.lit) {
-      canvas.drawPath(path(r.line), pen(Colors.white, _width(r) + 2.5));
-      canvas.drawPath(path(r.line), pen(riverRight, _width(r) + 0.8));
+    for (final (rivers, colour) in [(widget.mine, riverMine), (widget.lit, riverRight)]) {
+      for (final r in rivers) {
+        canvas.drawPath(path(r.line), pen(Colors.white, _width(r) + 2.5));
+        canvas.drawPath(path(r.line), pen(colour, _width(r) + 0.8));
+      }
     }
     if (picked != null) {
       canvas.drawPath(path(picked.line), pen(Colors.white, _width(picked) + 2.5));
@@ -516,6 +547,11 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
                     ),
                   ),
                 ),
+                ..._dropLayers((scene, view, shift), (p) {
+                  final q = p - scene.window.origin;
+                  final at = scene.scene.camera(view, size, shift).place(q.dx, q.dy);
+                  return at == null || at.hidden ? null : at.screen;
+                }),
                 RepaintBoundary(
                   child: CustomPaint(
                     size: size,
@@ -550,6 +586,21 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
       },
     ),
   );
+
+  /// The way of the drop, under the names, and the drop on it. [place]: where a cell is on the screen, null if hidden.
+  List<Widget> _dropLayers(Object of, Offset? Function(Offset cells) place) => [
+    if (widget.route.length > 1)
+      RepaintBoundary(
+        child: CustomPaint(key: const Key('rivers_route'), painter: _RoutePainter(of, widget.route, place)),
+      ),
+    if (widget.drop != null || widget.route.length > 1)
+      RepaintBoundary(
+        child: CustomPaint(
+          key: const Key('rivers_drop'),
+          painter: _DropPainter(of, widget.drop, widget.route, widget.route.length > 1 ? _fall : null, place),
+        ),
+      ),
+  ];
 
   /// The rivers with moving water: the picked one's way to the sea, or the longest on the map.
   List<River> _marked(_Scene scene, double width, double closer) {
@@ -614,14 +665,15 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
                     color: picked != null && !lit.contains(r.index) ? _blue.withValues(alpha: 0.35) : _blue,
                     strokeWidth: _width(r),
                   ),
-              for (final r in widget.lit)
-                Polyline(
-                  points: scene.onMap(data, r),
-                  color: riverRight,
-                  strokeWidth: 4.5,
-                  borderColor: Colors.white,
-                  borderStrokeWidth: 1.5,
-                ),
+              for (final (rivers, colour) in [(widget.mine, riverMine), (widget.lit, riverRight)])
+                for (final r in rivers)
+                  Polyline(
+                    points: scene.onMap(data, r),
+                    color: colour,
+                    strokeWidth: 4.5,
+                    borderColor: Colors.white,
+                    borderStrokeWidth: 1.5,
+                  ),
               if (picked != null)
                 Polyline(
                   points: scene.onMap(data, picked),
@@ -656,6 +708,7 @@ class RiverMapViewState extends State<RiverMapView> with SingleTickerProviderSta
                         ),
                       ),
                     ),
+                    ..._dropLayers((scene, camera), (p) => camera.latLngToScreenOffset(data.toMap(p))),
                     CustomPaint(
                       painter: _FlatNamesPainter(
                         scene,
@@ -1061,6 +1114,103 @@ class _FlatNamesPainter extends CustomPainter {
       old.named != named ||
       old.picked != picked ||
       old.s.lang != s.lang;
+}
+
+/// The way a drop takes: down the slope and by the rivers.
+class _RoutePainter extends CustomPainter {
+  final Object of;
+  final List<Offset> route;
+  final Offset? Function(Offset cells) place;
+  _RoutePainter(this.of, this.route, this.place);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    var drawing = false;
+    for (final p in _dense(route, 2)) {
+      final at = place(p);
+      if (at == null) {
+        drawing = false;
+      } else if (drawing) {
+        path.lineTo(at.dx, at.dy);
+      } else {
+        path.moveTo(at.dx, at.dy);
+        drawing = true;
+      }
+    }
+    Paint pen(Color c, double width) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawPath(path, pen(Colors.white, 7))
+      ..drawPath(path, pen(riverRight, 4));
+  }
+
+  @override
+  bool shouldRepaint(_RoutePainter old) => old.of != of || !listEquals(old.route, route);
+}
+
+/// The drop where it fell, and another that runs down the way.
+class _DropPainter extends CustomPainter {
+  final Object of;
+  final Offset? drop;
+  final List<Offset> route;
+  final Animation<double>? fall;
+  final Offset? Function(Offset cells) place;
+  _DropPainter(this.of, this.drop, this.route, this.fall, this.place) : super(repaint: fall);
+
+  /// How far along the way each of its points is, from 0 to 1.
+  late final _far = () {
+    final out = [0.0];
+    for (var i = 1; i < route.length; i++) {
+      out.add(out.last + (route[i] - route[i - 1]).distance);
+    }
+    return [for (final v in out) out.last == 0 ? 0.0 : v / out.last];
+  }();
+
+  Offset _at(double t) {
+    final i = max(1, _far.indexWhere((v) => v >= t)), step = _far[i] - _far[i - 1];
+    return Offset.lerp(route[i - 1], route[i], step == 0 ? 0 : (t - _far[i - 1]) / step)!;
+  }
+
+  /// Its lower end is the place itself.
+  static void _sign(Canvas canvas, Offset foot, double k) {
+    final at = foot - Offset(0, 10 * k);
+    final shape = Path()
+      ..moveTo(at.dx, at.dy - 11 * k)
+      ..cubicTo(at.dx + 3 * k, at.dy - 5 * k, at.dx + 7 * k, at.dy - 1 * k, at.dx + 7 * k, at.dy + 3 * k)
+      ..arcToPoint(at + Offset(-7 * k, 3 * k), radius: Radius.circular(7 * k))
+      ..cubicTo(at.dx - 7 * k, at.dy - 1 * k, at.dx - 3 * k, at.dy - 5 * k, at.dx, at.dy - 11 * k)
+      ..close();
+    canvas
+      ..drawPath(
+        shape,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(shape, Paint()..color = _ink);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (drop case final d?) {
+      if (place(d) case final at?) _sign(canvas, at, 1.3);
+    }
+    final t = fall?.value;
+    if (t == null || t == 0) return;
+    // It rests a while at the end before it starts again.
+    if (place(_at(min(1, t * 1.15))) case final at?) _sign(canvas, at, 1);
+  }
+
+  @override
+  bool shouldRepaint(_DropPainter old) =>
+      old.of != of || old.drop != drop || old.fall != fall || !listEquals(old.route, route);
 }
 
 /// The game's own signs, over everything else. Told apart by shape as well as colour.

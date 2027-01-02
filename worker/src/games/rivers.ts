@@ -1,6 +1,7 @@
 import data from '../../../assets/rivers/tasks.json';
 import { distanceM, HttpError } from '../validate';
 import { isInt, record } from './contest';
+import { dropGame } from './drop';
 import { metresToLines, type Line } from './range_shape';
 import type { GameModule } from './types';
 
@@ -143,7 +144,7 @@ const placeOf = (raw: unknown): { lat: number; lon: number } => {
   return { lat: lat as number, lon: lon as number };
 };
 
-export const riverGame: GameModule<RiverSettings> = {
+const findGame: GameModule<RiverSettings> = {
   id: 'rivers',
   timed: false,
   answers: 'first',
@@ -189,4 +190,19 @@ export const riverGame: GameModule<RiverSettings> = {
     });
     return { ...s, tasks };
   },
+};
+
+/** Each mode is scored on its own; a session says which one it is. */
+const modeOf = (s: Record<string, unknown>) => (s.mode === 'drop' ? dropGame : findGame) as unknown as GameModule;
+
+export const riverGame: GameModule = {
+  id: 'rivers',
+  timed: false,
+  answers: 'first',
+  settings: (body, env) => modeOf(record(body.rivers)).settings(body, env),
+  studentView: (s, id) => modeOf(s).studentView(s, id),
+  validateAnswer: (raw, s) => modeOf(s).validateAnswer(raw, s),
+  score: (s, answer, place, round, env) => modeOf(s).score(s, answer, place, round, env),
+  feedback: (s, row) => modeOf(s).feedback(s, row),
+  restoreSettings: (raw) => modeOf(record(raw)).restoreSettings(raw),
 };

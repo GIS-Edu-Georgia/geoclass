@@ -1,8 +1,13 @@
+import 'package:latlong2/latlong.dart';
+
 import '../l10n.dart';
 import 'river_data.dart';
 
-/// What is asked in "Find it on the map", as on the server (worker/src/games/rivers.ts).
-enum RiverKind { source, mouth, tributary, main, divide }
+/// What is asked: the first five in "Find it on the map" (worker/src/games/rivers.ts), the last in "Follow the drop"
+/// (worker/src/games/drop.ts).
+enum RiverKind { source, mouth, tributary, main, divide, drop }
+
+const findKinds = [RiverKind.source, RiverKind.mouth, RiverKind.tributary, RiverKind.main, RiverKind.divide];
 
 /// The systems a teacher can choose, by the id of the river that gathers them (tool/rivers/build_tasks.py).
 const riverSystems = <({String id, String ka, String en})>[
@@ -18,7 +23,29 @@ const riverGood = 50;
 class RiverTask {
   final RiverKind kind;
   final String? river;
-  const RiverTask(this.kind, this.river);
+
+  /// Where the game puts the drop; null when the student does, and in the other kinds.
+  final LatLng? place;
+  const RiverTask(this.kind, this.river, {this.place});
+
+  /// The tasks of a session of either mode. Throws on anything this version of the app does not know.
+  static List<RiverTask> ofSession(Map<String, dynamic> settings) => switch (settings['mode']) {
+    'find' => listOf(settings['tasks']),
+    'drop' => dropsOf(settings['tasks'], byGame: settings['by'] == 'game'),
+    _ => throw const FormatException(),
+  };
+
+  static List<RiverTask> dropsOf(Object? raw, {required bool byGame}) {
+    final out = [
+      for (final t in (raw as List).cast<Map<String, dynamic>>())
+        RiverTask(
+          RiverKind.drop,
+          null,
+          place: byGame ? LatLng((t['lat'] as num).toDouble(), (t['lon'] as num).toDouble()) : null,
+        ),
+    ];
+    return out.isEmpty ? throw const FormatException() : out;
+  }
 
   /// Throws on anything this version of the app does not know.
   static List<RiverTask> listOf(Object? raw) {
@@ -32,7 +59,9 @@ class RiverTask {
 
   River? of(RiverData data) => river == null ? null : data.byId(river!);
 
-  String text(S s, RiverData data) => kind == RiverKind.divide
-      ? s['rivers_ask_divide']
-      : s.f('rivers_ask_${kind.name}', [of(data)?.name(s.lang) ?? river!]);
+  String text(S s, RiverData data) => switch (kind) {
+    RiverKind.divide => s['rivers_ask_divide'],
+    RiverKind.drop => s[place == null ? 'rivers_ask_drop_own' : 'rivers_ask_drop'],
+    _ => s.f('rivers_ask_${kind.name}', [of(data)?.name(s.lang) ?? river!]),
+  };
 }

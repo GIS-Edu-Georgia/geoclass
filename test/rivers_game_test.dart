@@ -260,7 +260,7 @@ void main() {
   }
 
   testWidgets('settings of a newer version are refused in words', (tester) async {
-    await play(tester, {...session(const []), 'mode': 'drop'}, (b) => {});
+    await play(tester, {...session(const []), 'mode': 'later'}, (b) => {});
     await tester.pump();
     expect(find.text(s['session_unreadable']), findsOneWidget);
   });

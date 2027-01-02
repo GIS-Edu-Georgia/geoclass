@@ -6,8 +6,8 @@ import '../map_credit.dart';
 import 'river_map_view.dart' show riverCredit;
 import 'river_tasks.dart';
 
-/// The teacher sets "Find it on the map": which rivers, which terms, how many tasks and how strict. The server draws
-/// the questions.
+/// The teacher chooses the mode, "Find it on the map" or "Follow the drop", and sets it: which rivers, what is asked,
+/// how many tasks and how strict. The server draws the questions.
 class RiversSetupPage extends StatefulWidget {
   final S s;
   const RiversSetupPage({super.key, required this.s});
@@ -16,9 +16,10 @@ class RiversSetupPage extends StatefulWidget {
 }
 
 class _RiversSetupPageState extends State<RiversSetupPage> {
+  bool _drop = false, _own = false;
   String? _system;
-  final _kinds = {...RiverKind.values};
-  int _count = 10;
+  final _kinds = {...findKinds};
+  int _count = 10, _drops = 5;
   String _level = 'normal';
   bool _names = true, _show = true;
 
@@ -26,7 +27,7 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
 
   bool _can(RiverKind k) => k != RiverKind.divide || _system == null;
   List<String> get _asked => [
-    for (final k in RiverKind.values)
+    for (final k in findKinds)
       if (_kinds.contains(k) && _can(k)) k.name,
   ];
 
@@ -35,10 +36,10 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
 
   void _done() => Navigator.pop(context, {
     'rivers': {
-      'mode': 'find',
+      'mode': _drop ? 'drop' : 'find',
       'system': _system,
-      'kinds': _asked,
-      'count': _tasks,
+      if (_drop) 'by': _own ? 'student' : 'game' else 'kinds': _asked,
+      'count': _drop ? _drops : _tasks,
       'level': _level,
       'names': _names,
       'show': _show,
@@ -80,7 +81,7 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   key: const Key('rivers_create'),
-                  onPressed: _asked.isEmpty ? null : _done,
+                  onPressed: !_drop && _asked.isEmpty ? null : _done,
                   icon: const Icon(Icons.check),
                   label: Padding(padding: const EdgeInsets.all(10), child: Text(s['create'])),
                 ),
@@ -97,7 +98,17 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(s['rivers_how'], style: text.bodyMedium),
+                _title('rivers_mode'),
+                Segments<bool>(
+                  segments: [
+                    ButtonSegment(value: false, label: Text(s['rivers_mode_find'])),
+                    ButtonSegment(value: true, label: Text(s['rivers_mode_drop'])),
+                  ],
+                  selected: {_drop},
+                  onSelectionChanged: (v) => setState(() => _drop = v.single),
+                ),
+                const SizedBox(height: 8),
+                Text(s[_drop ? 'rivers_how_drop' : 'rivers_how'], style: text.bodyMedium),
                 _title('rivers_area'),
                 _chips<String?>(
                   'system',
@@ -105,31 +116,55 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
                   _system,
                   (v) => _system = v,
                 ),
-                _title('rivers_kinds'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final k in RiverKind.values)
-                      FilterChip(
-                        key: Key('rivers_kind_${k.name}'),
-                        label: Text(s['rivers_kind_${k.name}']),
-                        selected: _kinds.contains(k) && _can(k),
-                        onSelected: _can(k) ? (v) => setState(() => v ? _kinds.add(k) : _kinds.remove(k)) : null,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(s['rivers_divide_all'], style: text.bodyMedium),
+                if (_drop) ...[
+                  _title('rivers_drop_by'),
+                  Segments<bool>(
+                    segments: [
+                      ButtonSegment(value: false, label: Text(s['rivers_drop_by_game'])),
+                      ButtonSegment(value: true, label: Text(s['rivers_drop_by_student'])),
+                    ],
+                    selected: {_own},
+                    onSelectionChanged: (v) => setState(() => _own = v.single),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(s[_own ? 'rivers_drop_by_student_hint' : 'rivers_drop_by_game_hint'], style: text.bodyMedium),
+                ] else ...[
+                  _title('rivers_kinds'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final k in findKinds)
+                        FilterChip(
+                          key: Key('rivers_kind_${k.name}'),
+                          label: Text(s['rivers_kind_${k.name}']),
+                          selected: _kinds.contains(k) && _can(k),
+                          onSelected: _can(k) ? (v) => setState(() => v ? _kinds.add(k) : _kinds.remove(k)) : null,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(s['rivers_divide_all'], style: text.bodyMedium),
+                ],
                 _title('rivers_count'),
-                _chips<int>(
-                  'count',
-                  {
-                    for (final n in const [5, 10, 15]) n: '$n',
-                  },
-                  _count,
-                  (v) => _count = v,
-                ),
+                if (_drop)
+                  _chips<int>(
+                    'drops',
+                    {
+                      for (final n in const [3, 5, 10]) n: '$n',
+                    },
+                    _drops,
+                    (v) => _drops = v,
+                  )
+                else
+                  _chips<int>(
+                    'count',
+                    {
+                      for (final n in const [5, 10, 15]) n: '$n',
+                    },
+                    _count,
+                    (v) => _count = v,
+                  ),
                 _title('rivers_level'),
                 _chips<String>(
                   'level',
@@ -140,7 +175,7 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
                   (v) => _level = v,
                 ),
                 const SizedBox(height: 8),
-                Text(s['rivers_level_hint'], style: text.bodyMedium),
+                Text(s[_drop ? 'rivers_drop_level_hint' : 'rivers_level_hint'], style: text.bodyMedium),
                 _title('rivers_type'),
                 Segments<bool>(
                   segments: [

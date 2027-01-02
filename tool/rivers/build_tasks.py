@@ -98,7 +98,9 @@ def build():
     for name, least in SYSTEMS.items():
         top = max((r for r in rivers if r["ka"] == name), key=lambda r: r["km"])
         systems.append({"id": top["id"], "least": least})
-    return {"source": data["attribution"], "least": COUNTRY_KM, "systems": systems, "rivers": rivers, "divide": [line(d) for d in data["divide"]]}
+    # The sea each last river's water ends in, for "Follow the drop".
+    seas = {r["id"]: data["rivers"][i]["sea"].removesuffix("_sea") for i, r in zip(kept, rivers) if r["to"] is None}
+    return {"source": data["attribution"], "seas": seas, "least": COUNTRY_KM, "systems": systems, "rivers": rivers, "divide": [line(d) for d in data["divide"]]}
 
 
 if __name__ == "__main__":

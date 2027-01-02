@@ -113,6 +113,7 @@ flutter:
     - assets/rivers/dem.u16.gz
     - assets/rivers/basins.u16.gz
     - assets/rivers/rivers.json.gz
+    - assets/rivers/drops.json
     # The mountains of Georgia (tool/features/build_peaks.py) and its relief without names (pack_relief.py).
     - assets/features/ge_peaks.json
     # Its glaciers and, in a file of their own for the licence, their names (build_glaciers.py).
