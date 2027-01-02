@@ -87,6 +87,9 @@ class RiverMapView extends StatefulWidget {
   /// The corners of an area that the student marks, in cells; drawn closed.
   final List<Offset> area;
 
+  /// A flat map only to look at, without the buttons to zoom.
+  final bool still;
+
   /// Called once when turning the model stays slower than about 20 frames a second.
   final VoidCallback? onSlow;
 
@@ -116,6 +119,7 @@ class RiverMapView extends StatefulWidget {
     this.joinedUp = const [],
     this.basinOf,
     this.area = const [],
+    this.still = false,
     this.onSlow,
   });
 
@@ -164,6 +168,9 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
   late final AnimationController _water = AnimationController(vsync: this, duration: const Duration(seconds: 3));
   late final AnimationController _fall = AnimationController(vsync: this, duration: const Duration(seconds: 9));
   final _map = MapController();
+
+  /// The flat map opens with its own fit; before it is on the screen it cannot be moved.
+  bool _mapReady = false;
 
   _Scene? _scene;
   ui.Image? _ground, _picture;
@@ -450,7 +457,7 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
 
   void _fit() {
     final scene = _scene;
-    if (!mounted || scene == null || !widget.flat) return;
+    if (!mounted || scene == null || !widget.flat || !_mapReady) return;
     _map.fitCamera(_fitTo(scene.window));
   }
 
@@ -672,6 +679,7 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
         mapController: _map,
         options: MapOptions(
           initialCameraFit: _fitTo(w),
+          onMapReady: () => _mapReady = true,
           interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
           minZoom: 5,
           maxZoom: 13,
@@ -768,7 +776,8 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
               );
             },
           ),
-          ...mapFurniture(BaseMap.none),
+          for (final w in mapFurniture(BaseMap.none))
+            if (!widget.still || w is! MapZoom) w,
         ],
       ),
     );

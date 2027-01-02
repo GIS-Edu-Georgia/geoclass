@@ -6,8 +6,8 @@ import '../map_credit.dart';
 import 'river_map_view.dart' show riverCredit;
 import 'river_tasks.dart';
 
-/// The teacher chooses the mode, "Find it on the map", "Follow the drop" or "Put the system together", and sets it: which rivers, what is asked,
-/// how many tasks and how strict. The server draws the questions.
+/// The teacher chooses the mode, "Find it on the map", "Follow the drop" or "Put the system together", and sets it:
+/// which rivers, what is asked, how many tasks, how strict, with a hint or not and in how much time. The server draws the questions.
 class RiversSetupPage extends StatefulWidget {
   final S s;
   const RiversSetupPage({super.key, required this.s});
@@ -22,7 +22,8 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
   final _kinds = {...findKinds};
   int _count = 10, _drops = 5, _systems = 3;
   String _level = 'normal';
-  bool _names = true, _show = true;
+  bool _names = true, _show = true, _hints = false;
+  int? _minutes;
 
   S get s => widget.s;
 
@@ -49,6 +50,8 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
       'level': _level,
       'names': _names,
       'show': _show,
+      if (_hints) 'hints': true,
+      'minutes': ?_minutes,
     },
   });
 
@@ -221,6 +224,27 @@ class _RiversSetupPageState extends State<RiversSetupPage> {
                   value: _names,
                   onChanged: (v) => setState(() => _names = v),
                 ),
+                SwitchListTile(
+                  key: const Key('rivers_hints'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s['rivers_hints']),
+                  subtitle: Text(s['rivers_hints_hint']),
+                  value: _hints,
+                  onChanged: (v) => setState(() => _hints = v),
+                ),
+                _title('mountains_time'),
+                _chips<int?>(
+                  'time',
+                  {
+                    null: s['mountains_time_none'],
+                    for (final n in const [5, 10, 15, 20, 30]) n: s.f('mountains_minutes', [n]),
+                  },
+                  _minutes,
+                  (v) => _minutes = v,
+                ),
+                const SizedBox(height: 8),
+                Text(s['rivers_time_hint'], style: text.bodyMedium),
+                const SizedBox(height: 16),
                 const MapCredit([riverCredit], alignment: WrapAlignment.start),
               ],
             ),

@@ -185,13 +185,16 @@ class RiverCard extends StatelessWidget {
   final River river;
   final S s;
   final VoidCallback? onClose;
-  const RiverCard({super.key, required this.data, required this.river, required this.s, this.onClose});
+
+  /// Left out where the way to the sea is told already.
+  final bool way;
+  const RiverCard({super.key, required this.data, required this.river, required this.s, this.onClose, this.way = true});
 
   @override
   Widget build(BuildContext context) {
     final r = river;
     final sea = s[r.sea == Sea.black ? 'rivers_black' : 'rivers_caspian'];
-    final way = [for (final w in data.wayDown(r)) w.name(s.lang), sea];
+    final down = [for (final w in data.wayDown(r)) w.name(s.lang), sea];
     final joins = data.tributaries(r).length;
     final lines = [
       s.f('rivers_length', [r.km.round()]),
@@ -199,7 +202,7 @@ class RiverCard extends StatelessWidget {
         s.f('rivers_into', [data.rivers[r.to!].name(s.lang)])
       else
         s.f(r.mouth == EndKind.border ? 'rivers_abroad' : 'rivers_reaches', [sea]),
-      if (r.to != null) s.f('rivers_way', [way.join(' > ')]),
+      if (way && r.to != null) s.f('rivers_way', [down.join(' > ')]),
       if (joins > 0) s.f('rivers_tributaries', [joins]),
     ];
     return Card(

@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../a11y.dart';
 import '../map_credit.dart';
+import '../mapping.dart' show formatClock;
 import '../nicknames.dart';
 import '../session_base.dart';
 import 'river_data.dart';
@@ -39,6 +40,9 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
 
   /// The task on the map; null: all of them.
   int? _task;
+
+  /// The student whose answers are on the map; null: everyone's.
+  String? _who;
 
   @override
   void initState() {
@@ -83,23 +87,35 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   }
 
   /// Each student's points over all the tasks; one not answered yet earns nothing.
-  List<({String who, int points, int done})> get _students {
+  List<({String who, int points, int done, int hints, int seconds})> get _students {
     final by = <String, List<RiverRow>>{};
     for (final r in _rows) {
       (by[r.who] ??= []).add(r);
     }
     return [
       for (final MapEntry(:key, :value) in by.entries)
-        (who: key, points: (value.fold(0, (a, r) => a + r.score) / _tasks!.length).round(), done: value.length),
+        (
+          who: key,
+          points: (value.fold(0, (a, r) => a + r.score) / _tasks!.length).round(),
+          done: value.length,
+          hints: value.where(_hinted).length,
+          seconds: value.fold(0, (a, r) => a + _seconds(r)),
+        ),
     ]..sort((a, b) => b.points.compareTo(a.points));
   }
+
+  /// Whether the session has hints and a time; what was used is shown only then.
+  bool get _withHints => session.settings['hints'] == true;
+  bool get _timed => session.settings['minutes'] != null;
+  static bool _hinted(RiverRow r) => r.answer['hint'] == true;
+  static int _seconds(RiverRow r) => (r.answer['seconds'] as num? ?? 0).toInt();
 
   static int? _average(Iterable<RiverRow> rows) =>
       rows.isEmpty ? null : (rows.fold(0, (a, r) => a + r.score) / rows.length).round();
 
   List<RiverRow> get _shown => [
     for (final r in _rows)
-      if (_task == null || r.task == _task) r,
+      if ((_task == null || r.task == _task) && (_who == null || r.who == _who)) r,
   ];
 
   @override
@@ -165,13 +181,15 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   @override
   String exportCsv() {
     final out = StringBuffer(
-      '\uFEFFnickname,number,task,score,distance_m,lat,lon${_drops ? ',sea,rivers' : ''}${_builds ? ',main,links,boundary' : ''}\r\n',
+      '\uFEFFnickname,number,task,score,distance_m,lat,lon${_drops ? ',sea,rivers' : ''}${_builds ? ',main,links,boundary' : ''}'
+      '${_withHints ? ',hint' : ''}${_timed ? ',seconds' : ''}\r\n',
     );
     for (final r in _rows) {
       out.write(
         '${_csv(nickname(r.who, lang))},${r.task + 1},${_csv(_name(r.task))},${r.score},${r.metres?.round() ?? ''},'
         '${r.at.latitude},${r.at.longitude}${_drops ? ',${r.answer['sea']},${_csv(_way(r))}' : ''}'
-        '${_builds ? ',${_csv(_data?.byId('${r.answer['main']}')?.name(lang) ?? r.answer['main'] ?? '')},${_csv(_linked(r))},${r.answer['area'] != null}' : ''}\r\n',
+        '${_builds ? ',${_csv(_data?.byId('${r.answer['main']}')?.name(lang) ?? r.answer['main'] ?? '')},${_csv(_linked(r))},${r.answer['area'] != null}' : ''}'
+        '${_withHints ? ',${_hinted(r)}' : ''}${_timed ? ',${_seconds(r)}' : ''}\r\n',
       );
     }
     return out.toString();
@@ -205,6 +223,8 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
             'task': _name(r.task),
             'score': r.score,
             'distance_m': r.metres,
+            if (_withHints) 'hint': _hinted(r),
+            if (_timed) 'seconds': _seconds(r),
             if (_builds) ...{'main': r.answer['main'], 'links': _linked(r)},
             if (_drops) ...{'sea': r.answer['sea'], 'rivers': _way(r)},
           },
@@ -321,13 +341,28 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
               Text(s.f('rivers_good_n', [good, _rows.length - good])),
               Text(s['rivers_good_note'], style: text.bodySmall),
             ],
+            if (_rows.isNotEmpty && _withHints)
+              Text(
+                s.f('rivers_hints_used', [_rows.where(_hinted).length, _rows.length]),
+                key: const Key('rivers_hints_used'),
+              ),
+            if (_rows.isNotEmpty && _timed)
+              Text(
+                s.f('rivers_time_average', [
+                  formatClock((_rows.fold(0, (a, r) => a + _seconds(r)) / _rows.length).round()),
+                ]),
+                key: const Key('rivers_time_average'),
+              ),
             SwitchListTile(
               key: const Key('rivers_open'),
               contentPadding: EdgeInsets.zero,
               title: Text(s['rivers_open']),
               subtitle: Text(s['rivers_open_hint']),
               value: _open,
-              onChanged: (v) => setState(() => _open = v),
+              onChanged: (v) => setState(() {
+                _open = v;
+                _who = null;
+              }),
             ),
             if (_open) ...[
               for (final (i, _) in tasks.indexed)
@@ -391,6 +426,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
             ],
             const SizedBox(height: 12),
             Text(s['order_total'], style: text.titleMedium),
+            if (_open && students.isNotEmpty) Text(s['rivers_one_student'], style: text.bodySmall),
             if (students.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(s['order_nobody'])),
             for (final (i, r) in students.indexed)
               ListTile(
@@ -398,7 +434,15 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
                 dense: true,
                 leading: Text('${i + 1}'),
                 title: Text(nickname(r.who, lang)),
-                subtitle: Text(s.f('rivers_task_n', [r.done, tasks.length])),
+                selected: _open && _who == r.who,
+                onTap: _open ? () => setState(() => _who = _who == r.who ? null : r.who) : null,
+                subtitle: Text(
+                  [
+                    s.f('rivers_task_n', [r.done, tasks.length]),
+                    if (_timed) s.f('rivers_time_used', [formatClock(r.seconds)]),
+                    if (_withHints) s.f('mountains_hints_n', [r.hints]),
+                  ].join(' · '),
+                ),
                 trailing: score(r.points),
               ),
           ],

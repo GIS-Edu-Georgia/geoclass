@@ -100,9 +100,23 @@ class _BuildPlayState extends RiverRoundState<BuildPlay> {
     }
   });
 
-  void _answer(RiverData data, {bool edge = true}) {
+  /// Only to the first two steps.
+  @override
+  bool get canHint => _step != _Step.edge;
+
+  /// One link: of the longest tributary of the main river.
+  @override
+  String hint(RiverData data) {
+    final main = _mains[at];
+    final r = _parts[at].where((r) => r.to == main.index).reduce((a, b) => b.km > a.km ? b : a);
+    return s.f('rivers_build_link', [_name(r), _name(main)]);
+  }
+
+  @override
+  Map<String, dynamic>? draft(RiverData data, {bool edge = true}) {
+    if (_main == null) return null;
     final p = placeOn(data, _main!.line.last);
-    send({
+    return {
       // An answer has one place: the end of the river taken for the main one.
       'lat': p.lat,
       'lon': p.lon,
@@ -113,7 +127,7 @@ class _BuildPlayState extends RiverRoundState<BuildPlay> {
               for (final c in _edge) [placeOn(data, c).lat, placeOn(data, c).lon],
             ]
           : null,
-    });
+    };
   }
 
   // --- After the answer ---
@@ -121,6 +135,21 @@ class _BuildPlayState extends RiverRoundState<BuildPlay> {
   Map<River, River> _links(RiverData data, Object? raw) => {
     for (final MapEntry(:key, :value) in (raw as Map<String, dynamic>).entries) ?data.byId(key): ?data.byId('$value'),
   };
+
+  @override
+  River? about(RiverData data) => _mains[at];
+
+  /// The mouths: of the river wrongly taken for the main one, and of those joined to a wrong one.
+  @override
+  List<RiverMark> mistakes(int i, RiverData data) {
+    final said = data.byId('${sent[i]['main']}');
+    final right = _links(data, replies[i]!['links']), mine = _links(data, sent[i]['links']);
+    return [
+      if (said != null && said != _mains[i]) (at: said.line.last, right: false),
+      for (final e in right.entries)
+        if (mine[e.key] != e.value && e.key != said) (at: e.key.line.last, right: false),
+    ];
+  }
 
   @override
   List<String> explanation(RiverData data) {
@@ -248,13 +277,13 @@ class _BuildPlayState extends RiverRoundState<BuildPlay> {
       const SizedBox(height: 8),
       FilledButton(
         key: const Key('rivers_answer'),
-        onPressed: _edge.length < 3 || busy ? null : () => _answer(data),
+        onPressed: _edge.length < 3 || busy ? null : () => send(draft(data)!),
         child: Text(s['rivers_answer']),
       ),
       if (_edge.length < 3)
         TextButton(
           key: const Key('rivers_build_skip'),
-          onPressed: busy ? null : () => _answer(data, edge: false),
+          onPressed: busy ? null : () => send(draft(data, edge: false)!),
           child: Text(s['rivers_build_skip']),
         ),
       _back(_Step.links),
@@ -299,7 +328,7 @@ class _BuildPlayState extends RiverRoundState<BuildPlay> {
           key: Key(more ? 'rivers_build_next' : 'rivers_answer'),
           onPressed: left.isNotEmpty || busy
               ? null
-              : (more ? () => setState(() => _step = _Step.edge) : () => _answer(data)),
+              : (more ? () => setState(() => _step = _Step.edge) : () => send(draft(data)!)),
           child: Text(s[more ? 'rivers_next' : 'rivers_answer']),
         ),
         _back(_Step.main),

@@ -118,17 +118,38 @@ class _DropPlayState extends RiverRoundState<DropPlay> {
     _way = _way.contains(r) ? [..._way.where((x) => x != r)] : [..._way, r];
   });
 
-  void _answer(RiverData data) {
+  @override
+  bool get canHint => _tasks[at].place != null || _put;
+
+  @override
+  String hint(RiverData data) => s.f('rivers_hint_drop', [_first(data)!.name(s.lang)]);
+
+  /// The river the water of the drop comes to first.
+  River? _first(RiverData data) => switch (_drop(data)) {
+    final d? => _wayAt(data, d)?.first,
+    _ => null,
+  };
+
+  @override
+  Map<String, dynamic>? draft(RiverData data) {
+    if (!canHint || _sea == null || _way.isEmpty || _way.length > 12) return null;
     final given = _tasks[at].place, own = placeOn(data, _drop(data)!);
-    send({
+    return {
       'lat': given?.latitude ?? own.lat,
       'lon': given?.longitude ?? own.lon,
       'sea': _sea!.name,
       'way': [for (final r in _way) r.id],
-    });
+    };
   }
 
   // --- After the answer ---
+
+  @override
+  bool get cardTellsWay => false;
+
+  /// The river the drop comes to first.
+  @override
+  River? about(RiverData data) => _rivers(data, reply!['way'] as List).firstOrNull;
 
   @override
   List<String> explanation(RiverData data) {
@@ -171,6 +192,7 @@ class _DropPlayState extends RiverRoundState<DropPlay> {
       divide: told && system == null,
       shortest: least,
       joined: true,
+      joinedUp: hinted && canHint ? [?_first(data)] : const [],
       mine: told ? const [] : _way,
       drop: drop,
       route: told && drop != null ? _routeOf(data, drop) : const [],
@@ -264,7 +286,7 @@ class _DropPlayState extends RiverRoundState<DropPlay> {
       const SizedBox(height: 12),
       FilledButton(
         key: const Key('rivers_answer'),
-        onPressed: _sea == null || _way.isEmpty || _way.length > 12 || busy ? null : () => _answer(data),
+        onPressed: _sea == null || _way.isEmpty || _way.length > 12 || busy ? null : () => send(draft(data)!),
         child: Text(s['rivers_answer']),
       ),
     ];

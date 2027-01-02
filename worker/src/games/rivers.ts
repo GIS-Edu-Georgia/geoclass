@@ -197,14 +197,34 @@ const findGame: GameModule<RiverSettings> = {
 const modeOf = (s: Record<string, unknown>) =>
   (s.mode === 'drop' ? dropGame : s.mode === 'build' ? buildGame : findGame) as unknown as GameModule;
 
+const MAX_MINUTES = 60, MAX_SECONDS = 24 * 3600;
+/**
+ * What all the modes have: a hint to each task and a time for the whole game, both absent when off. They are counted
+ * by the phone, as in the mountains game, and take no points; the teacher sees who used what.
+ */
+type Extras = { hints?: true; minutes?: number };
+
+function extras(r: Record<string, unknown>): Extras {
+  const { hints = false, minutes = null } = r;
+  if (typeof hints !== 'boolean' || (minutes !== null && !isInt(minutes, 1, MAX_MINUTES))) bad();
+  return { ...(hints ? { hints: true } : {}), ...(minutes === null ? {} : { minutes: minutes as number }) };
+}
+
+/** Whether the hint was used and how long the answer took; kept only where the session asks for it. */
+function used(raw: unknown, s: Extras): { hint?: true; seconds?: number } {
+  const { hint = false, seconds = 0 } = raw as Record<string, unknown>;
+  if (typeof hint !== 'boolean' || !isInt(seconds, 0, MAX_SECONDS)) bad('bad_answer');
+  return { ...(s.hints && hint ? { hint: true } : {}), ...(s.minutes ? { seconds: seconds as number } : {}) };
+}
+
 export const riverGame: GameModule = {
   id: 'rivers',
   timed: false,
   answers: 'first',
-  settings: (body, env) => modeOf(record(body.rivers)).settings(body, env),
+  settings: (body, env) => ({ ...(modeOf(record(body.rivers)).settings(body, env) as Record<string, unknown>), ...extras(record(body.rivers)) }),
   studentView: (s, id) => modeOf(s).studentView(s, id),
-  validateAnswer: (raw, s) => modeOf(s).validateAnswer(raw, s),
+  validateAnswer: (raw, s) => ({ ...modeOf(s).validateAnswer(raw, s), ...used(raw, s) }),
   score: (s, answer, place, round, env) => modeOf(s).score(s, answer, place, round, env),
   feedback: (s, row) => modeOf(s).feedback(s, row),
-  restoreSettings: (raw) => modeOf(record(raw)).restoreSettings(raw),
+  restoreSettings: (raw) => ({ ...modeOf(record(raw)).restoreSettings(raw), ...extras(record(raw)) }),
 };

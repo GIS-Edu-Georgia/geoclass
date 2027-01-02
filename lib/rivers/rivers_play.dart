@@ -56,10 +56,31 @@ class _RiversPlayState extends RiverRoundState<RiversPlay> {
     });
   }
 
-  void _answer(RiverData data) {
+  @override
+  Map<String, dynamic>? draft(RiverData data) {
+    if (_mark == null) return null;
     final p = placeOn(data, _mark!);
-    send({'lat': p.lat, 'lon': p.lon});
+    return {'lat': p.lat, 'lon': p.lon};
   }
+
+  /// The river asked about is shown, or where to look for the right one.
+  @override
+  String hint(RiverData data) {
+    final task = _tasks[at], river = task.of(data);
+    String letter(River r) => r.name(s.lang).characters.first;
+    return switch (task.kind) {
+      RiverKind.main => s.f('rivers_hint_main', [letter(data.rivers[river!.to!])]),
+      RiverKind.tributary => s.f('rivers_hint_tributary', [
+        river!.name(s.lang),
+        letter(data.tributaries(river).reduce((a, b) => b.km > a.km ? b : a)),
+      ]),
+      RiverKind.divide => s['rivers_hint_divide'],
+      _ => s.f('rivers_hint_river', [river!.name(s.lang)]),
+    };
+  }
+
+  /// The two great rivers on either side of the divide.
+  List<River> _sides(RiverData data) => [for (final x in riverSystems.take(2)) ?data.byId(x.id)];
 
   // --- After the answer ---
 
@@ -67,14 +88,29 @@ class _RiversPlayState extends RiverRoundState<RiversPlay> {
     for (final id in (reply?['right'] as List? ?? const []).cast<String>()) ?data.byId(id),
   ];
 
+  @override
+  String term(int i) => s['rivers_kind_${_tasks[i].kind.name}'];
+
+  /// The river found, or the one asked about; the divide is no river.
+  @override
+  River? about(RiverData data) => switch (_tasks[at].kind) {
+    RiverKind.divide => null,
+    RiverKind.main || RiverKind.tributary => data.byId('${reply!['touched']}') ?? _right(data).firstOrNull,
+    _ => _tasks[at].of(data),
+  };
+
+  @override
+  List<RiverMark> mistakes(int i, RiverData data) => [...super.mistakes(i, data), ..._rightPlace(i, data)];
+
+  List<RiverMark> _rightPlace(int i, RiverData data) => switch (_tasks[i].kind) {
+    RiverKind.source => [(at: _tasks[i].of(data)!.line.first, right: true)],
+    RiverKind.mouth => [(at: _tasks[i].of(data)!.line.last, right: true)],
+    _ => const [],
+  };
+
   List<RiverMark> _marks(RiverData data) {
     if (!answered) return [if (_mark case final m?) (at: m, right: false)];
-    final task = _tasks[at], river = task.of(data), a = sent[at];
-    return [
-      (at: data.toCells((a['lon'] as num).toDouble(), (a['lat'] as num).toDouble()), right: false),
-      if (reply != null && task.kind == RiverKind.source) (at: river!.line.first, right: true),
-      if (reply != null && task.kind == RiverKind.mouth) (at: river!.line.last, right: true),
-    ];
+    return [(at: placeOf(at, data), right: false), if (reply != null) ..._rightPlace(at, data)];
   }
 
   @override
@@ -111,7 +147,8 @@ class _RiversPlayState extends RiverRoundState<RiversPlay> {
       s: s,
       system: system == null ? null : data.byId(system!),
       // The river asked about is shown only where finding it is not the task.
-      picked: task.kind == RiverKind.main || !open ? task.of(data) : null,
+      picked: task.kind == RiverKind.main || hinted || !open ? task.of(data) : null,
+      joinedUp: hinted && task.kind == RiverKind.divide ? _sides(data) : const [],
       flat: flat,
       names: names || !open,
       named: task.of(data),
@@ -132,7 +169,7 @@ class _RiversPlayState extends RiverRoundState<RiversPlay> {
     const SizedBox(height: 8),
     FilledButton(
       key: const Key('rivers_answer'),
-      onPressed: _mark == null || busy ? null : () => _answer(data),
+      onPressed: _mark == null || busy ? null : () => send(draft(data)!),
       child: Text(s['rivers_answer']),
     ),
   ];

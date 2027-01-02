@@ -307,6 +307,12 @@ The teacher chooses the area, 1, 3 or 5 systems (fewer where there are no more),
 
 `tool/rivers/build_systems.py` writes `assets/rivers/systems.json`, read by the server only: 25 systems with the links that two sources confirm. The boundary is asked only where the basin's area is within 8% of HydroRIVERS' own, so not for the Mtkvari, the Alazani or the Khrami, whose water comes from beyond the border as well.
 
+*In all three modes* the teacher can turn on hints and a time limit of 5 to 30 minutes; both are off at first. Neither changes the points: the teacher sees how many hints each student used and how long the answers took. A hint, one to a task, makes the river asked about stand out, gives a first letter, or names one river or link. The time is each student's own and covers all the tasks; it runs while a task waits for an answer and stands still while the student reads what was right. At the end a filled-in answer goes by itself, and the tasks after it earn nothing. The phone counts both (`RiverRoundState`), and the server keeps `hint` and `seconds` with an answer only in a session that has them on. An app that does not know them plays without them.
+
+After an answer of 50 points or more a card tells about the river: its length, where it flows and its tributaries. At the end the student sees, besides the points, the terms from the hardest to the easiest ("Find it on the map") and a still map of their mistakes; a control session shows none of this.
+
+On the teacher's page a touch on a student leaves only that student's answers on the map.
+
 ## How fast do we spin?
 
 Three kinds of task on the globe: *Guess the speed* with which the Earth's rotation carries a place, *Find the latitude* where the ground moves at a given speed (either hemisphere, any longitude), and *Which is faster?*, four places put in order from the fastest. The teacher chooses the kinds, 5 to 15 tasks, how strict the points are, whether the latitude stands beside the name, and whether results are told. After an answer the parallels are drawn around the globe with arrows eastwards, and a short explanation is shown.

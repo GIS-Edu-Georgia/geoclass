@@ -126,6 +126,35 @@ describe('points', () => {
   });
 });
 
+describe('hints and time, in every mode', () => {
+  const modes = {
+    find: {}, drop: { mode: 'drop', by: 'game', count: 3 }, build: { mode: 'build', area: false, count: 3 },
+  };
+  for (const [mode, more] of Object.entries(modes)) {
+    it(`${mode}: absent when off, kept by the session, the student's view and a backup when on`, () => {
+      for (const off of [make(more), make({ ...more, hints: false, minutes: null })]) {
+        expect(off).not.toHaveProperty('hints');
+        expect(off).not.toHaveProperty('minutes');
+      }
+      const s = make({ ...more, hints: true, minutes: 10 });
+      for (const x of [s, game.studentView(s, 'id'), game.restoreSettings(JSON.parse(JSON.stringify(s)))]) {
+        expect(x).toMatchObject({ hints: true, minutes: 10 });
+      }
+      for (const wrong of [{ hints: 1 }, { minutes: 0 }, { minutes: 61 }, { minutes: 2.5 }, { minutes: '5' }]) refused(() => make({ ...more, ...wrong }));
+    });
+  }
+  it('what was used is kept only where the session asks for it, and takes no points', async () => {
+    const end = at(river('სუფსა').line[0]), on = one('source', 'სუფსა', { hints: true, minutes: 5 }), off = one('source', 'სუფსა');
+    const used = { ...end, hint: true, seconds: 42 };
+    expect(game.validateAnswer(used, on)).toEqual(used);
+    expect(game.validateAnswer(used, off)).toEqual(end);
+    // An app that does not know them.
+    expect(game.validateAnswer(end, on)).toEqual({ ...end, seconds: 0 });
+    expect((await told(on, used)).score).toBe(100);
+    for (const wrong of [{ hint: 'yes' }, { seconds: -1 }, { seconds: 1.5 }, { seconds: 1e9 }]) refused(() => game.validateAnswer({ ...end, ...wrong }, on), 'bad_answer');
+  });
+});
+
 it('a whole session over the API: the first answer counts', async () => {
   const call = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
     const r = await exports.default.fetch(`https://geoclass.test/api/${path}`, {
