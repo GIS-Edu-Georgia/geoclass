@@ -301,7 +301,11 @@ The teacher chooses all of Georgia or one system, 3 to 10 drops, and who puts th
 
 A drop falls only where the whole way is sure: `tool/rivers/build_drops.py` writes `assets/rivers/drops.json`, which leaves out places whose way has a link that only one source gives, and places within 500 m of a divide. That is about two thirds of the land of the rivers. A student's touch elsewhere goes to the nearest sure place within 2 km, if there is one. In one system the way ends with the system's own river.
 
-Not made yet: putting a river system together.
+*Put the system together*: some rivers of one system are on the relief, all drawn alike and without the moving water. In three steps the student says which is the main river, joins each of the others to the river it flows into (by touching them on the map or by choosing names), and marks the boundary of the basin corner by corner. Then the water begins to run, right and wrong links are told apart and everything outside the basin is dimmed.
+
+The teacher chooses the area, 1, 3 or 5 systems (fewer where there are no more), the level (3, 5 or up to 8 tributaries, and how exact the boundary must be) and whether the boundary is asked: it can only be marked by touch, so it can be switched off for a class with a student who uses a screen reader. Points (`worker/src/games/build.ts`): 20 for the main river, 50 for the links, 30 for the boundary by how much of the two areas together is common; 30 and 70 where no boundary is asked.
+
+`tool/rivers/build_systems.py` writes `assets/rivers/systems.json`, read by the server only: 25 systems with the links that two sources confirm. The boundary is asked only where the basin's area is within 8% of HydroRIVERS' own, so not for the Mtkvari, the Alazani or the Khrami, whose water comes from beyond the border as well.
 
 ## How fast do we spin?
 

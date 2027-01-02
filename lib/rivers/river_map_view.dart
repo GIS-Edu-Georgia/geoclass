@@ -75,6 +75,18 @@ class RiverMapView extends StatefulWidget {
   final Offset? drop;
   final List<Offset> route;
 
+  /// Only these rivers, all drawn alike, so that their width does not tell the main one; null: by their length.
+  final List<River>? only;
+
+  /// Drawn dark: the rivers the student has already joined, or the main one.
+  final List<River> joinedUp;
+
+  /// Everything outside this river's basin is dimmed.
+  final River? basinOf;
+
+  /// The corners of an area that the student marks, in cells; drawn closed.
+  final List<Offset> area;
+
   /// Called once when turning the model stays slower than about 20 frames a second.
   final VoidCallback? onSlow;
 
@@ -100,6 +112,10 @@ class RiverMapView extends StatefulWidget {
     this.joined = false,
     this.drop,
     this.route = const [],
+    this.only,
+    this.joinedUp = const [],
+    this.basinOf,
+    this.area = const [],
     this.onSlow,
   });
 
@@ -115,7 +131,10 @@ class _Scene {
   /// Heights in colour under shaded relief, one pixel to the cell.
   final Uint8List ground;
   final List<River> rivers; // longest first
-  _Scene(this.window, this.scene, this.ground, this.rivers);
+  final bool alike;
+  _Scene(this.window, this.scene, this.ground, this.rivers, {this.alike = false});
+
+  double width(River r) => alike ? 2.2 : (r.level == 0 ? 3 : (r.km > 60 ? 2 : 1.3));
 
   final _lines = <River, List<LatLng>>{};
 
@@ -184,13 +203,15 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
   @override
   void didUpdateWidget(RiverMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.system != widget.system || oldWidget.data != data) {
+    if (oldWidget.system != widget.system || oldWidget.data != data || !listEquals(oldWidget.only, widget.only)) {
       _whole = 0;
       _lineStep = 0;
       _open();
     } else if (oldWidget.picked != widget.picked ||
         oldWidget.basin != widget.basin ||
         oldWidget.divide != widget.divide ||
+        oldWidget.basinOf != widget.basinOf ||
+        !listEquals(oldWidget.joinedUp, widget.joinedUp) ||
         !listEquals(oldWidget.mine, widget.mine) ||
         !listEquals(oldWidget.lit, widget.lit)) {
       _paintPicture();
@@ -255,10 +276,10 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
       }
     }
     final rivers = [
-      for (final r in data.rivers)
-        if (on.contains(r.index) && (inside == null || inside.contains(r.index))) r,
+      for (final r in widget.only ?? data.rivers)
+        if (widget.only != null) r else if (on.contains(r.index) && (inside == null || inside.contains(r.index))) r,
     ]..sort((a, b) => b.km.compareTo(a.km));
-    _scene = _Scene(window, RiverScene(mesh, grid), ground, rivers);
+    _scene = _Scene(window, RiverScene(mesh, grid), ground, rivers, alike: widget.only != null);
     final job = ++_job;
     ui.decodeImageFromPixels(ground, grid.width, grid.height, ui.PixelFormat.rgba8888, (image) {
       if (!mounted || job != _job) return image.dispose();
@@ -293,6 +314,14 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
     return rgba;
   }
 
+  List<(List<River>, Color)> get _coloured => [
+    (widget.joinedUp, _ink),
+    (widget.mine, riverMine),
+    (widget.lit, riverRight),
+  ];
+
+  River? get _basinOf => widget.basin && widget.picked != null ? widget.picked : widget.basinOf;
+
   /// A veil over everything outside the picked river's basin, one pixel to the cell of the window.
   Uint8List _veil(River r, RiverWindow w) {
     final mask = data.basinMask(r), g = w.grid;
@@ -323,7 +352,8 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
     final job = ++_job;
     final w = scene.window, g = w.grid;
     final picked = widget.picked;
-    final veil = picked != null && widget.basin ? await _decode(_veil(picked, w), g.width, g.height) : null;
+    final basinOf = _basinOf;
+    final veil = basinOf != null ? await _decode(_veil(basinOf, w), g.width, g.height) : null;
     List<List<Offset>> border = const [];
     try {
       border = [
@@ -365,17 +395,17 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
     final lit = picked == null ? const <int>{} : data.system(picked);
     for (final r in scene.rivers.reversed) {
       final dim = picked != null && !lit.contains(r.index);
-      canvas.drawPath(path(r.line), pen(dim ? _blue.withValues(alpha: 0.35) : _blue, _width(r)));
+      canvas.drawPath(path(r.line), pen(dim ? _blue.withValues(alpha: 0.35) : _blue, scene.width(r)));
     }
-    for (final (rivers, colour) in [(widget.mine, riverMine), (widget.lit, riverRight)]) {
+    for (final (rivers, colour) in _coloured) {
       for (final r in rivers) {
-        canvas.drawPath(path(r.line), pen(Colors.white, _width(r) + 2.5));
-        canvas.drawPath(path(r.line), pen(colour, _width(r) + 0.8));
+        canvas.drawPath(path(r.line), pen(Colors.white, scene.width(r) + 2.5));
+        canvas.drawPath(path(r.line), pen(colour, scene.width(r) + 0.8));
       }
     }
     if (picked != null) {
-      canvas.drawPath(path(picked.line), pen(Colors.white, _width(picked) + 2.5));
-      canvas.drawPath(path(picked.line), pen(_picked, _width(picked) + 0.8));
+      canvas.drawPath(path(picked.line), pen(Colors.white, scene.width(picked) + 2.5));
+      canvas.drawPath(path(picked.line), pen(_picked, scene.width(picked) + 0.8));
     }
     final recorded = rec.endRecording();
     final image = await recorded.toImage((g.width * scale).round(), (g.height * scale).round());
@@ -389,8 +419,6 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
     });
     old?.dispose();
   }
-
-  static double _width(River r) => r.level == 0 ? 3 : (r.km > 60 ? 2 : 1.3);
 
   static Path _dashes(List<Offset> line, double on, double off) {
     final out = Path();
@@ -589,6 +617,10 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
 
   /// The way of the drop, under the names, and the drop on it. [place]: where a cell is on the screen, null if hidden.
   List<Widget> _dropLayers(Object of, Offset? Function(Offset cells) place) => [
+    if (widget.area.isNotEmpty)
+      RepaintBoundary(
+        child: CustomPaint(key: const Key('rivers_area'), painter: _AreaPainter(of, widget.area, place)),
+      ),
     if (widget.route.length > 1)
       RepaintBoundary(
         child: CustomPaint(key: const Key('rivers_route'), painter: _RoutePainter(of, widget.route, place)),
@@ -613,6 +645,7 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
           if (way.contains(r)) r,
       ];
     }
+    if (scene.alike) return scene.rivers;
     return scene.rivers.take((width / 40 * closer).clamp(6, 40).round()).toList();
   }
 
@@ -646,8 +679,8 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
         ),
         children: [
           gridOverlay(w.grid.outline, GridImage(w.grid, 'rivers', () => scene.ground), opacity: 1),
-          if (picked != null && widget.basin)
-            gridOverlay(w.grid.outline, GridImage(w.grid, 'veil ${picked.id}', () => _veil(picked, w)), opacity: 1),
+          if (_basinOf case final b?)
+            gridOverlay(w.grid.outline, GridImage(w.grid, 'veil ${b.id}', () => _veil(b, w)), opacity: 1),
           ...baseLayers(BaseMap.none, 1),
           PolylineLayer(
             polylines: [
@@ -663,9 +696,9 @@ class RiverMapViewState extends State<RiverMapView> with TickerProviderStateMixi
                   Polyline(
                     points: scene.onMap(data, r),
                     color: picked != null && !lit.contains(r.index) ? _blue.withValues(alpha: 0.35) : _blue,
-                    strokeWidth: _width(r),
+                    strokeWidth: scene.width(r),
                   ),
-              for (final (rivers, colour) in [(widget.mine, riverMine), (widget.lit, riverRight)])
+              for (final (rivers, colour) in _coloured)
                 for (final r in rivers)
                   Polyline(
                     points: scene.onMap(data, r),
@@ -972,8 +1005,9 @@ void _paintNames(
     if (named != null && named != picked && !way.contains(named)) name(named, size: 13);
     // Few names from afar, more as the map comes closer.
     final many = (size.width / 70 * zoom * zoom).clamp(5, 60).round();
-    for (final r in scene.rivers.where((r) => r != picked && r != named && !way.contains(r)).take(many)) {
-      name(r, size: r.level == 0 ? 13 : 11);
+    final rest = scene.rivers.where((r) => r != picked && r != named && !way.contains(r));
+    for (final r in scene.alike ? rest : rest.take(many)) {
+      name(r, size: scene.alike ? 12 : (r.level == 0 ? 13 : 11));
     }
   }
   for (final i in placeLabels([for (final l in wanted) l.box])) {
@@ -1116,6 +1150,57 @@ class _FlatNamesPainter extends CustomPainter {
       old.s.lang != s.lang;
 }
 
+/// A line on the ground with a white edge, broken where a ridge hides it.
+void _paintLine(Canvas canvas, List<Offset> line, Offset? Function(Offset cells) place, Color colour, double width) {
+  final path = Path();
+  var drawing = false;
+  for (final p in _dense(line, 2)) {
+    final at = place(p);
+    if (at == null) {
+      drawing = false;
+    } else if (drawing) {
+      path.lineTo(at.dx, at.dy);
+    } else {
+      path.moveTo(at.dx, at.dy);
+      drawing = true;
+    }
+  }
+  Paint pen(Color c, double width) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round;
+  canvas
+    ..drawPath(path, pen(Colors.white, width + 3))
+    ..drawPath(path, pen(colour, width));
+}
+
+/// The boundary that the student marks, corner by corner; the last one is the largest.
+class _AreaPainter extends CustomPainter {
+  final Object of;
+  final List<Offset> corners;
+  final Offset? Function(Offset cells) place;
+  _AreaPainter(this.of, this.corners, this.place);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (corners.length > 1) {
+      _paintLine(canvas, [...corners, if (corners.length > 2) corners.first], place, riverMine, 3);
+    }
+    for (final (i, c) in corners.indexed) {
+      final at = place(c), r = i == corners.length - 1 ? 7.0 : 4.5;
+      if (at == null) continue;
+      canvas
+        ..drawCircle(at, r + 1.5, Paint()..color = Colors.white)
+        ..drawCircle(at, r, Paint()..color = riverMine);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AreaPainter old) => old.of != of || !listEquals(old.corners, corners);
+}
+
 /// The way a drop takes: down the slope and by the rivers.
 class _RoutePainter extends CustomPainter {
   final Object of;
@@ -1124,30 +1209,7 @@ class _RoutePainter extends CustomPainter {
   _RoutePainter(this.of, this.route, this.place);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path();
-    var drawing = false;
-    for (final p in _dense(route, 2)) {
-      final at = place(p);
-      if (at == null) {
-        drawing = false;
-      } else if (drawing) {
-        path.lineTo(at.dx, at.dy);
-      } else {
-        path.moveTo(at.dx, at.dy);
-        drawing = true;
-      }
-    }
-    Paint pen(Color c, double width) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawPath(path, pen(Colors.white, 7))
-      ..drawPath(path, pen(riverRight, 4));
-  }
+  void paint(Canvas canvas, Size size) => _paintLine(canvas, route, place, riverRight, 4);
 
   @override
   bool shouldRepaint(_RoutePainter old) => old.of != of || !listEquals(old.route, route);

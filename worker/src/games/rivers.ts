@@ -1,5 +1,6 @@
 import data from '../../../assets/rivers/tasks.json';
 import { distanceM, HttpError } from '../validate';
+import { buildGame } from './build';
 import { isInt, record } from './contest';
 import { dropGame } from './drop';
 import { metresToLines, type Line } from './range_shape';
@@ -193,7 +194,8 @@ const findGame: GameModule<RiverSettings> = {
 };
 
 /** Each mode is scored on its own; a session says which one it is. */
-const modeOf = (s: Record<string, unknown>) => (s.mode === 'drop' ? dropGame : findGame) as unknown as GameModule;
+const modeOf = (s: Record<string, unknown>) =>
+  (s.mode === 'drop' ? dropGame : s.mode === 'build' ? buildGame : findGame) as unknown as GameModule;
 
 export const riverGame: GameModule = {
   id: 'rivers',

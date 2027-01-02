@@ -103,13 +103,48 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   ];
 
   @override
-  List<LatLng> get fitPoints => [for (final r in _shown) r.at];
+  List<LatLng> get fitPoints => [
+    for (final r in _shown) r.at,
+    if (_builds && _data != null)
+      for (final (i, t) in _tasks!.indexed)
+        if (_task == null || i == _task)
+          for (final r in t.parts(_data!)) ...[_data!.toMap(r.line.first), _data!.toMap(r.line.last)],
+  ];
   @override
   int get answerCount => _rows.length;
   @override
   int get shownCount => _shown.length;
 
   bool get _drops => _tasks?.first.kind == RiverKind.drop;
+  bool get _builds => _tasks?.first.kind == RiverKind.build;
+
+  /// The main river of a task to put together; null while the map is loading.
+  River? _gatherer(int i) => _data == null ? null : _mains[i] ??= _tasks![i].gatherer(_data!);
+  final _mains = <int, River>{};
+
+  bool _mainRight(RiverRow r) => r.answer['main'] == _gatherer(r.task)?.id;
+
+  /// The part of the links of a system that a student got right, 0 to 1.
+  double _linksRight(RiverRow r) {
+    final data = _data!, main = _gatherer(r.task), said = r.answer['links'] as Map? ?? const {};
+    final asked = [
+      for (final x in _tasks![r.task].parts(data))
+        if (x != main) x,
+    ];
+    return asked.where((x) => said[x.id] == data.rivers[x.to!].id).length / asked.length;
+  }
+
+  /// What is left of the 30 points for the boundary, 0 to 1; null where it was not asked.
+  double? _edgeRight(RiverRow r) => !_tasks![r.task].area
+      ? null
+      : ((r.score - (_mainRight(r) ? 20 : 0) - 50 * _linksRight(r)) / 30).clamp(0.0, 1.0).toDouble();
+
+  /// The links a student gave, in words.
+  String _linked(RiverRow r) => [
+    for (final MapEntry(:key, :value) in (r.answer['links'] as Map? ?? const {}).entries)
+      '${_data?.byId('$key')?.name(lang) ?? key} > ${_data?.byId('$value')?.name(lang) ?? value}',
+  ].join('; ');
+
   bool _seaRight(RiverRow r) => r.answer['sea'] == _data?.seaAt(r.at.longitude, r.at.latitude)?.name;
 
   /// The way a student gave, in words.
@@ -119,6 +154,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
   String _name(int i) {
     final data = _data, task = _tasks![i];
     if (data == null) return s['rivers_kind_${task.kind.name}'];
+    if (_builds) return s.f('rivers_build_of', [_gatherer(i)!.name(lang)]);
     final drop = task.place;
     final river = drop == null ? null : data.riverOf(data.toCells(drop.longitude, drop.latitude));
     return river == null ? task.text(s, data) : s.f('rivers_drop_by_river', [river.name(lang)]);
@@ -128,11 +164,14 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
 
   @override
   String exportCsv() {
-    final out = StringBuffer('\uFEFFnickname,number,task,score,distance_m,lat,lon${_drops ? ',sea,rivers' : ''}\r\n');
+    final out = StringBuffer(
+      '\uFEFFnickname,number,task,score,distance_m,lat,lon${_drops ? ',sea,rivers' : ''}${_builds ? ',main,links,boundary' : ''}\r\n',
+    );
     for (final r in _rows) {
       out.write(
         '${_csv(nickname(r.who, lang))},${r.task + 1},${_csv(_name(r.task))},${r.score},${r.metres?.round() ?? ''},'
-        '${r.at.latitude},${r.at.longitude}${_drops ? ',${r.answer['sea']},${_csv(_way(r))}' : ''}\r\n',
+        '${r.at.latitude},${r.at.longitude}${_drops ? ',${r.answer['sea']},${_csv(_way(r))}' : ''}'
+        '${_builds ? ',${_csv(_data?.byId('${r.answer['main']}')?.name(lang) ?? r.answer['main'] ?? '')},${_csv(_linked(r))},${r.answer['area'] != null}' : ''}\r\n',
       );
     }
     return out.toString();
@@ -145,9 +184,20 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
       for (final r in _rows)
         {
           'type': 'Feature',
-          'geometry': {
-            'type': 'Point',
-            'coordinates': [r.at.longitude, r.at.latitude],
+          'geometry': switch (r.answer['area']) {
+            // The boundary a student marked, closed as the format wants it.
+            final List area when area.isNotEmpty => {
+              'type': 'Polygon',
+              'coordinates': [
+                [
+                  for (final p in [...area, area.first]) [p[1], p[0]],
+                ],
+              ],
+            },
+            _ => {
+              'type': 'Point',
+              'coordinates': [r.at.longitude, r.at.latitude],
+            },
           },
           'properties': {
             'nickname': nickname(r.who, lang),
@@ -155,6 +205,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
             'task': _name(r.task),
             'score': r.score,
             'distance_m': r.metres,
+            if (_builds) ...{'main': r.answer['main'], 'links': _linked(r)},
             if (_drops) ...{'sea': r.answer['sea'], 'rivers': _way(r)},
           },
         },
@@ -188,6 +239,20 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
                   pattern: StrokePattern.dashed(segments: const [10, 7]),
                 ),
             if (river != null) draw(river.line, const Color(0xff1565c0)),
+            if (task.kind == RiverKind.build) ...[
+              for (final r in task.parts(data))
+                draw(r.line, r == _gatherer(_task!) ? const Color(0xff0d2f57) : riverRight),
+              // Every boundary the class has marked, thin: where they run together the class agrees.
+              for (final r in _shown)
+                if (r.answer['area'] case final List area when area.length > 2)
+                  Polyline(
+                    points: [
+                      for (final p in [...area, area.first]) LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()),
+                    ],
+                    color: riverMine.withValues(alpha: 0.6),
+                    strokeWidth: 2,
+                  ),
+            ],
             if (task.kind == RiverKind.main && river?.to != null) draw(data.rivers[river!.to!].line, riverRight),
             if (task.kind == RiverKind.tributary && river != null)
               for (final t in data.tributaries(river))
@@ -200,7 +265,8 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
         ),
       CircleLayer(
         circles: [
-          for (final r in _shown)
+          // An answer about a whole system has no place of its own.
+          for (final r in _builds ? const <RiverRow>[] : _shown)
             CircleMarker(
               point: r.at,
               radius: 6,
@@ -233,7 +299,7 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
     if (tasks == null) return Center(child: Text(s['session_unreadable']));
     final text = Theme.of(context).textTheme, students = _students, average = _average(_rows);
     final terms = [
-      for (final k in _drops ? const <RiverKind>[] : findKinds)
+      for (final k in _drops || _builds ? const <RiverKind>[] : findKinds)
         if (_average(_rows.where((r) => tasks[r.task].kind == k)) case final a?) (kind: k, average: a),
     ]..sort((a, b) => a.average.compareTo(b.average));
     final good = _rows.where((r) => r.score >= riverGood).length;
@@ -293,6 +359,24 @@ class _RiversSessionPageState extends SessionPageState<RiversSessionPage> {
                   (_rows.fold(0.0, (a, r) => a + (r.score - (_seaRight(r) ? 30 : 0)) / 0.7) / _rows.length).round(),
                 ),
               ),
+            ],
+            if (_builds && _data != null && _rows.isNotEmpty) ...[
+              Text(
+                s.f('rivers_build_mains', [_rows.where(_mainRight).length, _rows.length]),
+                key: const Key('rivers_mains'),
+              ),
+              for (final (key, part) in [
+                ('links_all', [for (final r in _rows) _linksRight(r)]),
+                ('areas', [for (final r in _rows) ?_edgeRight(r)]),
+              ])
+                if (part.isNotEmpty)
+                  ListTile(
+                    key: Key('rivers_build_$key'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(s['rivers_build_$key']),
+                    trailing: score((100 * part.reduce((a, b) => a + b) / part.length).round()),
+                  ),
             ],
             if (terms.isNotEmpty) ...[
               const SizedBox(height: 12),
