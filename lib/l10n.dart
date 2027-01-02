@@ -1060,6 +1060,7 @@ class S {
       'map_not_found': 'ვერ მოიძებნა. სცადე სახელი ლათინური ასოებითაც.',
       'map_search_failed': 'ადგილების სია ვერ ჩაიტვირთა. სცადე თავიდან.',
       'globe': 'გლობუსი',
+      'map_and_globe': 'რუკა და გლობუსი',
       'globe_hint': 'დაატრიალე თითით ან მაუსით, გაადიდე ორი თითით ან ბორბლით.',
 
       // Student
@@ -3147,6 +3148,7 @@ class S {
       'map_not_found': 'Not found. Try another spelling.',
       'map_search_failed': 'The list of places did not load. Try again.',
       'globe': 'Globe',
+      'map_and_globe': 'Map and globe',
       'globe_hint': 'Turn it with a finger or the mouse, zoom with two fingers or the wheel.',
 
       'student_where': 'Where would you travel?',

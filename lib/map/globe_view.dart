@@ -37,6 +37,12 @@ class GlobeView extends StatefulWidget {
 
   /// A place touched, for games.
   final ValueChanged<LatLng>? onPlace;
+
+  /// What is in the middle at first, with the whole globe in sight.
+  final LatLng start;
+
+  /// After each zoom, and when the fingers are lifted: the page may go over to the flat map.
+  final ValueChanged<GlobeCamera>? onMoved;
   final TileSource tile;
   const GlobeView({
     super.key,
@@ -46,6 +52,8 @@ class GlobeView extends StatefulWidget {
     this.marks = const [],
     this.parallels = const [],
     this.onPlace,
+    this.start = home,
+    this.onMoved,
     this.tile = baseTile,
   });
 
@@ -82,7 +90,7 @@ class GlobeViewState extends State<GlobeView> {
   Timer? _ask;
   List<List<LatLng>> _border = const [];
 
-  LatLng _centre = GlobeView.home;
+  late LatLng _centre = _level(widget.start);
 
   /// Null until the size is known: the whole globe.
   double? _radius;
@@ -92,6 +100,9 @@ class GlobeViewState extends State<GlobeView> {
   double get _whole => min(_size.width, _size.height) / 2 * 0.94;
   double get _least => _whole * 0.6;
   double get _most => GlobeCamera.radiusFor(min(GlobeView.maxZoom, baseSources[widget.base]!.maxNativeZoom + 0.0), 0);
+
+  /// Not zoomed: all of it is in sight.
+  bool get whole => _radius == null;
 
   GlobeCamera get camera => GlobeCamera(_centre, (_radius ?? _whole).clamp(_least, _most), _size);
 
@@ -123,6 +134,7 @@ class GlobeViewState extends State<GlobeView> {
   void zoomBy(double by, [Offset? at]) {
     final c = camera;
     _set(c.zoomTo((c.radius * by).clamp(_least, _most), at ?? c.middle));
+    widget.onMoved?.call(camera);
   }
 
   void reset() => setState(() {
@@ -135,9 +147,12 @@ class GlobeViewState extends State<GlobeView> {
     _radius = GlobeCamera.radiusFor(zoom, place.latitude).clamp(_least, _most);
   });
 
-  /// The whole globe turned to a place. One near a pole is not put in the middle, so that north stays up to the eye.
+  /// One near a pole is not put in the middle, so that north stays up to the eye.
+  static LatLng _level(LatLng place) => LatLng(place.latitude.clamp(-50.0, 50.0), place.longitude);
+
+  /// The whole globe turned to a place.
   void face(LatLng place) => setState(() {
-    _centre = LatLng(place.latitude.clamp(-50.0, 50.0), place.longitude);
+    _centre = _level(place);
     _radius = null;
   });
 
@@ -273,6 +288,9 @@ class GlobeViewState extends State<GlobeView> {
                   _pinch = d.scale;
                   final c = camera.turn(d.focalPointDelta);
                   _set(c.zoomTo((c.radius * by).clamp(_least, _most), d.localFocalPoint));
+                },
+                onScaleEnd: (d) {
+                  if (d.pointerCount == 0) widget.onMoved?.call(camera);
                 },
                 child: RepaintBoundary(
                   child: CustomPaint(

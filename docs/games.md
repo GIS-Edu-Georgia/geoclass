@@ -190,11 +190,11 @@ python3 tool/zones/build_relief.py <dir with OpenTopoMap tiles>
 
 `geoclass.qgis.ge/play` lets a visitor play Name carousel, Round map and Which zone is it? on one screen, with neither a teacher's key nor a session (`lib/play_page.dart`). `web/play/index.html` only leads to `/#/play`: a link to `/` would be taken over by an installed Android app.
 
-## The map by itself
+## The map and the globe by themselves
 
-`#/map` (`lib/map/`) is a map without a game, key or session: the standard and the topographic base map, place search and a way back to the first view. It opens from the first page and from the teacher's list of sessions, never from a session, where students would look up the answers. Search uses the list of places that comes with the app (`assets/places.txt`), so what is typed is not sent anywhere. Most places outside Georgia, and mountains and rivers, are not found by a Georgian name. The 3D globe is a later stage of the [plan](superpowers/plans/2026-12-31-map-and-globe.md).
+`#/map` (`lib/map/map_page.dart`) is a map without a game, key or session: the standard and the topographic base map, place search and a way back to the first view. It opens from the first page and from the teacher's list of sessions, never from a session, where students would look up the answers. Search uses the list of places that comes with the app (`assets/places.txt`), so what is typed is not sent anywhere. Most places outside Georgia, and mountains and rivers, are not found by a Georgian name.
 
-`#/globe` is the same on a globe: the standard and the topographic map bent over a sphere, turned by finger, mouse or arrow keys. The app draws it itself (`lib/map/globe.dart`, `globe_view.dart`) from the tiles of the flat map, with no library; the surface is smooth, without raised relief. Its button is beside that of the map.
+`#/globe` opens the same page as a globe: the standard and the topographic map bent over a sphere, turned by finger, mouse or arrow keys. The app draws it itself (`lib/map/globe.dart`, `globe_view.dart`) from the tiles of the flat map, with no library; the surface is smooth, without raised relief. The switch at the top goes from one to the other. So does zooming: the map becomes the globe when zoomed out as far as it goes (zoom 2), and the globe becomes the map at zoom 6.5, where it looks flat. The place found, the base map and the spot in the middle are kept.
 
 ## The base map
 

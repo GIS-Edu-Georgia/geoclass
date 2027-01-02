@@ -71,7 +71,7 @@ All games teach working alone on a small problem and talking the results over wi
 - Georgian and English, light and dark themes
 - Accessibility settings: text size up to 200%, high contrast and less motion (see [Accessibility](#accessibility))
 - A 3D view of the relief in the terrain games
-- A flat map and a globe without a game, each with a standard and a topographic base map
+- A flat map and a globe on one page, without a game, each with a standard and a topographic base map
 - Works on a weak connection: a bar says when the server can't be reached, and the Android app can save all terrain areas before class
 - Students need no account: no name, email or phone, only a random id made on the device
 - Answers wait on the device when the connection drops, and are sent later without duplicates
