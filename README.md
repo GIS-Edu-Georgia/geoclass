@@ -40,6 +40,8 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Round map | Turn the rings of a round map until its roads and rivers join up, then name the place | Following lines on a map, recognising a place from its rivers, coast and roads |
 | Which zone is it? | Name the natural zone lit on the map of the world or of Georgia, or read a name and find the zone on the map | The natural zones of the world and of Georgia, and what each is like |
 | Mountains of Georgia | Match the names of summits, glaciers and ranges to their places on a relief map without names, or mark and name them from memory | Where the mountains, glaciers and ranges of Georgia are |
+| River system | On a 3D relief map, find a river's source, mouth, tributary, main river or the divide; follow a drop of water to the sea; or put a river system together | How rivers join into systems, basins and watershed divides, where Georgia's water goes |
+| How fast do we spin? | On a globe, guess how fast the Earth's rotation carries a place, find the latitude of a given speed, or put places in order | The Earth's rotation, latitude and the length of the parallels |
 | Mystery country | In teams, find out which country is meant: ask questions with a yes or no answer, open clue cards, then name the country and its capital | Countries and capitals of the world; asking a question that narrows the choice |
 | Put in order | Put countries, regions or municipalities in order from north to south or from west to east | Where places lie relative to each other |
 
@@ -59,7 +61,7 @@ Every game but the map duel runs as a session: the teacher creates it, shows the
 | Game | What students do | What it practises |
 |---|---|---|
 | 112: reporting your location | Read their position from a map, fill in the message and pick the most useful photo. An exercise only: nothing reaches 112 | Telling a rescuer where you are |
-| Satellite time-lapse | Watch a place from 1984 until today and outline what changed between two years | Reading satellite pictures, measuring change |
+| Satellite time-lapse | Watch a place from 1984 until today, compare two years side by side and outline what changed between two years | Reading satellite pictures, measuring change |
 
 All games teach working alone on a small problem and talking the results over with the class.
 
@@ -69,6 +71,7 @@ All games teach working alone on a small problem and talking the results over wi
 - Georgian and English, light and dark themes
 - Accessibility settings: text size up to 200%, high contrast and less motion (see [Accessibility](#accessibility))
 - A 3D view of the relief in the terrain games
+- A flat map and a globe without a game, each with a standard and a topographic base map
 - Works on a weak connection: a bar says when the server can't be reached, and the Android app can save all terrain areas before class
 - Students need no account: no name, email or phone, only a random id made on the device
 - Answers wait on the device when the connection drops, and are sent later without duplicates

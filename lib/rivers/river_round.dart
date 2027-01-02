@@ -10,6 +10,7 @@ import '../games/game.dart';
 import '../l10n.dart';
 import '../map_credit.dart';
 import '../mapping.dart' show formatClock;
+import '../nicknames.dart';
 import '../queue.dart';
 import 'river_data.dart';
 import 'river_map_page.dart' show RiverCard;
@@ -354,6 +355,10 @@ abstract class RiverRoundState<T extends StatefulWidget> extends State<T> {
     ],
   );
 
+  /// As in the other games: the teacher sees the student under this name only.
+  Widget _nick(TextTheme text) =>
+      Text(s.f('play_nick', [nickname(_participant, ctx.lang)]), key: const Key('rivers_nick'), style: text.bodySmall);
+
   Widget _clockLine(TextTheme text) => _over
       ? Live(child: Text(s['mountains_time_over'], style: text.titleSmall))
       : ValueListenableBuilder(
@@ -412,6 +417,9 @@ abstract class RiverRoundState<T extends StatefulWidget> extends State<T> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Here and not with the task: this part scrolls where large letters leave little room.
+        _nick(text),
+        const SizedBox(height: 4),
         if (error != null)
           Live(
             child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -518,6 +526,7 @@ abstract class RiverRoundState<T extends StatefulWidget> extends State<T> {
               header: true,
               child: Text(s[_over ? 'mountains_time_over' : 'rivers_done'], style: text.titleLarge),
             ),
+            _nick(text),
             const SizedBox(height: 8),
             if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             if (_over && sent.length < count) ...[

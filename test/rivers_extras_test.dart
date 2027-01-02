@@ -9,6 +9,7 @@ import 'package:geoclass/games/game.dart';
 import 'package:geoclass/geo_map.dart' show MapZoom;
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/models.dart';
+import 'package:geoclass/nicknames.dart';
 import 'package:geoclass/queue.dart';
 import 'package:geoclass/rivers/build_play.dart';
 import 'package:geoclass/rivers/drop.dart';
@@ -258,6 +259,43 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
+  });
+
+  testWidgets('the student sees the nickname in each mode, and at the end, also of a test', (tester) async {
+    size(tester, const Size(375, 812));
+    String shown() => tester.widget<Text>(find.byKey(const Key('rivers_nick'))).data!;
+    for (final settings in [
+      finding([('source', supsa)], show: false),
+      {
+        'mode': 'drop',
+        'by': 'student',
+        'tasks': [<String, dynamic>{}],
+      },
+      {
+        'mode': 'build',
+        'area': false,
+        'tasks': [
+          {
+            'rivers': [dzirula.id, rioni.id, qvirila.id],
+            'area': false,
+          },
+        ],
+      },
+    ]) {
+      final sent = await play(tester, settings);
+      await ready(tester);
+      final name = nickname(await tester.runAsync(() => participantId('tok')) as String, 'ka');
+      expect(shown(), 'შენი სახელი თამაშში: $name');
+      if (settings['mode'] == 'find') {
+        await touch(tester, supsa.line.first);
+        await press(tester, const Key('rivers_answer'));
+        await wait(tester, () => sent.isNotEmpty && find.text(s['rivers_exam_done']).evaluate().isNotEmpty);
+        expect(nickname(sent.single['participantId'] as String, 'ka'), name);
+        expect(shown(), 'შენი სახელი თამაშში: $name');
+        SharedPreferences.setMockInitialValues({});
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   group('time', () {

@@ -12,6 +12,7 @@ import '../geo_map.dart';
 import '../l10n.dart';
 import '../map/globe_view.dart';
 import '../map_credit.dart';
+import '../nicknames.dart';
 import '../queue.dart';
 import '../state_border.dart';
 import 'spin.dart';
@@ -439,6 +440,9 @@ class _SpinPlayState extends State<SpinPlay> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Here and not with the task: this part scrolls where large letters leave little room.
+        _nick(text),
+        const SizedBox(height: 4),
         if (_error != null)
           Live(
             child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -482,6 +486,13 @@ class _SpinPlayState extends State<SpinPlay> {
     );
   }
 
+  /// As in the other games: the teacher sees the student under this name only.
+  Widget _nick(TextTheme text) => Text(
+    s.f('play_nick', [nickname(_participant, widget.ctx.lang)]),
+    key: const Key('spin_nick'),
+    style: text.bodySmall,
+  );
+
   Widget _end(SpinPlaces all, TextTheme text) {
     final scores = [for (var i = 0; i < _tasks.length; i++) (_replies[i]?['score'] as num?)?.round()];
     final known = scores.nonNulls.toList();
@@ -493,6 +504,7 @@ class _SpinPlayState extends State<SpinPlay> {
           padding: const EdgeInsets.all(20),
           children: [
             Semantics(header: true, child: Text(s['rivers_done'], style: text.titleLarge)),
+            _nick(text),
             const SizedBox(height: 8),
             if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             if (!_show)

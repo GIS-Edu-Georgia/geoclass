@@ -11,6 +11,7 @@ import 'package:geoclass/games/registry.dart';
 import 'package:geoclass/l10n.dart';
 import 'package:geoclass/map/globe_view.dart';
 import 'package:geoclass/models.dart';
+import 'package:geoclass/nicknames.dart';
 import 'package:geoclass/queue.dart';
 import 'package:geoclass/settings.dart';
 import 'package:geoclass/spin/spin.dart';
@@ -171,6 +172,28 @@ void main() {
     await press(t, 'spin_next');
     expect(find.text('იპოვე ადგილი, რომელიც 840 კმ/სთ სიჩქარით მოძრაობს'), findsOneWidget);
     expect(globe(t).marks, isEmpty);
+  });
+
+  testWidgets('the student sees the nickname, at the end too, also in a test', (t) async {
+    size(t, const Size(375, 812));
+    for (final show in const [true, false]) {
+      SharedPreferences.setMockInitialValues({});
+      await t.pumpWidget(const SizedBox());
+      final sent = await play(t, {
+        ...session([
+          {'kind': 'order', 'places': four},
+        ]),
+        'show': show,
+      }, (_) => {'score': 50});
+      String shown() => t.widget<Text>(find.byKey(const Key('spin_nick'))).data!;
+      final before = shown();
+      await press(t, 'spin_answer');
+      final name = nickname(sent.last['participantId'] as String, 'ka');
+      expect(before, 'შენი სახელი თამაშში: $name');
+      if (show) await press(t, 'spin_next');
+      expect(find.byKey(const Key('spin_answer')), findsNothing);
+      expect(shown(), before);
+    }
   });
 
   testWidgets('the latitude is shown when the teacher wants it', (t) async {
